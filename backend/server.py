@@ -475,27 +475,30 @@ async def get_order_stages(order_id: str, current_user: User = Depends(get_curre
     stages = await stages_cursor.to_list(100)
     return [ProductionStage(**stage) for stage in stages]
 
+class StageStatusUpdate(BaseModel):
+    status: ProductionStageStatus
+    blocker_note: Optional[str] = None
+
 @api_router.put("/stages/{stage_id}/status")
 async def update_stage_status(
     stage_id: str,
-    status: ProductionStageStatus,
-    blocker_note: Optional[str] = None,
+    update_data: StageStatusUpdate,
     current_user: User = Depends(check_permissions([UserRole.ADMIN, UserRole.PRODUCTION_LEAD]))
 ):
     """Update production stage status"""
-    update_data = {"status": status}
+    update_fields = {"status": update_data.status}
     
-    if status == ProductionStageStatus.IN_PROGRESS:
-        update_data["started_at"] = datetime.utcnow()
-    elif status == ProductionStageStatus.DONE:
-        update_data["completed_at"] = datetime.utcnow()
+    if update_data.status == ProductionStageStatus.IN_PROGRESS:
+        update_fields["started_at"] = datetime.utcnow()
+    elif update_data.status == ProductionStageStatus.DONE:
+        update_fields["completed_at"] = datetime.utcnow()
     
-    if blocker_note:
-        update_data["blocker_note"] = blocker_note
+    if update_data.blocker_note:
+        update_fields["blocker_note"] = update_data.blocker_note
     
     result = await db.production_stages.update_one(
         {"id": stage_id},
-        {"$set": update_data}
+        {"$set": update_fields}
     )
     
     if result.modified_count == 0:
