@@ -483,7 +483,7 @@ const DashboardScreen: React.FC = () => {
           setShowCreateOrder(false);
           fetchDashboardData();
         }}
-        clients={[]} // We'll need to fetch clients for this
+        clients={clients}
       />
 
       {/* Create Client Modal */}
