@@ -137,11 +137,10 @@ const useAuth = () => {
 };
 
 // Components
-const LoginScreen: React.FC = () => {
+const LoginScreen: React.FC<{ onLogin: (email: string, password: string) => Promise<boolean> }> = ({ onLogin }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const { login } = useAuth();
 
   const handleLogin = async () => {
     if (!email || !password) {
@@ -150,7 +149,7 @@ const LoginScreen: React.FC = () => {
     }
 
     setLoading(true);
-    await login(email, password);
+    await onLogin(email, password);
     setLoading(false);
   };
 
