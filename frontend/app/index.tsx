@@ -469,6 +469,27 @@ const DashboardScreen: React.FC = () => {
           </View>
         </View>
       </ScrollView>
+
+      {/* Create Order Modal */}
+      <AddOrderModal 
+        visible={showCreateOrder} 
+        onClose={() => setShowCreateOrder(false)}
+        onAdd={() => {
+          setShowCreateOrder(false);
+          fetchDashboardData();
+        }}
+        clients={[]} // We'll need to fetch clients for this
+      />
+
+      {/* Create Client Modal */}
+      <AddClientModal 
+        visible={showCreateClient} 
+        onClose={() => setShowCreateClient(false)}
+        onAdd={() => {
+          setShowCreateClient(false);
+          fetchDashboardData();
+        }}
+      />
     </SafeAreaView>
   );
 };
