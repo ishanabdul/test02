@@ -530,7 +530,10 @@ const ClientsScreen: React.FC = () => {
   );
 
   const renderClient = ({ item }: { item: Client }) => (
-    <TouchableOpacity style={styles.clientCard}>
+    <TouchableOpacity 
+      style={styles.clientCard}
+      onPress={() => Alert.alert('Client Details', `Name: ${item.name}\nPhone: ${item.phone}${item.email ? `\nEmail: ${item.email}` : ''}${item.preferences ? `\nPreferences: ${item.preferences}` : ''}${item.notes ? `\nNotes: ${item.notes}` : ''}`)}
+    >
       <View style={styles.clientInfo}>
         <Text style={styles.clientName}>{item.name}</Text>
         <Text style={styles.clientPhone}>{item.phone}</Text>
