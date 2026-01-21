@@ -12,6 +12,7 @@ import logging
 import uuid
 import bcrypt
 import jwt
+from jwt.exceptions import ExpiredSignatureError, InvalidTokenError
 import re
 from pathlib import Path
 
