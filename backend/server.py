@@ -264,10 +264,10 @@ def check_permissions(required_roles: List[UserRole]):
 async def analyze_order_with_ai(order_title: str, notes: str = "") -> Dict[str, Any]:
     """Analyze order text with OpenAI for tags and risk assessment"""
     try:
-        from emergentintegrations import OpenAI
+        import openai
         
         # Initialize OpenAI with emergent key
-        client = OpenAI(api_key="sk-emergent-474267fE68b0500C3C")
+        client = openai.OpenAI(api_key="sk-emergent-474267fE68b0500C3C")
         
         prompt = f"""
 Analyze this couture order and provide:
