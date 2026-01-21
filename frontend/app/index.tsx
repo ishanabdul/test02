@@ -2149,4 +2149,22 @@ const styles = StyleSheet.create({
     color: '#1f2937',
     marginTop: 8,
   },
+  clientPickerItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#e5e7eb',
+  },
+  clientPickerName: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#1f2937',
+  },
+  clientPickerPhone: {
+    fontSize: 14,
+    color: '#6b7280',
+    marginTop: 2,
+  },
 });
