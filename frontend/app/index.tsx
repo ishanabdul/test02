@@ -424,7 +424,7 @@ export default function App() {
 }
 
 const AppContent: React.FC = () => {
-  const { user, loading } = useAuth();
+  const { user, login, loading } = useAuth();
 
   if (loading) {
     return (
@@ -437,7 +437,7 @@ const AppContent: React.FC = () => {
     );
   }
 
-  return user ? <DashboardScreen /> : <LoginScreen />;
+  return user ? <DashboardScreen /> : <LoginScreen onLogin={login} />;
 };
 
 const styles = StyleSheet.create({
