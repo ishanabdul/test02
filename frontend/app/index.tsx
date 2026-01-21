@@ -216,8 +216,11 @@ const LoginScreen: React.FC<{ onLogin: (email: string, password: string) => Prom
   );
 };
 
-const DashboardScreen: React.FC = () => {
-  const { user, logout, token } = useAuth();
+const DashboardScreen: React.FC<{ 
+  user: User; 
+  token: string | null; 
+  onLogout: () => Promise<void> 
+}> = ({ user, token, onLogout }) => {
   const [dashboardData, setDashboardData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -291,7 +294,7 @@ const DashboardScreen: React.FC = () => {
               </View>
             </View>
           </View>
-          <TouchableOpacity onPress={logout} style={styles.logoutButton}>
+          <TouchableOpacity onPress={onLogout} style={styles.logoutButton}>
             <Ionicons name="log-out-outline" size={24} color="#6b7280" />
           </TouchableOpacity>
         </View>
