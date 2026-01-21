@@ -308,6 +308,8 @@ const DashboardScreen: React.FC = () => {
   const { apiCall } = useApi();
   const [dashboardData, setDashboardData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [showCreateOrder, setShowCreateOrder] = useState(false);
+  const [showCreateClient, setShowCreateClient] = useState(false);
 
   useEffect(() => {
     fetchDashboardData();
