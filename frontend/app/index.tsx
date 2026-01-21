@@ -935,6 +935,7 @@ const AddOrderModal: React.FC<{
     notes: ''
   });
   const [loading, setLoading] = useState(false);
+  const [showClientPicker, setShowClientPicker] = useState(false);
 
   const handleSubmit = async () => {
     if (!formData.client_id || !formData.title.trim()) {
