@@ -1069,6 +1069,43 @@ const AddOrderModal: React.FC<{
           </TouchableOpacity>
         </View>
       </View>
+
+      {/* Client Picker Modal */}
+      <RNModal
+        isVisible={showClientPicker}
+        onBackdropPress={() => setShowClientPicker(false)}
+        style={styles.modal}
+      >
+        <View style={styles.modalContent}>
+          <View style={styles.modalHeader}>
+            <Text style={styles.modalTitle}>Select Client</Text>
+            <TouchableOpacity onPress={() => setShowClientPicker(false)}>
+              <Ionicons name="close" size={24} color="#6b7280" />
+            </TouchableOpacity>
+          </View>
+          
+          <ScrollView style={styles.modalBody}>
+            {clients.map((client) => (
+              <TouchableOpacity
+                key={client.id}
+                style={styles.clientPickerItem}
+                onPress={() => {
+                  setFormData({...formData, client_id: client.id});
+                  setShowClientPicker(false);
+                }}
+              >
+                <View>
+                  <Text style={styles.clientPickerName}>{client.name}</Text>
+                  <Text style={styles.clientPickerPhone}>{client.phone}</Text>
+                </View>
+                {formData.client_id === client.id && (
+                  <Ionicons name="checkmark" size={24} color="#6366f1" />
+                )}
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        </View>
+      </RNModal>
     </RNModal>
   );
 };
