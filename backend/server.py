@@ -279,12 +279,12 @@ Order Title: {order_title}
 Notes: {notes}
 
 Respond in JSON format:
-{
+{{
   "tags": ["tag1", "tag2"],
   "risk_level": "medium",
   "buffer_days": 3,
   "reasoning": "Brief explanation"
-}
+}}
 """
         
         response = client.chat.completions.create(
