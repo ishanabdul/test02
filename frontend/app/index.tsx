@@ -318,8 +318,12 @@ const DashboardScreen: React.FC = () => {
 
   const fetchDashboardData = async () => {
     try {
-      const data = await apiCall('/dashboard');
-      setDashboardData(data);
+      const [dashboardData, clientsData] = await Promise.all([
+        apiCall('/dashboard'),
+        apiCall('/clients')
+      ]);
+      setDashboardData(dashboardData);
+      setClients(clientsData);
     } catch (error) {
       console.error('Dashboard fetch error:', error);
     } finally {
