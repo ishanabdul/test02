@@ -988,10 +988,7 @@ const AddOrderModal: React.FC<{
             <View style={styles.pickerContainer}>
               <TouchableOpacity 
                 style={styles.textInput}
-                onPress={() => {
-                  // Would show picker here
-                  Alert.alert('Demo', 'Client selection would open here');
-                }}
+                onPress={() => setShowClientPicker(true)}
               >
                 <Text style={formData.client_id ? styles.pickerText : styles.pickerPlaceholder}>
                   {formData.client_id ? clients.find(c => c.id === formData.client_id)?.name : 'Select a client'}
