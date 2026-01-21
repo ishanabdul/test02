@@ -11,10 +11,11 @@ import {
   Platform,
   ScrollView,
   ActivityIndicator,
-  Modal,
   FlatList,
   RefreshControl,
-  Dimensions
+  Dimensions,
+  Switch,
+  Image
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -23,6 +24,8 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import RNModal from 'react-native-modal';
+import * as ImagePicker from 'expo-image-picker';
+import DateTimePicker from '@react-native-community/datetimepicker';
 
 // Types
 type UserRole = 'Admin' | 'Designer' | 'Production Lead' | 'Coordinator' | 'Manager';
