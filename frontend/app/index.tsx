@@ -808,7 +808,10 @@ const OrdersScreen: React.FC = () => {
   });
 
   const renderOrder = ({ item }: { item: Order }) => (
-    <TouchableOpacity style={styles.orderCard}>
+    <TouchableOpacity 
+      style={styles.orderCard}
+      onPress={() => Alert.alert('Order Details', `Title: ${item.title}\nClient: ${getClientName(item.client_id)}\nStatus: ${item.status}\nDue Date: ${new Date(item.due_date).toLocaleDateString()}${item.total_amount ? `\nAmount: $${item.total_amount.toFixed(2)}` : ''}${item.notes ? `\nNotes: ${item.notes}` : ''}${item.ai_tags.length > 0 ? `\nTags: ${item.ai_tags.join(', ')}` : ''}${item.ai_risk_flag ? '\n⚠️ AI Risk Flag: Yes' : ''}`)}
+    >
       <View style={styles.orderHeader}>
         <Text style={styles.orderTitle} numberOfLines={2}>{item.title}</Text>
         <View style={[styles.statusBadge, { backgroundColor: getStatusColor(item.status) }]}>
