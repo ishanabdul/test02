@@ -22,7 +22,7 @@ import Constants from 'expo-constants';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import Modal as RNModal from 'react-native-modal';
+import RNModal from 'react-native-modal';
 
 // Types
 type UserRole = 'Admin' | 'Designer' | 'Production Lead' | 'Coordinator' | 'Manager';
