@@ -417,19 +417,6 @@ const DashboardScreen: React.FC = () => {
 
 // Main App Component
 export default function App() {
-  const { user, loading } = useAuth();
-
-  if (loading) {
-    return (
-      <SafeAreaView style={styles.container}>
-        <View style={styles.centerContent}>
-          <ActivityIndicator size="large" color="#6366f1" />
-          <Text style={styles.loadingText}>Loading...</Text>
-        </View>
-      </SafeAreaView>
-    );
-  }
-
   return (
     <AuthProvider>
       <AppContent />
