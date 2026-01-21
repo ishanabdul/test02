@@ -1115,6 +1115,22 @@ const AddOrderModal: React.FC<{
           </ScrollView>
         </View>
       </RNModal>
+
+      {/* Date Picker */}
+      {showDatePicker && (
+        <DateTimePicker
+          value={formData.due_date}
+          mode="date"
+          display="default"
+          onChange={(event, selectedDate) => {
+            setShowDatePicker(false);
+            if (selectedDate) {
+              setFormData({...formData, due_date: selectedDate});
+            }
+          }}
+          minimumDate={new Date()}
+        />
+      )}
     </RNModal>
   );
 };
