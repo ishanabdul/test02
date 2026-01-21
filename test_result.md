@@ -161,6 +161,9 @@ backend:
         - working: true
           agent: "main"
           comment: "All major endpoints implemented - auth, dashboard, clients, orders, production stages"
+        - working: true
+          agent: "testing"
+          comment: "✅ VERIFIED: All CRUD endpoints working correctly. Tested: POST /auth/login, GET /dashboard, GET/POST /clients, GET/POST /orders, GET /orders/{id}/stages, PUT /stages/{id}/status. All return proper responses."
 
   - task: "Role-based permissions and authorization"
     implemented: true
@@ -173,6 +176,9 @@ backend:
         - working: true
           agent: "main"
           comment: "Permission decorators working, different access levels per role"
+        - working: true
+          agent: "testing"
+          comment: "✅ VERIFIED: Role-based permissions working perfectly. Admin/Designer/Coordinator can create clients, Production/Manager properly blocked (403 Forbidden). Admin/Production can update stages, other roles blocked."
 
   - task: "Seed data script with sample couture data"
     implemented: true
