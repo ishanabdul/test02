@@ -410,6 +410,27 @@ const DashboardScreen: React.FC = () => {
           </View>
         )}
 
+        {/* Quick Actions */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Quick Actions</Text>
+          <View style={styles.quickActionsContainer}>
+            <TouchableOpacity 
+              style={styles.quickActionButton}
+              onPress={() => setShowCreateOrder(true)}
+            >
+              <Ionicons name="add-circle-outline" size={24} color="#6366f1" />
+              <Text style={styles.quickActionText}>New Order</Text>
+            </TouchableOpacity>
+            <TouchableOpacity 
+              style={styles.quickActionButton}
+              onPress={() => setShowCreateClient(true)}
+            >
+              <Ionicons name="person-add-outline" size={24} color="#10b981" />
+              <Text style={styles.quickActionText}>New Client</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
         {/* At Risk Orders */}
         {dashboardData?.at_risk_orders && dashboardData.at_risk_orders.length > 0 && (
           <View style={styles.section}>
