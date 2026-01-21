@@ -1016,7 +1016,10 @@ const AddOrderModal: React.FC<{
 
           <View style={styles.formGroup}>
             <Text style={styles.label}>Due Date *</Text>
-            <TouchableOpacity style={styles.textInput}>
+            <TouchableOpacity 
+              style={styles.textInput}
+              onPress={() => setShowDatePicker(true)}
+            >
               <Text style={styles.pickerText}>
                 {formData.due_date.toDateString()}
               </Text>
