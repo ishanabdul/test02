@@ -106,14 +106,16 @@ class CoutureAPITester:
         if response and response.status_code == 401:
             self.log_test("Invalid JWT token rejection", True, "Properly rejected invalid token")
         else:
-            self.log_test("Invalid JWT token rejection", False, f"Status: {response.status_code if response else 'None'}")
+            error_msg = response.json().get("detail", "Unknown error") if response else "No response"
+            self.log_test("Invalid JWT token rejection", False, f"Status: {response.status_code if response else 'None'}, Error: {error_msg}")
         
         # Test without token
         response = self.make_request("GET", "/dashboard")
         if response and response.status_code == 403:
             self.log_test("No token rejection", True, "Properly rejected request without token")
         else:
-            self.log_test("No token rejection", False, f"Status: {response.status_code if response else 'None'}")
+            error_msg = response.json().get("detail", "Unknown error") if response else "No response"
+            self.log_test("No token rejection", False, f"Status: {response.status_code if response else 'None'}, Error: {error_msg}")
 
     def test_dashboard_endpoints(self):
         """Test dashboard data retrieval for different roles"""
