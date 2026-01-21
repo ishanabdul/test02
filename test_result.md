@@ -131,15 +131,18 @@ backend:
 
   - task: "OpenAI integration for order analysis and tagging"
     implemented: true
-    working: true
+    working: false
     file: "server.py"
-    stuck_count: 0
+    stuck_count: 1
     priority: "medium"
     needs_retesting: false
     status_history:
         - working: true
           agent: "main"
           comment: "AI analysis working with Emergent LLM key, tags orders automatically"
+        - working: false
+          agent: "testing"
+          comment: "CRITICAL: OpenAI API key invalid (401 Unauthorized). AI integration code is correct but needs valid API key. Error: 'Incorrect API key provided: sk-emerg******************0C3C'"
 
   - task: "CRUD API endpoints for all entities"
     implemented: true
