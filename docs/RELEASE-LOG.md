@@ -10,6 +10,7 @@ database integrity spike.
 | Suite | Command | Result |
 |---|---|---|
 | DB integrity spike (PostgreSQL 16.15, local throwaway cluster) | `database/spikes/run_spike.sh` | First run: 14 passed, 8 failed (defect D-001). After fix: **22 passed, 0 failed** |
-| Prototype screenshot review | see design/README.md | Recorded there |
+| Prototype screenshots: 11 pages × 3 viewports | `node scripts/design-screenshots.js design/screenshots design/screens/*.html design/index.html` | **33/33 captures: 0 console errors, 0 px horizontal overflow** (after fixes listed in design/README.md) |
+| Token contrast (WCAG AA) | inline Python check | 12/12 pairs ≥ 4.5:1 after `--stone-500` change |
 
 Not run: application unit/integration/e2e tests (no application code yet).

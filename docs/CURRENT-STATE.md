@@ -37,6 +37,14 @@ infrastructure, integrations, data migration tooling.
 | Awaiting business approval | Everything in Phase 3+; all items in OPEN-DECISIONS.md |
 | Not implemented | All application modules |
 
+## Known blockers
+
+| Blocker | Impact | Action |
+|---|---|---|
+| Push to GitHub refused (403: Claude GitHub App lacks access to `ishanabdul/test02`) | Commits exist only in the session container until pushed | Owner reconnects GitHub at claude.ai / installs the Claude GitHub App on the repo; then push `claude/dazzling-hawking-vwma8g` |
+| Approved SRS / TAIP / Excel not received (OD-001) | Requirements are derived drafts | Owner to supply |
+| Gate G1 approval pending | Phase 3 cannot start | See docs/REVIEW-G1.md |
+
 ## How to resume
 
 1. Read `CLAUDE.md`, then this file, then `docs/IMPLEMENTATION-ROADMAP.md`.
