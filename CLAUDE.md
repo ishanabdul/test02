@@ -26,9 +26,9 @@ constraints/RLS/triggers) · Redis + BullMQ for jobs · S3-compatible private st
 
 ## Repository layout
 ```
-apps/web  apps/api  packages/{ui,shared,validation,configuration}
-database/{migrations,seeds}  design/  docs/  tests/{unit,integration,e2e}  infrastructure/  scripts/
-prototypes/  (reference only, never imported)
+apps/web (Next.js + e2e/)  apps/api (NestJS + test/)  packages/{ui,shared}
+database/{schema.prisma,migrations,spikes}  design/  docs/  scripts/  .github/workflows/
+(planned: packages/{validation,configuration}, infrastructure/; tests live next to each app/package)
 ```
 
 ## Workflow

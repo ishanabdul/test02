@@ -6,7 +6,8 @@ description: The single design authority for the Red Belt ERP interface — toke
 # Red Belt UI/UX
 
 Source of truth: `design/tokens.css`, `design/components.css`, `design/README.md`, prototypes in
-`design/screens/`. Implementation target: `packages/ui` (React + Tailwind mapped to the same tokens).
+`design/screens/`. Implementation target: `packages/ui` (React + plain CSS: `design/` tokens/components synced by
+`scripts/sync-design-assets.mjs`, checked in CI with `pnpm design:check`; no Tailwind, see design/README.md).
 
 ## Direction
 Premium, minimal, operational. References for *feel* only: Linear (navigation), Stripe (financial

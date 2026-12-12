@@ -1,0 +1,129 @@
+/* GENERATED from design/tokens.css by scripts/sync-design-assets.mjs. Edit the source, not this file. */
+/* Red Belt Academy ERP — design tokens.
+   Three layers: primitive → semantic → component. Screens and components use semantic/component
+   tokens only. packages/ui maps the same names into Tailwind (Phase 2 port). */
+
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/inter-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  /* ---------- Primitive ---------- */
+  --stone-0: #ffffff;
+  --stone-25: #fcfbf9;   /* warm white canvas */
+  --stone-50: #f7f6f3;
+  --stone-100: #f0eeea;
+  --stone-150: #e8e6e1;
+  --stone-200: #dedbd5;
+  --stone-300: #c9c5bd;
+  --stone-400: #a29e95;
+  --stone-500: #716d66;
+  --stone-600: #5c5952;
+  --stone-700: #45423d;
+  --stone-800: #2e2c29;
+  --stone-900: #1c1b19;  /* charcoal */
+
+  --red-50: #fbf2f2;
+  --red-100: #f5e0e0;
+  --red-200: #e9bcbd;
+  --red-500: #a8282c;
+  --red-600: #8f1d21;    /* Red Belt red — restrained, deep */
+  --red-700: #76171a;
+
+  --green-50: #edf6f0;  --green-600: #1f7046;  --green-700: #185a38;
+  --amber-50: #fbf4e4;  --amber-600: #8a5a00;  --amber-700: #6e4800;
+  --crimson-50: #fdf0ee; --crimson-600: #b42318; --crimson-700: #912018;
+  --blue-50: #eef3f9;   --blue-600: #2d5b88;   --blue-700: #234a70;
+
+  /* ---------- Semantic ---------- */
+  --bg-canvas: var(--stone-25);
+  --bg-surface: var(--stone-0);
+  --bg-subtle: var(--stone-50);
+  --bg-muted: var(--stone-100);
+  --bg-hover: rgba(28, 27, 25, 0.04);
+  --bg-active: rgba(28, 27, 25, 0.07);
+
+  --text-primary: var(--stone-900);
+  --text-secondary: var(--stone-600);
+  --text-tertiary: var(--stone-500);
+  --text-disabled: var(--stone-400);
+  --text-on-brand: #ffffff;
+
+  --border-subtle: var(--stone-150);
+  --border-default: var(--stone-200);
+  --border-strong: var(--stone-300);
+
+  --brand: var(--red-600);
+  --brand-hover: var(--red-700);
+  --brand-subtle: var(--red-50);
+  --brand-text: var(--red-600);
+
+  --success: var(--green-600);  --success-bg: var(--green-50);
+  --warning: var(--amber-600);  --warning-bg: var(--amber-50);
+  --danger: var(--crimson-600); --danger-bg: var(--crimson-50); --danger-hover: var(--crimson-700);
+  --info: var(--blue-600);      --info-bg: var(--blue-50);
+
+  --focus-ring: 0 0 0 2px var(--bg-surface), 0 0 0 4px rgba(143, 29, 33, 0.45);
+
+  /* Typography */
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, monospace;
+  --text-xs: 0.75rem;     /* 12 */
+  --text-sm: 0.8125rem;   /* 13 */
+  --text-base: 0.875rem;  /* 14 — app body */
+  --text-md: 1rem;        /* 16 */
+  --text-lg: 1.125rem;    /* 18 */
+  --text-xl: 1.375rem;    /* 22 — page titles */
+  --text-2xl: 1.75rem;    /* 28 — KPI figures */
+  --leading-tight: 1.25;
+  --leading-normal: 1.5;
+  --weight-regular: 420;
+  --weight-medium: 520;
+  --weight-semibold: 600;
+  --tracking-tight: -0.011em;
+  --tracking-title: -0.019em;
+
+  /* Spacing (4px base) */
+  --space-1: 4px;  --space-2: 8px;  --space-3: 12px; --space-4: 16px; --space-5: 20px;
+  --space-6: 24px; --space-8: 32px; --space-10: 40px; --space-12: 48px; --space-16: 64px;
+
+  /* Radius, elevation */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-full: 999px;
+  --shadow-xs: 0 1px 2px rgba(28, 27, 25, 0.05);
+  --shadow-sm: 0 1px 3px rgba(28, 27, 25, 0.06), 0 1px 2px rgba(28, 27, 25, 0.04);
+  --shadow-overlay: 0 12px 32px rgba(28, 27, 25, 0.12), 0 2px 6px rgba(28, 27, 25, 0.06);
+
+  /* Motion */
+  --duration-fast: 120ms;
+  --duration-base: 160ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Layout */
+  --sidebar-width: 232px;
+  --sidebar-collapsed: 60px;
+  --topbar-height: 56px;
+  --content-max: 1440px;
+
+  /* ---------- Component ---------- */
+  --control-height: 36px;
+  --control-height-sm: 30px;
+  --control-height-touch: 44px;
+  --table-row-height: 44px;
+  --table-row-dense: 36px;
+}
+
+/* Breakpoints (reference — CSS custom properties cannot be used in media queries):
+   mobile  < 768px
+   tablet  768–1199px  (sidebar collapses to icons)
+   desktop ≥ 1200px */
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --duration-fast: 0ms; --duration-base: 0ms; }
+}

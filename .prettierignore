@@ -3,3 +3,8 @@ docs/
 prototypes/
 **/generated/
 pnpm-lock.yaml
+**/.next/
+**/test-results/
+**/playwright-report/
+packages/ui/src/styles/tokens.css
+packages/ui/src/styles/components.css

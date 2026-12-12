@@ -59,6 +59,14 @@ Command: `node scripts/design-screenshots.js design/screenshots design/screens/*
 Not yet done: automated axe-core audit, screen-reader pass, keyboard-only walkthrough, real-device
 testing, owner/client design review. These are required before the design gate (G1) closes.
 
+## Decision: plain CSS instead of Tailwind (2026-12-12)
+The web app uses `tokens.css` and `components.css` from this folder directly (copied into `packages/ui`
+by `scripts/sync-design-assets.mjs`; `pnpm design:check` fails CI if the copies drift).
+Why: the prototypes are already written in these classes, so one CSS source serves both the reviewed
+prototypes and the app, with no second mapping of tokens to utility classes to keep in step. Cost: none
+(no extra dependency). Risk: class names are global; app-only additions live in `packages/ui/src/styles/app.css`.
+Revisit if component styling grows beyond what plain CSS keeps tidy.
+
 ## Open design questions for the owner
 1. Official logo and any brand colour codes (the red used here is a proposal).
 2. Arabic/RTL needed at launch? (layout already uses logical CSS properties — OD-019)

@@ -1,5 +1,28 @@
 # Release Log
 
+## 2026-12-12 — Phase 3 web app (not deployed)
+
+Added: `apps/web` (Next.js 16 / React 19) and `packages/ui`. Screens: sign-in, forced and voluntary
+password change, app shell (sidebar, icon rail on tablet, bottom nav on mobile, branch scope in the top
+bar), branches list and detail (details, staff, activity), staff/employees, users (one-time temporary
+password, role grants per branch or organisation-wide, disable/enable, reset), roles (permission checklist),
+audit log (filters, diff, load more). API: audit entries now include the actor's name and email.
+
+### Tests executed (local container, PostgreSQL 16, Node 22, Chromium)
+| Suite | Command | Result |
+|---|---|---|
+| Lint / format / design assets / typecheck | `pnpm lint`, `pnpm format:check`, `pnpm design:check`, `pnpm typecheck` | Clean |
+| Unit | `pnpm test` | **63 passed** (shared 12, api 51) |
+| Integration (real Postgres) | `pnpm test:integration` | **71 passed** |
+| E2E (real API + database, Playwright) | `pnpm test:e2e` | **11 passed**: sign-in errors, forced change, create/edit/deactivate/activate branch, add employee + manager, create user + branch role, branch-scoped user sees one branch and is refused another, audit viewer; 6 screens × 3 viewports with zero console errors and no horizontal scroll |
+| Dependency audit | `pnpm audit --prod --audit-level high` | No known vulnerabilities |
+
+Not run: GitHub Actions for this commit (pending push), axe accessibility scan, screen-reader pass, load tests.
+
+### Defects found and fixed
+D-002 closed drawers visible; D-003 10 px mobile overflow; D-004 root build script; D-006 build-time
+`API_URL`. D-005 (client IP behind the Next.js proxy) is mitigated by a deployment rule, to verify in staging.
+
 ## 2026-12-12 — Phase 0 tooling + Phase 3 core foundation API (not deployed)
 
 Added: pnpm monorepo, CI workflow, `packages/shared`, `apps/api`, database schema and migrations (identity,

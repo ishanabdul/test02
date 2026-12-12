@@ -1,6 +1,6 @@
 # Current State
 
-_Last updated: 2026-12-12 (Phase 0 tooling + Phase 3 core foundation API)._
+_Last updated: 2026-12-12 (Phase 3 core foundation: API + web app)._
 
 ## Phase status
 
@@ -9,7 +9,7 @@ _Last updated: 2026-12-12 (Phase 0 tooling + Phase 3 core foundation API)._
 | 0 | Engineering setup | **Done**: monorepo, lint/format/typecheck, dev database script; CI green on GitHub (run 48954801406, commit 24598b1) |
 | 1 | Requirements & architecture | **Draft, awaiting approval**: derived from the master prompt; approved SRS/TAIP not yet received (OD-001) |
 | 2 | Design system | **Draft, awaiting design review**: tokens, components, 10 static screens |
-| 3 | Core foundation | **API implemented and tested; UI not started**. Login/sessions, roles and branch scope, branch management, staff assignments, users/roles admin, audit log |
+| 3 | Core foundation | **API and web app implemented and tested locally**: sign-in, forced password change, roles and branch scope, branches, staff assignments, users/roles admin, audit log. Open: OpenAPI, structured logging, axe audit, MFA (OD-018) |
 | 4–12 | Academy operations onward | Not started. Finance/fees/payroll rules blocked by open decisions |
 
 ## What exists
@@ -17,10 +17,12 @@ _Last updated: 2026-12-12 (Phase 0 tooling + Phase 3 core foundation API)._
 | Area | Location | State |
 |---|---|---|
 | API (NestJS 12, ESM) | `apps/api` | Phase 3 endpoints under `/api/v1` (see below) |
+| Web app (Next.js 16, React 19) | `apps/web` | Screens: /login, /change-password, /branches, /branches/{id} (details, staff, activity), /staff, /users, /users/{id}, /roles, /audit. Proxies `/api/v1` to the API (same origin) |
+| UI kit | `packages/ui` | Design tokens/components from `design/`, Modal (native dialog), Field, states, toasts, icons |
 | Shared package | `packages/shared` | Permission catalogue, role templates, money helpers |
 | Database | `database/schema.prisma`, `database/migrations` | 2 migrations: tables, CHECKs, append-only audit, no-delete triggers, RLS, grants |
-| Tests | `apps/api/test`, `packages/shared/test` | 63 unit + 71 integration (real PostgreSQL 16) |
-| CI | `.github/workflows/ci.yml` | Lint, format, build, typecheck, unit, drift check, integration, audit, DB spike |
+| Tests | `apps/api/test`, `packages/shared/test`, `apps/web/e2e` | 63 unit + 71 integration (real PostgreSQL 16) + 11 e2e (Playwright, real API + database) |
+| CI | `.github/workflows/ci.yml` | Lint, format, design-asset check, build, typecheck, unit, drift check, integration, audit; web e2e job; DB spike |
 | Dev database | `scripts/dev-db.sh` | start / stop / bootstrap (migrate + seed) |
 | Docs, skills, design | `docs/`, `.claude/skills/`, `design/` | Draft |
 
@@ -41,7 +43,7 @@ _Last updated: 2026-12-12 (Phase 0 tooling + Phase 3 core foundation API)._
 | Partially implemented | Auth (no MFA, OD-018; no email password reset, needs email provider OD-022) |
 | Awaiting external provider | Payment gateway, WhatsApp Business API, email, hosting, breached-password API (OD-030) |
 | Awaiting business approval | All OPEN-DECISIONS items, Phase 3 defaults OD-025…OD-030 approved 2026-12-12 |
-| Not implemented | Web app (`apps/web`), OpenAPI generation, structured logging (pino), students onward |
+| Not implemented | OpenAPI generation, structured logging (pino), automated accessibility scan, students onward |
 
 ## Known blockers
 
@@ -59,5 +61,8 @@ _Last updated: 2026-12-12 (Phase 0 tooling + Phase 3 core foundation API)._
    → `pnpm db:dev:bootstrap` → `pnpm --filter @redbelt/api dev`.
 4. Tests: `pnpm test` (unit) and `pnpm test:integration` (needs Postgres; `TEST_PG_ADMIN_URL`, default
    `postgresql://postgres@127.0.0.1:55433`).
-5. Next work: the open Phase 3 roadmap items (web app shell + branch/user/audit screens, OpenAPI, pino
-   logging), then Phase 4.
+5. Web: `pnpm --filter @redbelt/api dev` (port 4000) and `pnpm --filter @redbelt/web dev` (port 3000).
+   E2E: `E2E_ADMIN_DATABASE_URL=postgresql://postgres@127.0.0.1:55433 pnpm test:e2e` (recreates the local
+   `rb_e2e` database; builds with the e2e API URL; needs the API built).
+6. Next work: remaining Phase 3 items (OpenAPI, pino logging, axe audit), then Phase 4 after gate G1/G2.
+   Deployment note: read DEPLOYMENT §5a/5b (client IP behind the Next.js proxy; `API_URL` is build-time).

@@ -28,8 +28,12 @@ Legend: ☑ done · ◐ in progress / draft awaiting approval · ☐ not started
 - ☑ Prisma schema + SQL migrations: organisation, identity, audit, staff assignments
 - ◐ Auth: Argon2id, sessions, CSRF, lockout, rate limit ☑ · MFA ☐ (OD-018) · email password reset ☐ (needs email provider, OD-022)
 - ☑ RBAC: permission catalogue, roles, assignments, AccessContext, guards, RLS
-- ◐ Branch management API ☑ · UI ☐ (`apps/web` not started)
-- ◐ Audit log API ☑ · viewer UI ☐
+- ☑ Web app (`apps/web`, `packages/ui`): sign-in, forced password change, shell, branches, staff, users, roles, audit log
+- ☑ Branch management API + UI
+- ☑ Audit log API + viewer UI
+- ☑ E2E suite (Playwright, real API + database) in CI
+- ☐ Automated accessibility scan (axe) and screen-reader pass (UX-004)
+- ☐ Upload e2e screenshots from CI as an artifact (needs a verified action pin)
 - ☑ Permission-matrix test harness
 - ☐ OpenAPI generation (API-STANDARDS §Documentation)
 - ☐ Structured logging with redaction (pino, SECURITY.md §7)

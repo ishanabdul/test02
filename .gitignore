@@ -39,3 +39,9 @@ __pycache__/
 .taste-skill/
 .local/
 apps/api/src/generated/
+apps/web/.next/
+apps/web/next-env.d.ts
+apps/web/test-results/
+apps/web/playwright-report/
+*.tsbuildinfo
+apps/web/e2e/.state/

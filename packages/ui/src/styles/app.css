@@ -1,0 +1,66 @@
+/* Additions for the React app on top of the design system (tokens + components).
+   Keep this small; anything reusable belongs in design/components.css first. */
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+
+/* Native <dialog> for modals and drawers: focus trap, Escape and inert background come from the browser. */
+dialog.dialog, dialog.drawer { padding: 0; border: 0; margin: 0; max-width: none; max-height: none; color: inherit; }
+dialog.drawer { inset-inline-start: auto; height: 100vh; height: 100dvh; }
+/* The design CSS sets display on .drawer/.dialog; a closed <dialog> must stay hidden. */
+dialog.dialog:not([open]), dialog.drawer:not([open]) { display: none; }
+dialog::backdrop { background: rgba(28, 27, 25, 0.28); }
+.dialog__head { padding: var(--space-5) var(--space-5) 0; }
+.dialog__title { font-size: var(--text-md); font-weight: var(--weight-semibold); }
+.dialog__body { padding: var(--space-4) var(--space-5); }
+.dialog__foot { padding: var(--space-4) var(--space-5); border-block-start: 1px solid var(--border-subtle); display: flex; gap: var(--space-2); justify-content: flex-end; }
+.drawer form { display: flex; flex-direction: column; height: 100%; }
+
+/* Auth pages */
+.auth-page { min-height: 100vh; display: grid; place-items: center; padding: var(--space-6); }
+.auth { width: 100%; max-width: 380px; }
+.auth .brandmark { justify-content: center; margin-block-end: var(--space-8); font-size: var(--text-md); }
+.auth h1 { font-size: var(--text-xl); font-weight: var(--weight-semibold); letter-spacing: var(--tracking-title); text-align: center; }
+.auth .lead { text-align: center; color: var(--text-secondary); margin-block: var(--space-2) var(--space-6); }
+.auth .card__body { padding: var(--space-6); }
+.auth .card__body > .btn { margin-block-start: var(--space-5); }
+.auth footer { text-align: center; color: var(--text-tertiary); font-size: var(--text-xs); margin-block-start: var(--space-6); }
+.auth .alert { margin-block-end: var(--space-4); }
+.pw { position: relative; }
+.pw .input { padding-inline-end: 44px; }
+.pw .icon-btn { position: absolute; inset-inline-end: 0; top: 0; }
+
+/* Top bar user block */
+.userchip { display: flex; align-items: center; gap: var(--space-2); }
+.userchip__text { display: flex; flex-direction: column; line-height: 1.2; font-size: var(--text-sm); text-align: end; }
+.userchip__text small { color: var(--text-tertiary); font-size: var(--text-xs); }
+.scope { cursor: default; }
+@media (max-width: 767px) { .userchip__text { display: none; } .main { padding-block-end: 56px; } }
+
+/* Tables and lists */
+.cell-sub { font-size: var(--text-sm); color: var(--text-tertiary); }
+.table .cell-main > div { min-width: 0; }
+.row-actions { display: flex; gap: var(--space-1); justify-content: flex-end; }
+.skeleton-row td { height: var(--table-row-height); }
+.load-more { display: flex; justify-content: center; padding: var(--space-3); border-block-start: 1px solid var(--border-subtle); }
+.tabs button { padding-block: var(--space-3); color: var(--text-secondary); font-weight: var(--weight-medium); border: 0; background: none; border-block-end: 2px solid transparent; margin-block-end: -1px; cursor: pointer; white-space: nowrap; }
+.tabs button:hover { color: var(--text-primary); }
+.tabs button[aria-selected="true"] { color: var(--text-primary); border-color: var(--text-primary); }
+.kv dd { overflow-wrap: anywhere; }
+.diff { width: 100%; font-size: var(--text-sm); border-collapse: collapse; }
+.diff td, .diff th { padding: 4px var(--space-2); text-align: start; vertical-align: top; border-block-end: 1px solid var(--border-subtle); overflow-wrap: anywhere; }
+.diff th { color: var(--text-secondary); font-weight: var(--weight-medium); }
+.secret { font-family: var(--font-mono); font-size: var(--text-lg); letter-spacing: 0.04em; padding: var(--space-3) var(--space-4); border: 1px dashed var(--border-strong); border-radius: var(--radius-md); background: var(--bg-subtle); text-align: center; user-select: all; overflow-wrap: anywhere; }
+.perm-group { border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-3); }
+.perm-group + .perm-group { margin-block-start: var(--space-3); }
+.perm-group legend { font-weight: var(--weight-semibold); padding-inline: var(--space-1); text-transform: capitalize; }
+.perm-group .check { display: flex; align-items: flex-start; padding-block: 3px; font-size: var(--text-sm); }
+.perm-group .check input { margin-block-start: 2px; }
+.radio-row { display: flex; gap: var(--space-4); flex-wrap: wrap; }
+.toast-region { position: fixed; inset-inline-end: var(--space-6); bottom: var(--space-6); z-index: 60; display: flex; flex-direction: column; gap: var(--space-2); }
+.toast-region .toast { position: static; }
+@media (max-width: 767px) { .toast-region { inset-inline: var(--space-4); bottom: 72px; } }
+.toast--danger { background: var(--danger); }
+/* Make the scroll container the containing block, so absolutely positioned children (.sr-only) cannot widen the page. */
+.table-wrap { position: relative; }

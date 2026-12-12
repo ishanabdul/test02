@@ -326,6 +326,8 @@ describe("audit log (SEC-008)", () => {
     const all = await orgAuditor.get("/audit-log?entity=user&limit=5").expect(200);
     expect(all.body.data.length).toBeGreaterThan(0);
     expect(JSON.stringify(all.body)).not.toMatch(/passwordHash|tokenHash/);
+    const withActor = all.body.data.find((e: { actorUserId: string | null }) => e.actorUserId);
+    expect(withActor.actor).toMatchObject({ id: withActor.actorUserId, fullName: expect.any(String) });
   });
 
   it("paginates newest first with a cursor", async () => {

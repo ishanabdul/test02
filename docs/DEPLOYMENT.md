@@ -64,6 +64,22 @@ at first sign-in. Never set `SEED_SAMPLE=true` in staging or production (the see
 - `TRUST_PROXY_HOPS` must equal the number of proxies/load balancers in front of the API. Otherwise every
   request appears to come from the load balancer, and the per-IP login rate limit becomes one limit shared
   by all users.
+- **Client IP when the web app proxies the API (verified 2026-12-12).** The browser calls `/api/v1/*` on the
+  web origin and Next.js forwards it to the API. Next.js passes the browser's `X-Forwarded-For` header
+  through **unchanged and does not add the client address** (tested with an echo server). Therefore:
+  - Next.js must never be exposed directly. Put a reverse proxy / load balancer in front that **appends**
+    the real client IP to `X-Forwarded-For`, and set `TRUST_PROXY_HOPS=1` on the API (the one trusted hop is
+    the Next.js server; the right-most entry, written by the load balancer, is the client).
+  - Alternatively route `/api/v1/*` from the load balancer straight to the API (also `TRUST_PROXY_HOPS=1`).
+  - With `TRUST_PROXY_HOPS=0` behind Next.js every user is recorded as the Next.js server (local dev only).
+    Trusting more hops than really exist lets clients fake their IP.
+  - Account lockout (5 failures → 15 min) is per account and does not depend on the IP.
+
+## 5b. Web app settings
+- `API_URL` (server-side only) is where Next.js forwards `/api/v1/*`. It is read at **build time**: Next.js
+  writes rewrite targets into the build output. Build the web app per environment with the right `API_URL`,
+  or the build will forward to the wrong API. `NEXT_TELEMETRY_DISABLED=1` is set in the package scripts.
+- The web origin (scheme + host + port) must be listed in the API's `WEB_ORIGINS`.
 - Rate limiting is in memory per instance; a shared Redis store is needed before running more than one
   instance.
 - `WEB_ORIGINS` lists the exact web origins (scheme + host + port) allowed to make state-changing calls.

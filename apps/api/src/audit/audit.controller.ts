@@ -52,8 +52,22 @@ export class AuditController {
       tx.auditLog.findMany({ where, orderBy: { id: "desc" }, take: q.limit + 1 }),
     );
     const page = rows.slice(0, q.limit);
+    // Actor names for display. Users are never deleted, so every id resolves.
+    const actorIds = [...new Set(page.map((r) => r.actorUserId).filter((x): x is string => x !== null))];
+    const actors = actorIds.length
+      ? await this.prisma.user.findMany({
+          where: { id: { in: actorIds } },
+          select: { id: true, fullName: true, email: true },
+        })
+      : [];
+    const byId = new Map(actors.map((a) => [a.id, a]));
     return {
-      data: page.map((r) => ({ ...r, id: r.id.toString(), at: r.at.toISOString() })),
+      data: page.map((r) => ({
+        ...r,
+        id: r.id.toString(),
+        at: r.at.toISOString(),
+        actor: r.actorUserId ? (byId.get(r.actorUserId) ?? null) : null,
+      })),
       nextCursor: rows.length > q.limit ? (page.at(-1)?.id.toString() ?? null) : null,
     };
   }
