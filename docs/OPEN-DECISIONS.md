@@ -29,12 +29,6 @@ Each item: what is missing, why it matters, recommended default, and whether wor
 | OD-022 | WhatsApp Business provider (Meta Cloud API direct or BSP) and email provider | Integration | Meta Cloud API + transactional email service; templates approved by owner | NTF | Owner |
 | OD-023 | Revenue recognition: recognise membership fees on invoice or spread over the period (deferred revenue)? | P&L accuracy | Invoice-date recognition for monthly plans; deferred revenue for quarterly/annual, recognised monthly | FIN-011 | Accountant |
 | OD-024 | Who may create branches and change branch fee structures? | Governance | Branch create/activate: Owner + GM (org scope). Branch fee override: Branch Manager may propose; GM/Owner approves | BRN-001, BRN-007 | Owner |
-| OD-025 | May a branch's code or currency change after creation? | Codes appear on documents; currency on every amount | **Implemented default (reversible):** both fixed after creation. Stricter than BR-BRN-04 (fixed after first financial document); can relax once finance exists | BRN-002 | Owner |
-| OD-026 | Who may add an existing employee to another branch? | Exposes the employee's details to that branch | **Implemented default:** branch managers may assign only employees they can already see (current or past assignment in their scope); organisation-wide HR may assign anyone | BRN-004 | Owner |
-| OD-027 | May the built-in role templates be edited? | A mistake could lock everyone out | **Implemented default:** the nine system roles are read-only; customise by creating a custom role. Custom roles are editable and may start empty | SEC-001 | Owner |
-| OD-028 | May administrators change their own account (disable, reset, revoke own roles)? | Self-lockout; separation of duties | **Implemented default:** no; another administrator must do it. Own password via change-password | SEC-002 | Owner |
-| OD-029 | Do staff assigned to an inactive branch keep access to its records? | History must stay reachable | **Implemented default:** yes for reading and correcting history; no new assignments at an inactive branch (BR-BRN-03). Per-module rules (e.g. no new invoices) arrive with each module | BRN-003 | Owner |
-| OD-030 | Account lockout and breached-password check | Brute force vs. denial of service; breached check needs an external service | **Implemented default:** lock 15 min after 5 consecutive failures; local deny-list of common passwords. A k-anonymity breached-password API (sends only a hash prefix) needs owner approval as an external service | SEC-007 | Owner |
 
 ## Conflicts between sources
 
@@ -46,3 +40,15 @@ Each item: what is missing, why it matters, recommended default, and whether wor
 ## Decided
 
 _(Move items here with date and decision-maker when answered.)_
+
+| ID | Decision | Decided | Applies to | Decided by |
+|---|---|---|---|---|
+| OD-025 | Branch code and currency are fixed after creation (stricter than BR-BRN-04; can be relaxed once finance exists) | 2026-12-12 | BRN-002 | Owner |
+| OD-026 | Branch managers may assign only employees they can already see; organisation-wide HR may assign anyone | 2026-12-12 | BRN-004 | Owner |
+| OD-027 | The nine system roles are read-only; customise by creating custom roles (editable, may start empty) | 2026-12-12 | SEC-001 | Owner |
+| OD-028 | Administrators cannot disable, reset or revoke roles on their own account; another administrator must. Own password via change-password | 2026-12-12 | SEC-002 | Owner |
+| OD-029 | Staff assigned to an inactive branch keep access to read and correct its history; no new assignments there | 2026-12-12 | BRN-003 | Owner |
+| OD-030 | Lock an account for 15 minutes after 5 consecutive failed logins; local deny-list of common passwords | 2026-12-12 | SEC-007 | Owner |
+
+Note on OD-030: approval covers the lockout and the local deny-list. The external breached-password
+check is **not** enabled; it would be a separate approval for an outside service.

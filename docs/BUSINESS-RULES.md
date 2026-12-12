@@ -13,7 +13,7 @@ Each rule is tagged:
 | BR-BRN-03 | No new enrolments, sessions, invoices, bookings or stock receipts at an inactive branch. Historical records remain viewable, reportable and correctable (credit notes, reversals, attendance corrections) by authorised users. | PROPOSED (reversible) |
 | BR-BRN-04 | Branch code is unique, immutable after first financial document (used in document numbers). | PROPOSED |
 | BR-BRN-05 | Each branch has its own timezone (default Asia/Dubai) used to interpret business dates. | PROPOSED |
-| BR-BRN-06 | Branch code and currency cannot be edited after creation (OD-025). | PROPOSED (implemented, reversible) |
+| BR-BRN-06 | Branch code and currency cannot be edited after creation (OD-025). | DECIDED 2026-12-12 (owner) |
 | BR-BRN-07 | Staff assignments are never deleted; they end with an end date and reason. One current assignment per employee per branch; an employee may hold assignments at several branches. | PROPOSED (implemented) |
 
 ## BR-SEC — Access

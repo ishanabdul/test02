@@ -40,7 +40,7 @@ _Last updated: 2026-12-12 (Phase 0 tooling + Phase 3 core foundation API)._
 | Completed but not production-verified | Everything: there is no staging or production environment yet (OD-017) |
 | Partially implemented | Auth (no MFA, OD-018; no email password reset, needs email provider OD-022) |
 | Awaiting external provider | Payment gateway, WhatsApp Business API, email, hosting, breached-password API (OD-030) |
-| Awaiting business approval | All OPEN-DECISIONS items, incl. Phase 3 defaults OD-025…OD-030 |
+| Awaiting business approval | All OPEN-DECISIONS items, Phase 3 defaults OD-025…OD-030 approved 2026-12-12 |
 | Not implemented | Web app (`apps/web`), OpenAPI generation, structured logging (pino), students onward |
 
 ## Known blockers
