@@ -9,7 +9,7 @@ Legend: ☑ done · ◐ in progress / draft awaiting approval · ☐ not started
 - ☑ Project skills + CLAUDE.md
 - ☑ `.gitignore`
 - ☑ Monorepo scaffold (pnpm workspaces, TS strict, ESLint, Prettier)
-- ◐ CI pipeline (lint, format, typecheck, unit, drift, integration, audit, spike) — written and run locally step by step; first GitHub run pending
+- ☑ CI pipeline (lint, format, typecheck, unit, drift, integration, audit, spike) — green on GitHub
 - ☑ `.env.example`, env validation (`apps/api/src/config/env.ts`), `scripts/dev-db.sh`
 
 ## Phase 1 — Requirements & architecture  ◐ (gate G1)

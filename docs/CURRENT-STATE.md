@@ -6,7 +6,7 @@ _Last updated: 2026-12-12 (Phase 0 tooling + Phase 3 core foundation API)._
 
 | Phase | Name | Status |
 |---|---|---|
-| 0 | Engineering setup | **Done locally**: monorepo, lint/format/typecheck, CI workflow, dev database script. First GitHub Actions run not yet observed |
+| 0 | Engineering setup | **Done**: monorepo, lint/format/typecheck, dev database script; CI green on GitHub (run 48954801406, commit 24598b1) |
 | 1 | Requirements & architecture | **Draft, awaiting approval**: derived from the master prompt; approved SRS/TAIP not yet received (OD-001) |
 | 2 | Design system | **Draft, awaiting design review**: tokens, components, 10 static screens |
 | 3 | Core foundation | **API implemented and tested; UI not started**. Login/sessions, roles and branch scope, branch management, staff assignments, users/roles admin, audit log |
@@ -38,7 +38,7 @@ _Last updated: 2026-12-12 (Phase 0 tooling + Phase 3 core foundation API)._
 |---|---|
 | Completed and tested (locally) | Phase 3 API above; RLS + privileges; ledger/RLS spike |
 | Completed but not production-verified | Everything: there is no staging or production environment yet (OD-017) |
-| Partially implemented | Auth (no MFA, OD-018; no email password reset, needs email provider OD-022); CI (first remote run pending) |
+| Partially implemented | Auth (no MFA, OD-018; no email password reset, needs email provider OD-022) |
 | Awaiting external provider | Payment gateway, WhatsApp Business API, email, hosting, breached-password API (OD-030) |
 | Awaiting business approval | All OPEN-DECISIONS items, incl. Phase 3 defaults OD-025…OD-030 |
 | Not implemented | Web app (`apps/web`), OpenAPI generation, structured logging (pino), students onward |

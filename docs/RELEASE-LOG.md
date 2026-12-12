@@ -17,7 +17,8 @@ branches, staff assignments, audit, RLS). See CURRENT-STATE.md for endpoints.
 | DB spike | `database/spikes/run_spike.sh` | **22 passed, 0 failed** |
 | Mutation checks | CSRF check removed; RLS scope widened; repository filter removed | Each caught by at least one test (filter-only/RLS-only removal intentionally still safe: defence in depth) |
 
-Not run: GitHub Actions (first run happens on push), e2e/UI tests (no web app yet), load tests.
+GitHub Actions: run 48954801406 on commit 24598b1, both jobs **success** (checks + DB spike).
+Not run: e2e/UI tests (no web app yet), load tests.
 
 ### Reviews
 - Security review (manual, against the security-review checklist): fixed CSRF token not recoverable after
