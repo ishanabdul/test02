@@ -1,0 +1,58 @@
+# Implementation Roadmap
+
+Legend: ☑ done · ◐ in progress / draft awaiting approval · ☐ not started. Gates per QUALITY-GATES.md.
+
+## Phase 0 — Engineering setup
+- ☑ Repository audit (PROJECT-AUDIT, CURRENT-STATE)
+- ☑ Skill inventory and third-party review (ENGINEERING-TOOLING-INVENTORY)
+- ☐ Owner installs superpowers plugin locally (optional, owner action)
+- ☑ Project skills + CLAUDE.md
+- ☑ `.gitignore`
+- ☐ Monorepo scaffold (pnpm workspaces, TS strict, ESLint, Prettier) — after G1
+- ☐ CI pipeline (lint, typecheck, test, audit) — with scaffold
+- ☐ `.env.example`, environment config package
+
+## Phase 1 — Requirements & architecture  ◐ (gate G1)
+- ◐ SRS, product requirements, business rules, open decisions, traceability (derived; awaiting OD-001 docs)
+- ◐ Architecture, database, API standards, security, deployment, DR
+- ☑ Database integrity spike (22/22 passing)
+- ☐ Reconcile with client SRS/TAIP when received
+- ☐ Owner answers blocking open decisions (OD-003, OD-020 first)
+
+## Phase 2 — Design system  ◐ (gate G1)
+- ◐ Tokens, components, 10 screen prototypes (`design/`)
+- ☐ Owner design review and revisions
+- ☐ Port tokens/components to `packages/ui` (React + Tailwind) with Storybook-equivalent catalogue
+
+## Phase 3 — Core foundation
+- ☐ Prisma schema + SQL migrations: organisation, identity, audit
+- ☐ Auth (Argon2id, sessions, CSRF, rate limit, MFA)
+- ☐ RBAC: permission catalogue, roles, assignments, AccessScope, guards, RLS
+- ☐ Branch management (create/edit/activate/deactivate, assignments) + UI
+- ☐ Audit log + viewer
+- ☐ Permission-matrix test harness
+- ☐ Delete `prototypes/python-branch-scope/` once replaced
+
+## Phase 4 — Academy operations (gate G2)
+Students, guardians, duplicate detection, activities/programmes/levels, classes/schedules/sessions,
+conflict detection, waitlists, attendance (online), memberships (lifecycle without unapproved pricing rules),
+dashboard v1.
+
+## Phase 5 — Finance (gate G3; requires accountant sign-off on OD-008–013, OD-023)
+CoA, periods, ledger, invoices, receipts, allocation, credit notes, refunds (maker–checker), expenses,
+suppliers/AP, bank/cash, reconciliation, financial reports, Excel export.
+
+## Phase 6 — Staff & payroll
+Employees, coaches, assignments, qualifications, availability, leave, compensation, payroll workflow,
+payslips, allocations, journal integration.
+
+## Phase 7 — Facilities & inventory
+## Phase 8 — Integrations (payment gateway, WhatsApp, email, accounting export) — providers per OD-021/022
+## Phase 9 — Data migration (gate G4)
+## Phase 10 — QA: regression, security, performance, accessibility, UAT (gate G5)
+## Phase 11 — Deployment (gate G6)
+## Phase 12 — Handover
+
+## Resume instructions
+Open `CLAUDE.md` → `docs/CURRENT-STATE.md` → this file; continue from the first ☐/◐ item of the
+current phase; check OPEN-DECISIONS for answered items first.
