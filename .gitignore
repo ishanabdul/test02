@@ -1,0 +1,39 @@
+# Dependencies & build output
+node_modules/
+.next/
+dist/
+build/
+coverage/
+.turbo/
+*.tsbuildinfo
+
+# Environment & secrets — never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local databases & data
+*.db
+*.sqlite
+/data/
+/imports/raw/
+
+# Test artefacts
+playwright-report/
+test-results/
+tests/reports/raw/
+
+# Python reference prototype
+__pycache__/
+*.pyc
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Tool state
+.taste-skill/
