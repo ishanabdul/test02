@@ -50,6 +50,24 @@ PaaS could reduce cost — decision for the owner.
 Expand → deploy → backfill → contract across releases; never destructive in the same release that
 stops using a column. Irreversible migrations require explicit approval.
 
+Two database roles per environment:
+- **Owner** (`MIGRATION_DATABASE_URL`): runs `prisma migrate deploy` and the seed. Never given to the API.
+- **`redbelt_app`** (`DATABASE_URL`): created by the first migration with NOLOGIN; the operator sets its
+  LOGIN password from the secret store once per environment (`ALTER ROLE redbelt_app LOGIN PASSWORD …`).
+  No BYPASSRLS, no DELETE/TRUNCATE.
+
+First-owner bootstrap: run the seed **interactively** with `SEED_OWNER_EMAIL` set. It prints a one-time
+temporary password to the terminal, so never run it in CI or anywhere logs are kept. The owner must change it
+at first sign-in. Never set `SEED_SAMPLE=true` in staging or production (the seed refuses in production).
+
+## 5a. API runtime settings
+- `TRUST_PROXY_HOPS` must equal the number of proxies/load balancers in front of the API. Otherwise every
+  request appears to come from the load balancer, and the per-IP login rate limit becomes one limit shared
+  by all users.
+- Rate limiting is in memory per instance; a shared Redis store is needed before running more than one
+  instance.
+- `WEB_ORIGINS` lists the exact web origins (scheme + host + port) allowed to make state-changing calls.
+
 ## 6. Domain & TLS
 Client-owned domain (e.g. `erp.<client-domain>`); DNS records created by client or with delegated access;
 managed certificates with auto-renew.

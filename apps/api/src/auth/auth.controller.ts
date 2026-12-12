@@ -79,6 +79,7 @@ export class AuthController {
     });
     return {
       user,
+      csrfToken: session.csrfToken,
       branchScope: access.rlsScope === "all" ? "all" : [...access.rlsScope].sort(),
       permissions: access.permissionList(),
     };

@@ -70,7 +70,6 @@ model Session {
   id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   userId            String    @map("user_id") @db.Uuid
   tokenHash         Bytes     @unique @map("token_hash")
-  csrfTokenHash     Bytes     @map("csrf_token_hash")
   createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   lastSeenAt        DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(6)
   absoluteExpiresAt DateTime  @map("absolute_expires_at") @db.Timestamptz(6)

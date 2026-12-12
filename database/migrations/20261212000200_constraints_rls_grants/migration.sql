@@ -38,7 +38,8 @@ ALTER TABLE roles
   ADD CONSTRAINT roles_key_format CHECK (key ~ '^[a-z][a-z0-9_]{1,62}$'),
   ADD CONSTRAINT roles_permissions_format CHECK (
     array_position(permissions, NULL) IS NULL
-    AND coalesce(array_to_string(permissions, ',') ~ '^([a-z_]+(\.[a-z_]+)+)(,[a-z_]+(\.[a-z_]+)+)*$', true)
+    AND (cardinality(permissions) = 0
+         OR array_to_string(permissions, ',') ~ '^([a-z_]+(\.[a-z_]+)+)(,[a-z_]+(\.[a-z_]+)+)*$')
   );
 
 ALTER TABLE role_assignments

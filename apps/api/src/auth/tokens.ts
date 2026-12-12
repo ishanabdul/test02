@@ -1,4 +1,4 @@
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 /** 256-bit random token, base64url. Only its SHA-256 is stored. */
 export function newToken(): string {
@@ -7,6 +7,15 @@ export function newToken(): string {
 
 export function sha256(value: string): Uint8Array<ArrayBuffer> {
   return new Uint8Array(createHash("sha256").update(value, "utf8").digest());
+}
+
+/**
+ * CSRF token bound to the session ("signed double submit"): HMAC of a fixed label keyed by the
+ * secret session token. The server recomputes it from the cookie, so nothing is stored, and a
+ * cross-site page cannot compute it because it cannot read the httpOnly cookie.
+ */
+export function csrfTokenFor(sessionToken: string): string {
+  return createHmac("sha256", sessionToken).update("rb-csrf-v1").digest("base64url");
 }
 
 export function safeEqual(a: Uint8Array, b: Uint8Array): boolean {

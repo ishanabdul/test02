@@ -8,6 +8,7 @@ import type { ApiRequest } from "../common/http.js";
 import { Problems } from "../common/problem.js";
 import { sessionCookieName } from "./cookies.js";
 import { SessionService } from "./session.service.js";
+import { csrfTokenFor } from "./tokens.js";
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
@@ -31,7 +32,8 @@ export class AuthGuard implements CanActivate {
     const req = context.switchToHttp().getRequest<ApiRequest>();
     const cookies = (req.cookies ?? {}) as Record<string, string | undefined>;
     const token = cookies[sessionCookieName(this.env)];
-    const session = token ? await this.sessions.resolve(token) : null;
+    if (!token) throw Problems.unauthenticated();
+    const session = await this.sessions.resolve(token);
     if (!session) throw Problems.unauthenticated();
 
     const access = await this.access.forUser(session.userId);
@@ -39,7 +41,7 @@ export class AuthGuard implements CanActivate {
       await this.sessions.revoke(session.id, "idle_timeout");
       throw Problems.unauthenticated();
     }
-    if (!SAFE_METHODS.has(req.method) && !this.sessions.csrfMatches(session, req.header("x-csrf-token"))) {
+    if (!SAFE_METHODS.has(req.method) && !this.sessions.csrfMatches(token, req.header("x-csrf-token"))) {
       throw Problems.csrf();
     }
 
@@ -51,7 +53,12 @@ export class AuthGuard implements CanActivate {
     if (permission && !access.hasAnywhere(permission)) throw Problems.forbidden();
 
     await this.sessions.touch(session);
-    req.session = { id: session.id, userId: session.userId, mustChangePassword: session.mustChangePassword };
+    req.session = {
+      id: session.id,
+      userId: session.userId,
+      mustChangePassword: session.mustChangePassword,
+      csrfToken: csrfTokenFor(token),
+    };
     req.access = access;
     return true;
   }

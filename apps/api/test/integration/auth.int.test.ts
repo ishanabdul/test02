@@ -76,6 +76,30 @@ describe("authentication (SEC-001..004)", () => {
     expect(wrong.body.code).toBe("CSRF_FAILED");
   });
 
+  it("the CSRF token can be recovered after a reload and is bound to its session", async () => {
+    const u = await makeUser(h, [{ role: "owner", branchId: null }]);
+    const a = await login(h, u);
+    const b = await login(h, u);
+    const me = await h.http.get("/api/v1/auth/me").set("Cookie", a.cookie).expect(200);
+    expect(me.body.csrfToken).toBe(a.csrf);
+    // The token works with its own session...
+    await h.http
+      .post("/api/v1/auth/logout")
+      .set("Cookie", a.cookie)
+      .set("X-CSRF-Token", me.body.csrfToken)
+      .expect(204);
+    // ...but not with another session of the same user.
+    const crossed = await h.http
+      .post("/api/v1/auth/logout")
+      .set("Cookie", b.cookie)
+      .set("X-CSRF-Token", a.csrf);
+    expect(crossed.body.code).toBe("CSRF_FAILED");
+    const stored = await h.owner.$queryRaw<
+      { n: bigint }[]
+    >`SELECT count(*) AS n FROM information_schema.columns WHERE table_name = 'sessions' AND column_name LIKE 'csrf%'`;
+    expect(Number(stored[0]!.n)).toBe(0); // nothing CSRF-related is stored
+  });
+
   it("rejects state-changing requests from a foreign Origin", async () => {
     const c = await login(h, await makeUser(h, [{ role: "owner", branchId: null }]));
     const res = await c.post("/auth/logout", {}, { Origin: "https://evil.example" });

@@ -53,7 +53,6 @@ CREATE TABLE "sessions" (
     "id" UUID NOT NULL DEFAULT gen_random_uuid(),
     "user_id" UUID NOT NULL,
     "token_hash" BYTEA NOT NULL,
-    "csrf_token_hash" BYTEA NOT NULL,
     "created_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "last_seen_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "absolute_expires_at" TIMESTAMPTZ(6) NOT NULL,
@@ -225,4 +224,3 @@ ALTER TABLE "employee_branch_assignments" ADD CONSTRAINT "employee_branch_assign
 
 -- AddForeignKey
 ALTER TABLE "audit_log" ADD CONSTRAINT "audit_log_branch_id_fkey" FOREIGN KEY ("branch_id") REFERENCES "branches"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-

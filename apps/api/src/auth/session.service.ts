@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { SECURITY_POLICY } from "../config/security-policy.js";
 import { PrismaService, type Tx } from "../database/prisma.service.js";
-import { newToken, safeEqual, sha256 } from "./tokens.js";
+import { csrfTokenFor, newToken, safeEqual, sha256 } from "./tokens.js";
 
 export interface IssuedSession {
   sessionId: string;
@@ -13,7 +13,6 @@ export interface ResolvedSession {
   id: string;
   userId: string;
   mustChangePassword: boolean;
-  csrfTokenHash: Uint8Array;
   lastSeenAt: Date;
 }
 
@@ -27,13 +26,11 @@ export class SessionService {
     meta: { ip: string | null; userAgent: string | null },
   ): Promise<IssuedSession> {
     const token = newToken();
-    const csrfToken = newToken();
     const now = new Date();
     const s = await tx.session.create({
       data: {
         userId,
         tokenHash: sha256(token),
-        csrfTokenHash: sha256(csrfToken),
         createdAt: now,
         lastSeenAt: now,
         absoluteExpiresAt: new Date(now.getTime() + SECURITY_POLICY.sessionAbsoluteMs),
@@ -42,7 +39,7 @@ export class SessionService {
       },
       select: { id: true },
     });
-    return { sessionId: s.id, token, csrfToken };
+    return { sessionId: s.id, token, csrfToken: csrfTokenFor(token) };
   }
 
   /**
@@ -57,7 +54,6 @@ export class SessionService {
       select: {
         id: true,
         userId: true,
-        csrfTokenHash: true,
         lastSeenAt: true,
         absoluteExpiresAt: true,
         revokedAt: true,
@@ -70,7 +66,6 @@ export class SessionService {
       id: row.id,
       userId: row.userId,
       mustChangePassword: row.user.mustChangePassword,
-      csrfTokenHash: row.csrfTokenHash,
       lastSeenAt: row.lastSeenAt,
     };
   }
@@ -88,9 +83,9 @@ export class SessionService {
     });
   }
 
-  csrfMatches(s: ResolvedSession, header: string | undefined): boolean {
+  csrfMatches(sessionToken: string, header: string | undefined): boolean {
     if (!header || header.length > 128) return false;
-    return safeEqual(sha256(header), s.csrfTokenHash);
+    return safeEqual(sha256(header), sha256(csrfTokenFor(sessionToken)));
   }
 
   async revoke(id: string, reason: string, tx: Tx = this.prisma): Promise<void> {

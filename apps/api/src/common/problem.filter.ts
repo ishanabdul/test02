@@ -6,6 +6,21 @@ import { ProblemError } from "./problem.js";
 
 const TYPE_BASE = "https://errors.redbelt.app/";
 
+const PG_CODES: Record<string, () => ProblemError> = {
+  "23505": () => new ProblemError(409, "DUPLICATE", "A record with these values already exists"),
+  "23503": () => new ProblemError(409, "REFERENCE_CONFLICT", "The record is linked to another record"),
+  "23514": () => new ProblemError(422, "CONSTRAINT_VIOLATED", "The data breaks a data-integrity rule"),
+  "23P01": () => new ProblemError(409, "OVERLAP", "The record overlaps an existing one"),
+  "42501": () => new ProblemError(403, "FORBIDDEN", "You do not have permission"),
+};
+
+/** SQLSTATE carried by a Prisma driver-adapter error, if any. */
+function postgresCode(e: Prisma.PrismaClientKnownRequestError): string | undefined {
+  const meta = e.meta as { driverAdapterError?: { cause?: { originalCode?: unknown } } } | undefined;
+  const code = meta?.driverAdapterError?.cause?.originalCode;
+  return typeof code === "string" ? code : undefined;
+}
+
 @Catch()
 export class ProblemFilter implements ExceptionFilter {
   private readonly logger = new Logger("Problem");
@@ -43,6 +58,16 @@ export class ProblemFilter implements ExceptionFilter {
       if (exception.code === "P2002")
         return new ProblemError(409, "DUPLICATE", "A record with these values already exists");
       if (exception.code === "P2025") return new ProblemError(404, "NOT_FOUND", "Not found");
+      // A database rule caught something the service layer should have: answer with a 4xx, but
+      // warn so the gap gets closed. Never echo the database message (it can contain row data).
+      const code = postgresCode(exception);
+      const mapped = code ? PG_CODES[code] : undefined;
+      if (mapped) {
+        this.logger.warn(
+          `[${req.requestId}] ${req.method} ${req.path}: database rejected request (SQLSTATE ${code})`,
+        );
+        return mapped();
+      }
     }
     // Body-parser errors (malformed JSON) carry a status/type.
     const e = exception as { status?: number; type?: string };

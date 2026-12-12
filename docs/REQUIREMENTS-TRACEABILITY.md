@@ -6,25 +6,25 @@ Status: `Designed` (documented, not built) · `Prototyped` (static screen) · `I
 
 | ID | Requirement (short) | Design | Implementation | Tests | Status |
 |---|---|---|---|---|---|
-| BRN-001 | Authorised admins create branches with code, name, address, contact, t | ARCHITECTURE §4, DATABASE §3.1 | — | — | Designed |
-| BRN-002 | Edit branch details; changes audited. | ARCHITECTURE §4, DATABASE §3.1 | — | — | Designed |
-| BRN-003 | Activate/deactivate a branch with reason; deactivation never deletes d | ARCHITECTURE §4, DATABASE §3.1 | — | — | Designed |
-| BRN-004 | Assign branch managers, receptionists, coaches and other employees thr | ARCHITECTURE §4, DATABASE §3.1 | — | — | Designed |
+| BRN-001 | Authorised admins create branches with code, name, address, contact, t | ARCHITECTURE §4, DATABASE §3.1 | apps/api/src/branches | branches.int: create, duplicate code, new branch covered by org roles | Verified |
+| BRN-002 | Edit branch details; changes audited. | ARCHITECTURE §4, DATABASE §3.1 | apps/api/src/branches | branches.int: If-Match 428/412, audit entry | Verified |
+| BRN-003 | Activate/deactivate a branch with reason; deactivation never deletes d | ARCHITECTURE §4, DATABASE §3.1 | apps/api/src/branches; migration 0200 (no-delete trigger, CHECK) | branches.int: deactivate/activate, history kept; rls.int: delete blocked | Verified |
+| BRN-004 | Assign branch managers, receptionists, coaches and other employees thr | ARCHITECTURE §4, DATABASE §3.1 | apps/api/src/staff | staff-users-audit.int: multi-branch, end with history, manager flag | Verified |
 | BRN-005 | Configure activities/programmes offered per branch. | ARCHITECTURE §4, DATABASE §3.1 | — | — | Designed |
 | BRN-006 | Configure facilities per branch. | ARCHITECTURE §4, DATABASE §3.1 | — | — | Designed |
 | BRN-007 | Configure branch-level fee structures where authorised (overrides orga | ARCHITECTURE §4, DATABASE §3.1 | — | — | Designed |
 | BRN-008 | Branch reports, selected-branch comparison and consolidated reports. | ARCHITECTURE §4, DATABASE §3.1 | — | — | Designed |
-| BRN-009 | No code change needed to open a branch: no hardcoded branch count, nam | ARCHITECTURE §4, DATABASE §3.1 | — | — | Designed |
-| SEC-001 | Configurable role-based permissions covering view, create, edit, appro | SECURITY §2–4, DATABASE §3.2 | — | — | Designed |
-| SEC-002 | Role assignments are organisation-wide or per branch; a user may hold  | SECURITY §2–4, DATABASE §3.2 | — | — | Designed |
-| SEC-003 | Branch scope enforced in backend services and database queries; fronte | SECURITY §2–4, DATABASE §3.2 | — | — | Designed |
+| BRN-009 | No code change needed to open a branch: no hardcoded branch count, nam | ARCHITECTURE §4, DATABASE §3.1 | AccessContext (no branch constants); seed sample data only | random branch counts in every integration suite | Verified |
+| SEC-001 | Configurable role-based permissions covering view, create, edit, appro | SECURITY §2–4, DATABASE §3.2 | packages/shared/permissions.ts; roles table; users.service | route-guards.test; permission-matrix.int | Verified |
+| SEC-002 | Role assignments are organisation-wide or per branch; a user may hold  | SECURITY §2–4, DATABASE §3.2 | role_assignments (NULL branch = org-wide); access-context.ts | access-context.test; auth.int /auth/me | Verified |
+| SEC-003 | Branch scope enforced in backend services and database queries; fronte | SECURITY §2–4, DATABASE §3.2 | auth.guard + services + branchWhere + RLS (migration 0200) | permission-matrix.int (cross-branch per endpoint); rls.int | Verified |
 | SEC-004 | Coaches access only assigned classes and permitted student information | SECURITY §2–4, DATABASE §3.2 | — | — | Designed |
 | SEC-005 | Accountants do not automatically receive HR or administration access. | SECURITY §2–4, DATABASE §3.2 | — | — | Designed |
-| SEC-006 | Auditor: read-only within authorised scope. | SECURITY §2–4, DATABASE §3.2 | — | — | Designed |
-| SEC-007 | Secure authentication: hashed passwords, session management, secure re | SECURITY §2–4, DATABASE §3.2 | — | — | Designed |
-| SEC-008 | Audit log of all create/update/approve/finalise/export actions with us | SECURITY §2–4, DATABASE §3.2 | — | — | Designed |
+| SEC-006 | Auditor: read-only within authorised scope. | SECURITY §2–4, DATABASE §3.2 | auditor role template (read-only permissions) | staff-users-audit.int audit scoping | In progress |
+| SEC-007 | Secure authentication: hashed passwords, session management, secure re | SECURITY §2–4, DATABASE §3.2 | apps/api/src/auth (Argon2id, sessions, lockout, CSRF); MFA pending OD-018 | auth-primitives.test; auth.int | In progress |
+| SEC-008 | Audit log of all create/update/approve/finalise/export actions with us | SECURITY §2–4, DATABASE §3.2 | audit_log (append-only trigger, no UPDATE/DELETE grant); audit.service | rls.int; staff-users-audit.int | In progress |
 | SEC-009 | Medical/safety, HR, payroll and financial data restricted by dedicated | SECURITY §2–4, DATABASE §3.2 | — | — | Designed |
-| SEC-010 | OWASP Top 10 controls (input validation, output encoding, CSRF, header | SECURITY §2–4, DATABASE §3.2 | — | — | Designed |
+| SEC-010 | OWASP Top 10 controls (input validation, output encoding, CSRF, header | SECURITY §2–4, DATABASE §3.2 | zod validation, problem+json, helmet, CSRF, Origin check, parameterised SQL lint | auth.int; problem-filter.test | In progress |
 | STU-001 | Create student records with unique, human-readable student ID. | DATABASE §3.3 | — | — | Prototyped |
 | STU-002 | Profile: name, DOB, gender, contact, address, photo, notes, documents. | DATABASE §3.3 | — | — | Prototyped |
 | STU-003 | Emergency contacts. | DATABASE §3.3 | — | — | Designed |

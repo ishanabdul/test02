@@ -8,9 +8,9 @@ Legend: ☑ done · ◐ in progress / draft awaiting approval · ☐ not started
 - ☐ Owner installs superpowers plugin locally (optional, owner action)
 - ☑ Project skills + CLAUDE.md
 - ☑ `.gitignore`
-- ☐ Monorepo scaffold (pnpm workspaces, TS strict, ESLint, Prettier) — after G1
-- ☐ CI pipeline (lint, typecheck, test, audit) — with scaffold
-- ☐ `.env.example`, environment config package
+- ☑ Monorepo scaffold (pnpm workspaces, TS strict, ESLint, Prettier)
+- ◐ CI pipeline (lint, format, typecheck, unit, drift, integration, audit, spike) — written and run locally step by step; first GitHub run pending
+- ☑ `.env.example`, env validation (`apps/api/src/config/env.ts`), `scripts/dev-db.sh`
 
 ## Phase 1 — Requirements & architecture  ◐ (gate G1)
 - ◐ SRS, product requirements, business rules, open decisions, traceability (derived; awaiting OD-001 docs)
@@ -25,13 +25,15 @@ Legend: ☑ done · ◐ in progress / draft awaiting approval · ☐ not started
 - ☐ Port tokens/components to `packages/ui` (React + Tailwind) with Storybook-equivalent catalogue
 
 ## Phase 3 — Core foundation
-- ☐ Prisma schema + SQL migrations: organisation, identity, audit
-- ☐ Auth (Argon2id, sessions, CSRF, rate limit, MFA)
-- ☐ RBAC: permission catalogue, roles, assignments, AccessScope, guards, RLS
-- ☐ Branch management (create/edit/activate/deactivate, assignments) + UI
-- ☐ Audit log + viewer
-- ☐ Permission-matrix test harness
-- ☐ Delete `prototypes/python-branch-scope/` once replaced
+- ☑ Prisma schema + SQL migrations: organisation, identity, audit, staff assignments
+- ◐ Auth: Argon2id, sessions, CSRF, lockout, rate limit ☑ · MFA ☐ (OD-018) · email password reset ☐ (needs email provider, OD-022)
+- ☑ RBAC: permission catalogue, roles, assignments, AccessContext, guards, RLS
+- ◐ Branch management API ☑ · UI ☐ (`apps/web` not started)
+- ◐ Audit log API ☑ · viewer UI ☐
+- ☑ Permission-matrix test harness
+- ☐ OpenAPI generation (API-STANDARDS §Documentation)
+- ☐ Structured logging with redaction (pino, SECURITY.md §7)
+- ☑ Delete `prototypes/python-branch-scope/` (replaced by `apps/api`)
 
 ## Phase 4 — Academy operations (gate G2)
 Students, guardians, duplicate detection, activities/programmes/levels, classes/schedules/sessions,

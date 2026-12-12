@@ -6,6 +6,8 @@
  * Runs as the database owner (MIGRATION_DATABASE_URL), not as redbelt_app.
  */
 import "dotenv/config";
+import { realpathSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { DEFAULT_ROLE_TEMPLATES } from "@redbelt/shared";
 import { hashPassword } from "../auth/password.js";
@@ -86,7 +88,9 @@ async function main(): Promise<void> {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+const invokedDirectly =
+  process.argv[1] !== undefined && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;
+if (invokedDirectly) {
   main().catch((e: unknown) => {
     console.error(e instanceof Error ? e.message : e);
     process.exit(1);

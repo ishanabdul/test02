@@ -27,7 +27,7 @@ params (`status=active&from=2026-12-01&to=2026-12-31&activityId=…`). Sort `?so
   "code": "BRANCH_INACTIVE", "requestId": "01J…", "errors": [{ "path": "branchId", "message": "…" }] }
 ```
 400 validation · 401 unauthenticated · 403 permission · 404 not found/out of scope · 409 state conflict ·
-412 stale version (`If-Match`) · 422 business rule · 429 rate limit.
+412 stale version (`If-Match`) · 428 `If-Match` missing · 422 business rule / data-integrity rule · 429 rate limit.
 
 ## Concurrency & idempotency
 - Mutable resources return `ETag` (row version); updates require `If-Match` → 412 on mismatch.
@@ -36,7 +36,9 @@ params (`status=active&from=2026-12-01&to=2026-12-31&activityId=…`). Sort `?so
 
 ## Security headers & CSRF
 Cookie session (`__Host-rb_session`, httpOnly, Secure, SameSite=Lax). State-changing requests require
-`X-CSRF-Token` matching the session's token. CSP, HSTS, X-Content-Type-Options, Referrer-Policy,
+`X-CSRF-Token` matching the session's token. The token is an HMAC derived from the session cookie (nothing
+stored); login and `GET /auth/me` return it so the web app can recover it after a reload. State-changing
+requests with an `Origin` outside `WEB_ORIGINS` are refused. CSP, HSTS, X-Content-Type-Options, Referrer-Policy,
 frame-ancestors 'none'.
 
 ## Documentation

@@ -6,6 +6,8 @@ export interface AuthenticatedSession {
   id: string;
   userId: string;
   mustChangePassword: boolean;
+  /** Derived from the session cookie; returned by /auth/me so the web app can recover it after a reload. */
+  csrfToken: string;
 }
 
 /** Fields the API adds to Express requests. */

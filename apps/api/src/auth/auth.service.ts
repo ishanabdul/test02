@@ -46,12 +46,8 @@ export class AuthService {
     // Locked and disabled accounts get the same generic answer as a wrong password.
     if (user.status !== "active" || (user.lockedUntil && user.lockedUntil > new Date())) {
       await verifyPassword(await dummyPasswordHash(), password);
-      await this.auditAuth(
-        user.id,
-        "auth.login.rejected",
-        meta,
-        user.status !== "active" ? "disabled" : "locked",
-      );
+      // No audit row per attempt (audit_log is permanent and could be flooded): the lock and the
+      // disabling were audited when they happened, and the throttler bounds repeated attempts.
       throw Problems.invalidCredentials();
     }
 
@@ -110,18 +106,6 @@ export class AuthService {
         ip: meta.ip,
         requestId: meta.requestId,
       });
-    });
-  }
-
-  private async auditAuth(userId: string, action: string, meta: RequestMeta, reason: string): Promise<void> {
-    await this.audit.record(this.prisma, {
-      actorUserId: null,
-      action,
-      entity: "user",
-      entityId: userId,
-      reason,
-      ip: meta.ip,
-      requestId: meta.requestId,
     });
   }
 

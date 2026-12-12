@@ -22,7 +22,7 @@ configuration.
 | Path | State | Notes |
 |---|---|---|
 | `README.md` | Tracked on `main` | Placeholder (`# test02 / testtt`). No project information. |
-| `prototypes/python-branch-scope/` | New in this branch | Early Python/SQLAlchemy scaffold for branch-scoped access, written in this session *before* the master prompt arrived. Never run or tested. Kept as reference; see its README. |
+| `prototypes/python-branch-scope/` | Removed in Phase 3 (replaced by `apps/api`) | Early Python/SQLAlchemy scaffold for branch-scoped access, written in this session *before* the master prompt arrived. Never run or tested. Kept as reference; see its README. |
 
 No other files exist on any branch. `git log --all` shows a single commit
 (`Initial commit`).

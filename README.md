@@ -3,8 +3,19 @@
 Centralised, cloud-hosted, multi-branch academy management ERP for Red Belt Academy (UAE),
 developed by CoreSoft Technologies LLC.
 
-**Status:** planning and design (Phases 0–2) — awaiting gate G1 approval. No application code yet.
-Start with [docs/REVIEW-G1.md](docs/REVIEW-G1.md).
+**Status:** Phase 3 core foundation API built and tested locally (login, roles and branch scope, branch
+management, staff assignments, audit log). No web app or deployment yet. See
+[docs/CURRENT-STATE.md](docs/CURRENT-STATE.md).
+
+Quick start (Node 22, pnpm 10, PostgreSQL 16 binaries or Docker):
+```bash
+pnpm install
+pnpm db:dev:start                       # Postgres on 127.0.0.1:55433
+cp apps/api/.env.example apps/api/.env
+pnpm db:dev:bootstrap                   # migrate + roles + sample branches + owner (prints a one-time password)
+pnpm --filter @redbelt/api dev          # API on http://localhost:4000/api/v1
+pnpm test && pnpm test:integration
+```
 
 | Area | Where |
 |---|---|

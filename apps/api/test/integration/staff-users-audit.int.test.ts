@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   type Harness,
@@ -71,7 +72,8 @@ describe("staff assignments (BRN-005, HR-001)", () => {
     const [b] = await makeBranches(h, 1);
     const emp = await makeEmployee(h);
     const mgr = await loginAs(h, [{ role: "branch_manager", branchId: b!.id }]);
-    const a = await mgr
+    const hr = await loginAs(h, [{ role: "hr_payroll", branchId: null }]);
+    const a = await hr
       .post(`/employees/${emp.id}/assignments`, {
         branchId: b!.id,
         position: "Receptionist",
@@ -105,6 +107,55 @@ describe("staff assignments (BRN-005, HR-001)", () => {
       endReason: "Resigned",
       isCurrent: false,
     });
+  });
+
+  it("a manager cannot pull in an employee they cannot see; unknown branches are 404", async () => {
+    const [b1, b2] = await makeBranches(h, 2);
+    const emp = await makeEmployee(h);
+    await h.owner.employeeBranchAssignment.create({
+      data: { employeeId: emp.id, branchId: b2!.id, position: "Coach", startDate: new Date("2026-01-01") },
+    });
+    const m1 = await loginAs(h, [{ role: "branch_manager", branchId: b1!.id }]);
+    const res = await m1.post(`/employees/${emp.id}/assignments`, {
+      branchId: b1!.id,
+      position: "Coach",
+      startDate: "2026-12-01",
+    });
+    expect(res.status).toBe(404);
+    expect(
+      await h.owner.employeeBranchAssignment.count({ where: { employeeId: emp.id, branchId: b1!.id } }),
+    ).toBe(0);
+    const owner = await loginAs(h, [{ role: "owner", branchId: null }]);
+    expect((await owner.get(`/branches/${randomUUID()}/staff`)).status).toBe(404);
+  });
+
+  it("an employee visible through a past assignment can be read but not edited (403, not 404)", async () => {
+    const [b] = await makeBranches(h, 1);
+    const emp = await makeEmployee(h);
+    await h.owner.employeeBranchAssignment.create({
+      data: {
+        employeeId: emp.id,
+        branchId: b!.id,
+        position: "Coach",
+        startDate: new Date("2025-01-01"),
+        endDate: new Date("2025-12-31"),
+        endReason: "Left",
+      },
+    });
+    const role = await h.owner.role.create({
+      data: {
+        key: `branch_hr2_${Date.now()}`,
+        name: "Branch HR 2",
+        permissions: ["employee.read", "employee.write"],
+      },
+    });
+    const u = await makeUser(h, []);
+    await h.owner.roleAssignment.create({ data: { userId: u.id, roleId: role.id, branchId: b!.id } });
+    const c = await login(h, u);
+    await c.get(`/employees/${emp.id}`).expect(200);
+    expect(
+      (await c.patch(`/employees/${emp.id}`, { fullName: "Changed Name" }, { "If-Match": '"1"' })).status,
+    ).toBe(403);
   });
 
   it("branch-scoped users cannot create employees outside their branches", async () => {
@@ -230,6 +281,17 @@ describe("users and roles (SEC-005, SEC-006)", () => {
       })
       .expect(201);
     expect(ok.body.permissions).toEqual(["branch.read", "student.read"]);
+  });
+
+  it("a custom role may start with no permissions", async () => {
+    const owner = await loginAs(h, [{ role: "owner", branchId: null }]);
+    const res = await owner.post("/roles", {
+      key: `placeholder_${Date.now()}`,
+      name: "Placeholder",
+      permissions: [],
+    });
+    expect(res.status).toBe(201);
+    expect(res.body.permissions).toEqual([]);
   });
 
   it("admin password reset revokes sessions and forces a change", async () => {

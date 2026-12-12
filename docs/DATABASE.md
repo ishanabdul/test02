@@ -141,9 +141,11 @@ CREATE POLICY branch_scope ON invoices
   USING (current_setting('app.all_branches', true) = 'on'
          OR branch_id = ANY (string_to_array(current_setting('app.branch_ids', true), ',')::uuid[]));
 ```
-The API connects as a non-owner role (`erp_app`, no BYPASSRLS) and runs `SET LOCAL app.branch_ids = ...`
-at the start of each request transaction, computed for the permission being exercised. Migrations run as
-the owner role.
+The API connects as a non-owner role (`redbelt_app`: no BYPASSRLS, no DELETE/TRUNCATE grants) and calls
+`set_config('app.branch_ids' | 'app.all_branches' | 'app.user_id', …, true)` at the start of each request
+transaction (`PrismaService.scoped`). The RLS scope is the union of the user's branches (all branches if
+they hold any organisation-wide assignment); services then narrow per permission. Migrations and seeds run
+as the owner role. Implemented in `database/migrations/20261212000200_constraints_rls_grants`.
 
 ## 5. Spike verification
 `database/spikes/ledger_rls_spike.sql` + `database/spikes/run_spike.sh` exercise: balanced posting,

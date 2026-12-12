@@ -94,6 +94,12 @@ function employeeScopeWhere(set: BranchSet): Prisma.EmployeeWhereInput {
   return set === "all" ? {} : { assignments: { some: { branchId: { in: [...set] } } } };
 }
 
+/** Same rule as the list/get queries: any current or past assignment within employee.read scope. */
+function isVisible(access: AccessContext, assignments: { branchId: string }[]): boolean {
+  const readable = access.branchesFor("employee.read");
+  return readable === "all" || assignments.some((a) => readable.has(a.branchId));
+}
+
 @Injectable()
 export class StaffService {
   constructor(
@@ -197,17 +203,11 @@ export class StaffService {
     meta: RequestMeta,
   ) {
     return this.prisma.scoped(access, async (tx) => {
-      const current = await tx.employee.findUnique({
-        where: { id },
-        include: { assignments: { where: { endDate: null } } },
-      });
-      const readable = access.branchesFor("employee.read");
-      const visible =
-        current && (readable === "all" || current.assignments.some((a) => readable.has(a.branchId)));
-      if (!current || !visible) throw Problems.notFound("Employee");
+      const current = await tx.employee.findUnique({ where: { id }, include: { assignments: true } });
+      if (!current || !isVisible(access, current.assignments)) throw Problems.notFound("Employee");
       const writable =
         access.hasOrgWide("employee.write") ||
-        current.assignments.some((a) => access.can("employee.write", a.branchId));
+        current.assignments.some((a) => a.endDate === null && access.can("employee.write", a.branchId));
       if (!writable) throw Problems.forbidden();
       if (current.version !== version) throw Problems.stale();
       const updated = await tx.employee.updateMany({
@@ -238,8 +238,11 @@ export class StaffService {
   ) {
     access.requireAt("branch.staff.assign", body.branchId);
     return this.prisma.scoped(access, async (tx) => {
-      const e = await tx.employee.findUnique({ where: { id: employeeId } });
-      if (!e) throw Problems.notFound("Employee");
+      // Only employees the caller can already see (or org-wide HR) can be placed at a branch;
+      // otherwise assigning would expose another branch's employee details (OD-026, proposed).
+      const e = await tx.employee.findUnique({ where: { id: employeeId }, include: { assignments: true } });
+      if (!e || !(access.hasOrgWide("employee.write") || isVisible(access, e.assignments)))
+        throw Problems.notFound("Employee");
       return assignmentDto(await this.insertAssignment(tx, access, e, body, meta));
     });
   }
@@ -377,6 +380,8 @@ export class StaffService {
       throw Problems.notFound("Branch");
     }
     return this.prisma.scoped(access, async (tx) => {
+      if (!(await tx.branch.findUnique({ where: { id: branchId }, select: { id: true } })))
+        throw Problems.notFound("Branch");
       const rows = await tx.employeeBranchAssignment.findMany({
         where: { branchId, ...(includeEnded ? {} : { endDate: null }) },
         include: { employee: { select: { id: true, employeeNo: true, fullName: true, status: true } } },
