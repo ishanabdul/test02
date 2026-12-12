@@ -1,0 +1,59 @@
+import { type DynamicModule, Module } from "@nestjs/common";
+import { APP_FILTER, APP_GUARD } from "@nestjs/core";
+import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
+import { AccessService } from "./access/access.service.js";
+import { AuditController } from "./audit/audit.controller.js";
+import { AuditService } from "./audit/audit.service.js";
+import { AuthController } from "./auth/auth.controller.js";
+import { AuthGuard } from "./auth/auth.guard.js";
+import { AuthService } from "./auth/auth.service.js";
+import { SessionService } from "./auth/session.service.js";
+import { BranchesController } from "./branches/branches.controller.js";
+import { BranchesService } from "./branches/branches.service.js";
+import { ProblemFilter } from "./common/problem.filter.js";
+import { ENV, type Env } from "./config/env.js";
+import { PrismaService } from "./database/prisma.service.js";
+import { HealthController } from "./health/health.controller.js";
+import { StaffController } from "./staff/staff.controller.js";
+import { StaffService } from "./staff/staff.service.js";
+import { UsersController } from "./users/users.controller.js";
+import { UsersService } from "./users/users.service.js";
+
+@Module({})
+export class AppModule {
+  static forRoot(env: Env, opts: { throttle?: boolean } = {}): DynamicModule {
+    return {
+      module: AppModule,
+      imports: [
+        // In-memory rate limiting per instance. A shared Redis store is needed once the API runs
+        // on more than one instance (docs/DEPLOYMENT.md).
+        ThrottlerModule.forRoot({
+          throttlers: [{ name: "default", ttl: 60_000, limit: 300 }],
+          skipIf: () => opts.throttle === false,
+        }),
+      ],
+      controllers: [
+        HealthController,
+        AuthController,
+        BranchesController,
+        StaffController,
+        UsersController,
+        AuditController,
+      ],
+      providers: [
+        { provide: ENV, useValue: env },
+        PrismaService,
+        AccessService,
+        AuditService,
+        SessionService,
+        AuthService,
+        BranchesService,
+        StaffService,
+        UsersService,
+        { provide: APP_GUARD, useClass: ThrottlerGuard },
+        { provide: APP_GUARD, useClass: AuthGuard },
+        { provide: APP_FILTER, useClass: ProblemFilter },
+      ],
+    };
+  }
+}

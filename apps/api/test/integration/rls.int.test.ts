@@ -1,0 +1,126 @@
+import pg from "pg";
+import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
+import { AccessContext } from "../../src/access/access-context.js";
+import { loadEnv } from "../../src/config/env.js";
+import { PrismaService } from "../../src/database/prisma.service.js";
+import { type Harness, makeBranches, startHarness } from "./harness.js";
+
+let h: Harness;
+let app: pg.Pool;
+beforeAll(async () => {
+  h = await startHarness();
+  app = new pg.Pool({ connectionString: inject("appUrl"), max: 1 });
+});
+afterAll(async () => {
+  await app.end();
+  await h.close();
+});
+
+async function asApp<T>(settings: Record<string, string>, sql: string, params: unknown[] = []): Promise<T[]> {
+  const c = await app.connect();
+  try {
+    await c.query("BEGIN");
+    for (const [k, v] of Object.entries(settings)) await c.query("SELECT set_config($1, $2, true)", [k, v]);
+    const r = await c.query(sql, params);
+    await c.query("COMMIT");
+    return r.rows as T[];
+  } catch (e) {
+    await c.query("ROLLBACK");
+    throw e;
+  } finally {
+    c.release();
+  }
+}
+
+describe("row-level security and privileges (database layer)", () => {
+  it("the application role sees no branch rows without a scope", async () => {
+    await makeBranches(h, 2);
+    expect(await asApp({}, "SELECT id FROM branches")).toHaveLength(0);
+  });
+
+  it("branch_ids limits rows to exactly those branches; all_branches shows every branch", async () => {
+    const bs = await makeBranches(h);
+    const pick = bs.slice(0, 1 + Math.floor(bs.length / 2));
+    const rows = await asApp<{ id: string }>(
+      { "app.branch_ids": pick.map((b) => b.id).join(",") },
+      "SELECT id FROM branches",
+    );
+    expect(rows.map((r) => r.id).sort()).toEqual(pick.map((b) => b.id).sort());
+    const total = await h.owner.branch.count();
+    expect(await asApp({ "app.all_branches": "on" }, "SELECT id FROM branches")).toHaveLength(total);
+  });
+
+  it("settings do not leak to the next transaction on the same pooled connection", async () => {
+    await makeBranches(h, 1);
+    await asApp({ "app.all_branches": "on" }, "SELECT 1");
+    expect(await asApp({}, "SELECT id FROM branches")).toHaveLength(0);
+  });
+
+  it("branch-scoped callers cannot create branches", async () => {
+    const [b] = await makeBranches(h, 1);
+    await expect(
+      asApp({ "app.branch_ids": b!.id }, "INSERT INTO branches (code, name) VALUES ('RLSX', 'Nope')"),
+    ).rejects.toThrow(/row-level security/);
+  });
+
+  it("the application cannot delete or truncate anything", async () => {
+    const [b] = await makeBranches(h, 1);
+    await expect(
+      asApp({ "app.all_branches": "on" }, "DELETE FROM branches WHERE id = $1", [b!.id]),
+    ).rejects.toThrow(/permission denied/);
+    await expect(asApp({ "app.all_branches": "on" }, "DELETE FROM audit_log")).rejects.toThrow(
+      /permission denied/,
+    );
+    await expect(asApp({ "app.all_branches": "on" }, "TRUNCATE sessions")).rejects.toThrow(
+      /permission denied/,
+    );
+  });
+
+  it("even the owner cannot delete branches or change audit history", async () => {
+    const [b] = await makeBranches(h, 1);
+    await expect(h.owner.$executeRaw`DELETE FROM branches WHERE id = ${b!.id}::uuid`).rejects.toThrow(
+      /never deleted/,
+    );
+    await h.owner.auditLog.create({ data: { action: "test.event", entity: "test" } });
+    await expect(h.owner.$executeRaw`UPDATE audit_log SET action = 'tampered'`).rejects.toThrow(
+      /append-only/,
+    );
+    await expect(h.owner.$executeRaw`DELETE FROM audit_log`).rejects.toThrow(/append-only/);
+  });
+
+  it("constraints reject inconsistent deactivation and bad codes", async () => {
+    await expect(h.owner.branch.create({ data: { code: "lower", name: "Bad code" } })).rejects.toThrow();
+    await expect(
+      h.owner.branch.create({
+        data: { code: "OKCODE1", name: "No reason", isActive: false, deactivatedAt: new Date() },
+      }),
+    ).rejects.toThrow();
+  });
+
+  it("PrismaService.scoped narrows unfiltered queries to the caller's branches", async () => {
+    const bs = await makeBranches(h, 3);
+    const svc = new PrismaService(loadEnv({ DATABASE_URL: inject("appUrl") }));
+    try {
+      const branchUser = new AccessContext("00000000-0000-4000-8000-000000000001", [
+        { branchId: bs[1]!.id, permissions: ["branch.read"] },
+      ]);
+      const seen = await svc.scoped(branchUser, (tx) => tx.branch.findMany({ select: { id: true } }));
+      expect(seen.map((b) => b.id)).toEqual([bs[1]!.id]);
+      const orgUser = new AccessContext("00000000-0000-4000-8000-000000000002", [
+        { branchId: null, permissions: ["branch.read"] },
+      ]);
+      expect(await svc.scoped(orgUser, (tx) => tx.branch.count())).toBe(await h.owner.branch.count());
+      expect(await svc.branch.count()).toBe(0); // outside scoped(): nothing
+    } finally {
+      await svc.$disconnect();
+    }
+  });
+
+  it("an application connection cannot bypass RLS", async () => {
+    const r = await asApp<{ rolbypassrls: boolean; rolsuper: boolean }>(
+      {},
+      "SELECT rolbypassrls, rolsuper FROM pg_roles WHERE rolname = current_user",
+    );
+    expect(r[0]).toEqual({ rolbypassrls: false, rolsuper: false });
+  });
+});

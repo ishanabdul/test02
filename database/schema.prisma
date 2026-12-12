@@ -1,0 +1,197 @@
+// Red Belt Academy ERP — Prisma schema.
+// Source of truth for tables is database/migrations/*.sql (hand-reviewed). This schema must stay in
+// step with them: `pnpm db:drift` fails CI if it does not. CHECK constraints, partial unique indexes,
+// triggers, RLS policies and grants live only in the SQL migrations.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../apps/api/src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Branch {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code               String    @unique
+  name               String
+  addressLine        String?   @map("address_line")
+  city               String?
+  region             String?
+  phone              String?
+  email              String?
+  timezone           String    @default("Asia/Dubai")
+  currency           String    @default("AED") @db.Char(3)
+  openedOn           DateTime? @map("opened_on") @db.Date
+  isActive           Boolean   @default(true) @map("is_active")
+  deactivatedAt      DateTime? @map("deactivated_at") @db.Timestamptz(6)
+  deactivatedBy      String?   @map("deactivated_by") @db.Uuid
+  deactivationReason String?   @map("deactivation_reason")
+  version            Int       @default(1)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy          String?   @map("created_by") @db.Uuid
+  updatedAt          DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy          String?   @map("updated_by") @db.Uuid
+
+  roleAssignments     RoleAssignment[]
+  employeeAssignments EmployeeBranchAssignment[]
+  auditEntries        AuditLog[]
+
+  @@map("branches")
+}
+
+model User {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email              String    @unique
+  fullName           String    @map("full_name")
+  passwordHash       String    @map("password_hash")
+  status             String    @default("active")
+  mustChangePassword Boolean   @default(true) @map("must_change_password")
+  failedLoginCount   Int       @default(0) @map("failed_login_count")
+  lockedUntil        DateTime? @map("locked_until") @db.Timestamptz(6)
+  lastLoginAt        DateTime? @map("last_login_at") @db.Timestamptz(6)
+  employeeId         String?   @unique @map("employee_id") @db.Uuid
+  version            Int       @default(1)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy          String?   @map("created_by") @db.Uuid
+  updatedAt          DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy          String?   @map("updated_by") @db.Uuid
+
+  employee        Employee?        @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  sessions        Session[]
+  roleAssignments RoleAssignment[] @relation("assignee")
+
+  @@map("users")
+}
+
+model Session {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId            String    @map("user_id") @db.Uuid
+  tokenHash         Bytes     @unique @map("token_hash")
+  csrfTokenHash     Bytes     @map("csrf_token_hash")
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  lastSeenAt        DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(6)
+  absoluteExpiresAt DateTime  @map("absolute_expires_at") @db.Timestamptz(6)
+  revokedAt         DateTime? @map("revoked_at") @db.Timestamptz(6)
+  revokedReason     String?   @map("revoked_reason")
+  ip                String?   @db.Inet
+  userAgent         String?   @map("user_agent")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model Role {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  key         String   @unique
+  name        String
+  description String   @default("")
+  permissions String[]
+  isSystem    Boolean  @default(false) @map("is_system")
+  isActive    Boolean  @default(true) @map("is_active")
+  version     Int      @default(1)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy   String?  @map("created_by") @db.Uuid
+  updatedAt   DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy   String?  @map("updated_by") @db.Uuid
+
+  assignments RoleAssignment[]
+
+  @@map("roles")
+}
+
+/// branch_id NULL = organisation-wide (also covers branches opened later).
+/// Never deleted: revocation sets revoked_at.
+model RoleAssignment {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  roleId       String    @map("role_id") @db.Uuid
+  branchId     String?   @map("branch_id") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy    String?   @map("created_by") @db.Uuid
+  revokedAt    DateTime? @map("revoked_at") @db.Timestamptz(6)
+  revokedBy    String?   @map("revoked_by") @db.Uuid
+  revokeReason String?   @map("revoke_reason")
+
+  user   User    @relation("assignee", fields: [userId], references: [id], onDelete: Restrict)
+  role   Role    @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  branch Branch? @relation(fields: [branchId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+  @@index([roleId])
+  @@index([branchId])
+  @@map("role_assignments")
+}
+
+model Employee {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employeeNo String    @unique @map("employee_no")
+  fullName   String    @map("full_name")
+  email      String?
+  phone      String?
+  status     String    @default("active")
+  joinedOn   DateTime? @map("joined_on") @db.Date
+  leftOn     DateTime? @map("left_on") @db.Date
+  version    Int       @default(1)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy  String?   @map("created_by") @db.Uuid
+  updatedAt  DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy  String?   @map("updated_by") @db.Uuid
+
+  user        User?
+  assignments EmployeeBranchAssignment[]
+
+  @@map("employees")
+}
+
+/// An employee can work at several branches; history is kept (end_date), never deleted.
+model EmployeeBranchAssignment {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employeeId  String    @map("employee_id") @db.Uuid
+  branchId    String    @map("branch_id") @db.Uuid
+  position    String
+  isManager   Boolean   @default(false) @map("is_manager")
+  startDate   DateTime  @map("start_date") @db.Date
+  endDate     DateTime? @map("end_date") @db.Date
+  endReason   String?   @map("end_reason")
+  version     Int       @default(1)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy   String?   @map("created_by") @db.Uuid
+  updatedAt   DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy   String?   @map("updated_by") @db.Uuid
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  branch   Branch   @relation(fields: [branchId], references: [id], onDelete: Restrict)
+
+  @@unique([id, branchId])
+  @@index([employeeId])
+  @@index([branchId])
+  @@map("employee_branch_assignments")
+}
+
+/// Append-only (trigger + no UPDATE/DELETE grant).
+model AuditLog {
+  id          BigInt   @id @default(autoincrement())
+  at          DateTime @default(now()) @db.Timestamptz(6)
+  actorUserId String?  @map("actor_user_id") @db.Uuid
+  branchId    String?  @map("branch_id") @db.Uuid
+  action      String
+  entity      String
+  entityId    String?  @map("entity_id")
+  before      Json?
+  after       Json?
+  reason      String?
+  ip          String?  @db.Inet
+  requestId   String?  @map("request_id")
+
+  branch Branch? @relation(fields: [branchId], references: [id], onDelete: Restrict)
+
+  @@index([branchId, at])
+  @@index([entity, entityId])
+  @@index([actorUserId, at])
+  @@map("audit_log")
+}
