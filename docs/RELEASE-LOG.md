@@ -17,7 +17,8 @@ audit log (filters, diff, load more). API: audit entries now include the actor's
 | E2E (real API + database, Playwright) | `pnpm test:e2e` | **11 passed**: sign-in errors, forced change, create/edit/deactivate/activate branch, add employee + manager, create user + branch role, branch-scoped user sees one branch and is refused another, audit viewer; 6 screens × 3 viewports with zero console errors and no horizontal scroll |
 | Dependency audit | `pnpm audit --prod --audit-level high` | No known vulnerabilities |
 
-Not run: GitHub Actions for this commit (pending push), axe accessibility scan, screen-reader pass, load tests.
+GitHub Actions: run 48957427397 on commit 32d8bad, all three jobs **success** (checks, web e2e, DB spike).
+Not run: axe accessibility scan, screen-reader pass, load tests.
 
 ### Defects found and fixed
 D-002 closed drawers visible; D-003 10 px mobile overflow; D-004 root build script; D-006 build-time
