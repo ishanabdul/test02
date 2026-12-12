@@ -1,0 +1,130 @@
+# Requirements Traceability
+
+Links every SRS requirement to design, implementation and tests. Update in the same commit as the code/tests.
+
+Status: `Designed` (documented, not built) · `Prototyped` (static screen) · `In progress` · `Implemented` · `Verified` (tests executed and passing).
+
+| ID | Requirement (short) | Design | Implementation | Tests | Status |
+|---|---|---|---|---|---|
+| BRN-001 | Authorised admins create branches with code, name, address, contact, t | ARCHITECTURE §4, DATABASE §3.1 | — | — | Designed |
+| BRN-002 | Edit branch details; changes audited. | ARCHITECTURE §4, DATABASE §3.1 | — | — | Designed |
+| BRN-003 | Activate/deactivate a branch with reason; deactivation never deletes d | ARCHITECTURE §4, DATABASE §3.1 | — | — | Designed |
+| BRN-004 | Assign branch managers, receptionists, coaches and other employees thr | ARCHITECTURE §4, DATABASE §3.1 | — | — | Designed |
+| BRN-005 | Configure activities/programmes offered per branch. | ARCHITECTURE §4, DATABASE §3.1 | — | — | Designed |
+| BRN-006 | Configure facilities per branch. | ARCHITECTURE §4, DATABASE §3.1 | — | — | Designed |
+| BRN-007 | Configure branch-level fee structures where authorised (overrides orga | ARCHITECTURE §4, DATABASE §3.1 | — | — | Designed |
+| BRN-008 | Branch reports, selected-branch comparison and consolidated reports. | ARCHITECTURE §4, DATABASE §3.1 | — | — | Designed |
+| BRN-009 | No code change needed to open a branch: no hardcoded branch count, nam | ARCHITECTURE §4, DATABASE §3.1 | — | — | Designed |
+| SEC-001 | Configurable role-based permissions covering view, create, edit, appro | SECURITY §2–4, DATABASE §3.2 | — | — | Designed |
+| SEC-002 | Role assignments are organisation-wide or per branch; a user may hold  | SECURITY §2–4, DATABASE §3.2 | — | — | Designed |
+| SEC-003 | Branch scope enforced in backend services and database queries; fronte | SECURITY §2–4, DATABASE §3.2 | — | — | Designed |
+| SEC-004 | Coaches access only assigned classes and permitted student information | SECURITY §2–4, DATABASE §3.2 | — | — | Designed |
+| SEC-005 | Accountants do not automatically receive HR or administration access. | SECURITY §2–4, DATABASE §3.2 | — | — | Designed |
+| SEC-006 | Auditor: read-only within authorised scope. | SECURITY §2–4, DATABASE §3.2 | — | — | Designed |
+| SEC-007 | Secure authentication: hashed passwords, session management, secure re | SECURITY §2–4, DATABASE §3.2 | — | — | Designed |
+| SEC-008 | Audit log of all create/update/approve/finalise/export actions with us | SECURITY §2–4, DATABASE §3.2 | — | — | Designed |
+| SEC-009 | Medical/safety, HR, payroll and financial data restricted by dedicated | SECURITY §2–4, DATABASE §3.2 | — | — | Designed |
+| SEC-010 | OWASP Top 10 controls (input validation, output encoding, CSRF, header | SECURITY §2–4, DATABASE §3.2 | — | — | Designed |
+| STU-001 | Create student records with unique, human-readable student ID. | DATABASE §3.3 | — | — | Prototyped |
+| STU-002 | Profile: name, DOB, gender, contact, address, photo, notes, documents. | DATABASE §3.3 | — | — | Prototyped |
+| STU-003 | Emergency contacts. | DATABASE §3.3 | — | — | Designed |
+| STU-004 | Medical and safety information with restricted access. | DATABASE §3.3 | — | — | Designed |
+| STU-005 | Enrolments per branch × programme; a student may hold enrolments at se | DATABASE §3.3 | — | — | Designed |
+| STU-006 | Attendance history, fee history, registration and withdrawal history o | DATABASE §3.3 | — | — | Designed |
+| STU-007 | Duplicate detection on create/import. | DATABASE §3.3 | — | — | Designed |
+| STU-008 | Controlled merge of duplicate records (authorised, audited, reversible | DATABASE §3.3 | — | — | Designed |
+| GRD-001 | Guardians stored separately from students; many students per guardian; | DATABASE §3.3 | — | — | Designed |
+| GRD-002 | Relationship flags per link: primary contact, billing contact, emergen | DATABASE §3.3 | — | — | Designed |
+| GRD-003 | No parent portal. | DATABASE §3.3 | — | — | Designed |
+| ACT-001 | Configurable activities (initial list: Karate, Taekwondo, Kung Fu, Kal | DATABASE §3.4 | — | — | Designed |
+| ACT-002 | Programmes, levels, age groups, class types, skill categories configur | DATABASE §3.4 | — | — | Designed |
+| ACT-003 | Rank/grade progression per activity (e.g. belts) | DATABASE §3.4 | — | — | Designed |
+| CLS-001 | Create classes with branch, programme, coach(es), facility, capacity. | DATABASE §3.5 | — | — | Designed |
+| CLS-002 | Recurring schedules and one-time classes; sessions generated from sche | DATABASE §3.5 | — | — | Prototyped |
+| CLS-003 | Cancel and reschedule sessions with reason; notify affected guardians  | DATABASE §3.5 | — | — | Designed |
+| CLS-004 | Enrol students into classes within capacity; waiting list when full. | DATABASE §3.5 | — | — | Designed |
+| CLS-005 | Coach availability. | DATABASE §3.5 | — | — | Designed |
+| CLS-006 | Conflict detection preventing coach, facility and class double-booking | DATABASE §3.5 | — | — | Designed |
+| ATT-001 | Record attendance per session: present, absent, late, excused. | DATABASE §3.6, ARCHITECTURE §6 | — | — | Designed |
+| ATT-002 | Class register with bulk entry. | DATABASE §3.6, ARCHITECTURE §6 | — | — | Prototyped |
+| ATT-003 | Corrections with mandatory reason; user + timestamp tracked; history k | DATABASE §3.6, ARCHITECTURE §6 | — | — | Designed |
+| ATT-004 | Duplicate attendance entries prevented. | DATABASE §3.6, ARCHITECTURE §6 | — | — | Designed |
+| ATT-005 | Restrictions: coaches → assigned classes; receptionists → authorised b | DATABASE §3.6, ARCHITECTURE §6 | — | — | Designed |
+| ATT-006 | Attendance reports and history. | DATABASE §3.6, ARCHITECTURE §6 | — | — | Designed |
+| ATT-007 | PWA offline attendance: view cached schedules/class lists, record offl | DATABASE §3.6, ARCHITECTURE §6 | — | — | Designed |
+| ATT-008 | Offline mode excludes all financial, refund, payroll and approval acti | DATABASE §3.6, ARCHITECTURE §6 | — | — | Designed |
+| MEM-001 | Membership plans (monthly, quarterly, annual, as configured), registra | DATABASE §3.7 | — | — | Designed |
+| MEM-002 | Discounts, sibling discounts, promotions — rules Open (OD-009). | DATABASE §3.7 | — | — | Designed |
+| MEM-003 | Pause, suspension, renewal, expiry, cancellation lifecycle. | DATABASE §3.7 | — | — | Designed |
+| MEM-004 | Refund rules — Open (OD-010). | DATABASE §3.7 | — | — | Designed |
+| MEM-005 | Proration — Open (OD-008). | DATABASE §3.7 | — | — | Designed |
+| MEM-006 | Outstanding balances and fee reminders. | DATABASE §3.7 | — | — | Designed |
+| CRM-001 | Enquiries with lead source, branch, activity interest, assigned employ | DATABASE §3.8 | — | — | Designed |
+| CRM-002 | Trial classes, follow-ups, reminders, lead history. | DATABASE §3.8 | — | — | Designed |
+| CRM-003 | Convert enquiry to student + guardian + enrolment without retyping. | DATABASE §3.8 | — | — | Designed |
+| CRM-004 | Lost-lead reasons and conversion reports. | DATABASE §3.8 | — | — | Designed |
+| FIN-001 | Configurable chart of accounts. | DATABASE §3.9, redbelt-finance | — | — | Designed |
+| FIN-002 | Double-entry journals; posted journals must balance. | DATABASE §3.9, redbelt-finance | — | — | Designed |
+| FIN-003 | Transactional posting. | DATABASE §3.9, redbelt-finance | — | — | Designed |
+| FIN-004 | Posted transactions immutable; corrections by reversal/adjustment. | DATABASE §3.9, redbelt-finance | — | — | Designed |
+| FIN-005 | Student invoices, receipts, payment allocation, credit notes. | DATABASE §3.9, redbelt-finance | — | — | Prototyped |
+| FIN-006 | Refunds with authorisation. | DATABASE §3.9, redbelt-finance | — | — | Designed |
+| FIN-007 | Expenses, suppliers, accounts payable. | DATABASE §3.9, redbelt-finance | — | — | Designed |
+| FIN-008 | Bank and cash accounts; cash reconciliation. | DATABASE §3.9, redbelt-finance | — | — | Designed |
+| FIN-009 | Accounting periods; closed periods protected. | DATABASE §3.9, redbelt-finance | — | — | Designed |
+| FIN-010 | Branch accounting dimension on every ledger line. | DATABASE §3.9, redbelt-finance | — | — | Designed |
+| FIN-011 | Trial balance, P&L, balance sheet, cash flow; reconcile to ledger. | DATABASE §3.9, redbelt-finance | — | — | Designed |
+| FIN-012 | Duplicate payment prevention. | DATABASE §3.9, redbelt-finance | — | — | Designed |
+| FIN-013 | Every financial action auditable; original references retained. | DATABASE §3.9, redbelt-finance | — | — | Designed |
+| FIN-014 | Controlled Excel import/export of financial data. | DATABASE §3.9, redbelt-finance | — | — | Designed |
+| FIN-015 | Provider-neutral accounting software export adapter. | DATABASE §3.9, redbelt-finance | — | — | Designed |
+| FIN-016 | VAT handling — Open (OD-011). | DATABASE §3.9, redbelt-finance | — | — | Designed |
+| PGW-001 | Provider-independent interface: initiate, status, refund. | ARCHITECTURE §7 | — | — | Designed |
+| PGW-002 | Webhooks with signature verification, idempotency, replay protection. | ARCHITECTURE §7 | — | — | Designed |
+| PGW-003 | Payment success only from verified server-side confirmation, never bro | ARCHITECTURE §7 | — | — | Designed |
+| PGW-004 | Pending/failed payment handling; reconciliation with settlement report | ARCHITECTURE §7 | — | — | Designed |
+| HR-001 | Employee and coach profiles, employment info, status, emergency contac | DATABASE §3.10 | — | — | Designed |
+| HR-002 | Branch assignments (multi-branch), activities and qualifications. | DATABASE §3.10 | — | — | Designed |
+| HR-003 | Availability and class allocations. | DATABASE §3.10 | — | — | Designed |
+| HR-004 | Leave and staff attendance. | DATABASE §3.10 | — | — | Designed |
+| HR-005 | Sensitive HR information restricted. | DATABASE §3.10 | — | — | Designed |
+| PAY-001 | Compensation: fixed monthly, hourly, per-class, commission, allowances | DATABASE §3.11, redbelt-payroll | — | — | Designed |
+| PAY-002 | Workflow Draft → Review → Approval → Finalisation → Payslip. | DATABASE §3.11, redbelt-payroll | — | — | Designed |
+| PAY-003 | Finalised payroll immutable. | DATABASE §3.11, redbelt-payroll | — | — | Designed |
+| PAY-004 | Payslips, salary history, payroll reports. | DATABASE §3.11, redbelt-payroll | — | — | Designed |
+| PAY-005 | Payroll cost allocated to branches. | DATABASE §3.11, redbelt-payroll | — | — | Designed |
+| PAY-006 | Journal integration. | DATABASE §3.11, redbelt-payroll | — | — | Designed |
+| PAY-007 | WPS / statutory compliance — requires adviser confirmation (OD-014). | DATABASE §3.11, redbelt-payroll | — | — | Designed |
+| FAC-001 | Facilities/courts per branch; bookable slots. | DATABASE §3.12 | — | — | Designed |
+| FAC-002 | Internal and authorised external bookings, pricing, cancellations. | DATABASE §3.12 | — | — | Designed |
+| FAC-003 | Coach/referee allocation to bookings. | DATABASE §3.12 | — | — | Designed |
+| FAC-004 | Conflict prevention (no overlapping bookings). | DATABASE §3.12 | — | — | Designed |
+| INV-001 | Items, categories, suppliers. | DATABASE §3.13 | — | — | Designed |
+| INV-002 | Purchases, receipts, issues, adjustments, transfers between branches. | DATABASE §3.13 | — | — | Designed |
+| INV-003 | Branch-level stock from an append-only movement ledger. | DATABASE §3.13 | — | — | Designed |
+| INV-004 | Reorder levels; valuation (method Open OD-013). | DATABASE §3.13 | — | — | Designed |
+| NTF-001 | Integration-ready WhatsApp (official API) and email services with temp | ARCHITECTURE §7 | — | — | Designed |
+| NTF-002 | Fee reminders, admission follow-ups, class, attendance, booking, payme | ARCHITECTURE §7 | — | — | Designed |
+| NTF-003 | Opt-in/out and send log; no real sends without approval. | ARCHITECTURE §7 | — | — | Designed |
+| RPT-001 | Executive dashboard: active students, admissions, attendance, revenue  | ARCHITECTURE §8 | — | — | Prototyped |
+| RPT-002 | Reports: students, admissions, attendance, fees, revenue, outstanding, | ARCHITECTURE §8 | — | — | Designed |
+| RPT-003 | Filters: branch (single/multi/all), date range, activity; historical i | ARCHITECTURE §8 | — | — | Designed |
+| RPT-004 | Controlled exports (permission `report.export`, audited). | ARCHITECTURE §8 | — | — | Designed |
+| MIG-001 | Import pipeline: profile, map, validate, preview, approve, commit, rol | redbelt-data-migration | — | — | Designed |
+| MIG-002 | Rejected rows recorded with reasons; nothing discarded silently. | redbelt-data-migration | — | — | Designed |
+| MIG-003 | Historical balances imported as opening balances, never as payments. | redbelt-data-migration | — | — | Designed |
+| MIG-004 | Test migration before production migration. | redbelt-data-migration | — | — | Designed |
+| UX-001 | Premium minimal design system (tokens + shared components) defined bef | design/README.md | — | — | Prototyped |
+| UX-002 | Collapsible sidebar navigation with progressive disclosure. | design/README.md | — | — | Prototyped |
+| UX-003 | Desktop-first, tablet-friendly, mobile-responsive. | design/README.md | — | — | Prototyped |
+| UX-004 | WCAG 2.2 AA contrast, keyboard navigation, visible focus. | design/README.md | — | — | Designed |
+| UX-005 | Ten initial screens prototyped and reviewed before full build. | design/README.md | — | — | Prototyped |
+| NFR-001 | Proposed availability 99.9% monthly (target, not guarantee) | DEPLOYMENT, DISASTER-RECOVERY | — | — | Designed |
+| NFR-002 | Proposed RPO ≤ 15 min, RTO ≤ 4 h | DEPLOYMENT, DISASTER-RECOVERY | — | — | Designed |
+| NFR-003 | p95 API latency < 500 ms for common reads at 2× planning volumes (prop | DEPLOYMENT, DISASTER-RECOVERY | — | — | Designed |
+| NFR-004 | Separate dev, staging, production with separate credentials and data | DEPLOYMENT, DISASTER-RECOVERY | — | — | Designed |
+| NFR-005 | Automated backups with tested restores | DEPLOYMENT, DISASTER-RECOVERY | — | — | Designed |
+| NFR-006 | Structured logging, error tracking, uptime monitoring | DEPLOYMENT, DISASTER-RECOVERY | — | — | Designed |
+| NFR-007 | Precise monetary types; no floating point money | DEPLOYMENT, DISASTER-RECOVERY | — | — | Designed |
+| NFR-008 | Consistent time zones (branch timezone, UTC storage) and currencies | DEPLOYMENT, DISASTER-RECOVERY | — | — | Designed |
+| NFR-009 | English UI; Arabic/RTL readiness — Open (OD-019) | DEPLOYMENT, DISASTER-RECOVERY | — | — | Designed |
