@@ -37,3 +37,5 @@ __pycache__/
 
 # Tool state
 .taste-skill/
+.local/
+apps/api/src/generated/

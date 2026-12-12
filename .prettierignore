@@ -1,0 +1,5 @@
+design/
+docs/
+prototypes/
+**/generated/
+pnpm-lock.yaml
