@@ -91,7 +91,7 @@ export function AuditList({ query, showBranch = true }: { query: string; showBra
                     </td>
                     <td className="hide-mobile">
                       {r.entity}
-                      {r.entityId ? <div className="cell-sub mono">{r.entityId.slice(0, 8)}</div> : null}
+                      {r.entityId ? <div className="code">{r.entityId.slice(0, 8)}</div> : null}
                     </td>
                     {showBranch ? (
                       <td className="hide-mobile">

@@ -193,7 +193,7 @@ export default function RolesPage() {
                     <tr key={r.id}>
                       <td>
                         {r.name}
-                        <div className="cell-sub mono">{r.key}</div>
+                        <div className="code">{r.key}</div>
                       </td>
                       <td className="hide-mobile">{r.description || <span className="subtle">—</span>}</td>
                       <td className="num">{r.permissions.length}</td>
@@ -269,7 +269,7 @@ export default function RolesPage() {
               {(p) => (
                 <input
                   {...p}
-                  className="input mono"
+                  className="input"
                   value={form.key}
                   onChange={(e) => setForm({ ...form, key: e.target.value })}
                   maxLength={63}
@@ -340,7 +340,7 @@ export default function RolesPage() {
                       {PERMISSIONS[p]}{" "}
                       {ORG_ONLY_PERMISSIONS.has(p) ? <Badge tone="brand">All branches only</Badge> : null}{" "}
                       {PRIVILEGED_PERMISSIONS.has(p) ? <Badge tone="warning">Sensitive</Badge> : null}
-                      <span className="cell-sub mono" style={{ display: "block" }}>
+                      <span className="code" style={{ display: "block" }}>
                         {p}
                       </span>
                     </span>

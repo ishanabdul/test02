@@ -85,7 +85,7 @@ export function BranchFields({
           {(p) => (
             <input
               {...p}
-              className="input mono"
+              className="input"
               value={values.code}
               onChange={set("code")}
               maxLength={16}

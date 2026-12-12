@@ -2,15 +2,13 @@
 import { Alert, Field } from "@redbelt/ui";
 import { useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, Suspense, useState } from "react";
-import { Brandmark } from "@/components/brand";
+import { AuthLayout } from "@/components/auth-layout";
 import { PasswordInput } from "@/components/password-input";
 import { api, ApiError, errorMessage, setCsrfToken } from "@/lib/api";
 
 /** Only same-site paths are honoured as a post-login destination (no open redirect). */
 function safeNext(next: string | null): string {
-  return next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\")
-    ? next
-    : "/branches";
+  return next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : "/";
 }
 
 function LoginForm() {
@@ -54,9 +52,8 @@ function LoginForm() {
 
   return (
     <main className="auth">
-      <Brandmark />
       <h1>Sign in</h1>
-      <p className="lead">Use your work email to continue.</p>
+      <p className="lead">Use your work email and password.</p>
       <div className="card">
         <form className="card__body" onSubmit={submit} noValidate>
           {failure ? <Alert tone="danger">{failure}</Alert> : null}
@@ -88,21 +85,17 @@ function LoginForm() {
           </button>
         </form>
       </div>
-      <footer>
-        Forgotten your password? Ask an administrator to reset it.
-        <br />
-        Red Belt Academy ERP · built by CoreSoft Technologies LLC
-      </footer>
+      <footer>Forgotten your password? Ask an administrator to reset it.</footer>
     </main>
   );
 }
 
 export default function LoginPage() {
   return (
-    <div className="auth-page">
+    <AuthLayout>
       <Suspense>
         <LoginForm />
       </Suspense>
-    </div>
+    </AuthLayout>
   );
 }

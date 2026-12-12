@@ -17,7 +17,7 @@ _Last updated: 2026-12-12 (Phase 3 core foundation: API + web app)._
 | Area | Location | State |
 |---|---|---|
 | API (NestJS 12, ESM) | `apps/api` | Phase 3 endpoints under `/api/v1` (see below) |
-| Web app (Next.js 16, React 19) | `apps/web` | Screens: /login, /change-password, /branches, /branches/{id} (details, staff, activity), /staff, /users, /users/{id}, /roles, /audit. Proxies `/api/v1` to the API (same origin) |
+| Web app (Next.js 16, React 19) | `apps/web` | Design direction 2 "Dojo indigo" (design/README.md). Screens: / (overview), /login, /change-password, /branches, /branches/{id} (details, staff, activity), /staff, /users, /users/{id}, /roles, /audit. Proxies `/api/v1` to the API (same origin) |
 | UI kit | `packages/ui` | Design tokens/components from `design/`, Modal (native dialog), Field, states, toasts, icons |
 | Shared package | `packages/shared` | Permission catalogue, role templates, money helpers |
 | Database | `database/schema.prisma`, `database/migrations` | 2 migrations: tables, CHECKs, append-only audit, no-delete triggers, RLS, grants |

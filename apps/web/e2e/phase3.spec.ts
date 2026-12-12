@@ -53,6 +53,10 @@ test("first sign-in forces a password change, then shows the branches", async ()
   await expect(ownerPage).toHaveURL(/\/login/);
   await signIn(ownerPage, seed.email, seed.temporaryPassword);
   await changeTemporaryPassword(ownerPage, seed.temporaryPassword, OWNER_PASSWORD);
+  // The overview lists the branches from the API; no manager is assigned yet, so it says so.
+  await expect(ownerPage.getByText(/3 branches have no manager/)).toBeVisible();
+  await expectNoHorizontalOverflow(ownerPage);
+  await ownerPage.goto("/branches");
   await expect(ownerPage.getByRole("heading", { name: "Branches", level: 1 })).toBeVisible();
   // Branches come from the API (sample seed data), never from the UI code.
   await expect(ownerPage.locator("tbody tr")).toHaveCount(3);
@@ -72,7 +76,7 @@ test("owner opens a new branch without any code change", async () => {
   await drawer.getByRole("button", { name: "Create branch" }).click();
   await expect(ownerPage.getByRole("heading", { name: BRANCH.name, level: 1 })).toBeVisible();
   shared.branchUrl = new URL(ownerPage.url()).pathname;
-  await expect(ownerPage.getByText(`${BRANCH.code} · AED · Asia/Dubai`)).toBeVisible();
+  await expect(ownerPage.getByText("Asia/Dubai, AED")).toBeVisible();
 
   // Edit sends If-Match with the row version.
   await ownerPage.getByRole("button", { name: "Edit details" }).click();
@@ -136,6 +140,7 @@ test("a branch-scoped user sees only their branch and is denied the others", asy
   const problems = watchConsole(page, [403, 404]);
   await signIn(page, shared.receptionEmail, shared.receptionTemp!);
   await changeTemporaryPassword(page, shared.receptionTemp!, RECEPTION_PASSWORD);
+  await page.goto("/branches");
   await expect(page.locator("tbody tr")).toHaveCount(1);
   await expect(page.getByRole("link", { name: BRANCH.name })).toBeVisible();
   await expect(page.getByText(BRANCH.name, { exact: true }).first()).toBeVisible();
@@ -200,12 +205,21 @@ const VIEWPORTS = [
 for (const vp of VIEWPORTS) {
   test(`screens fit the ${vp.name} viewport without horizontal scrolling`, async () => {
     await ownerPage.setViewportSize({ width: vp.width, height: vp.height });
-    for (const path of ["/branches", shared.branchUrl!, "/staff", "/users", "/roles", "/audit"]) {
+    for (const path of [
+      "/",
+      "/login",
+      "/branches",
+      shared.branchUrl!,
+      "/staff",
+      "/users",
+      "/roles",
+      "/audit",
+    ]) {
       await ownerPage.goto(path);
       await ownerPage.waitForLoadState("networkidle");
       await expect(ownerPage.locator(".skeleton-row")).toHaveCount(0);
       await expectNoHorizontalOverflow(ownerPage);
-      const name = path === shared.branchUrl ? "branch-detail" : path.slice(1);
+      const name = path === shared.branchUrl ? "branch-detail" : path === "/" ? "overview" : path.slice(1);
       await ownerPage.screenshot({ path: test.info().outputPath(`${vp.name}-${name}.png`), fullPage: true });
     }
   });

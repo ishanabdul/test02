@@ -172,7 +172,7 @@ export function BranchStaff({ branch }: { branch: Branch }) {
                   <tr key={r.id}>
                     <td>
                       {r.employee.fullName}
-                      <div className="cell-sub mono">{r.employee.employeeNo}</div>
+                      <div className="code">{r.employee.employeeNo}</div>
                     </td>
                     <td>
                       {r.position} {r.isManager ? <Badge tone="info">Branch manager</Badge> : null}

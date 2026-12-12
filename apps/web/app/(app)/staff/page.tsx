@@ -256,7 +256,7 @@ export default function StaffPage() {
                       <tr key={e.id}>
                         <td>
                           {e.fullName}
-                          <div className="cell-sub mono">{e.employeeNo}</div>
+                          <div className="code">{e.employeeNo}</div>
                         </td>
                         <td>
                           {current.length === 0 ? (
@@ -365,7 +365,7 @@ export default function StaffPage() {
               {(p) => (
                 <input
                   {...p}
-                  className="input mono"
+                  className="input"
                   value={form.employeeNo}
                   onChange={(e) => set("employeeNo", e.target.value)}
                   maxLength={32}
@@ -374,7 +374,7 @@ export default function StaffPage() {
             </Field>
           ) : (
             <p className="help">
-              Employee number <span className="mono">{form.employeeNo}</span>
+              Employee number <span className="code">{form.employeeNo}</span>
             </p>
           )}
           <Field label="Full name" error={errors.fullName}>

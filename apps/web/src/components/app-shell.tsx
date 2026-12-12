@@ -19,8 +19,9 @@ interface NavItem {
 
 const NAV: { group: string; items: NavItem[] }[] = [
   {
-    group: "Organisation",
+    group: "Academy",
     items: [
+      { href: "/", label: "Overview", short: "Home", icon: "layout-dashboard", permission: "branch.read" },
       {
         href: "/branches",
         label: "Branches",
@@ -54,7 +55,8 @@ function Shell({ children }: { children: ReactNode }) {
   const visible = NAV.map((g) => ({ ...g, items: g.items.filter((i) => can(i.permission)) })).filter(
     (g) => g.items.length,
   );
-  const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const isActive = (href: string) =>
+    href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 
   const scopeLabel =
     me.branchScope === "all"
@@ -78,6 +80,7 @@ function Shell({ children }: { children: ReactNode }) {
     <div className="app">
       <aside className="sidebar" aria-label="Main navigation">
         <Brandmark />
+        <div className="belt" aria-hidden="true" />
         <nav className="nav">
           {visible.map((g) => (
             <div key={g.group}>
@@ -105,7 +108,7 @@ function Shell({ children }: { children: ReactNode }) {
           <button
             type="button"
             className="nav__item"
-            style={{ border: 0, background: "none", cursor: "pointer", font: "inherit" }}
+            style={{ border: 0, background: "none", cursor: "pointer", width: "100%" }}
             onClick={signOut}
             title="Sign out"
           >

@@ -40,7 +40,11 @@ export async function changeTemporaryPassword(page: Page, temporary: string, nex
   await page.getByLabel("New password", { exact: true }).fill(next);
   await page.getByLabel("Confirm new password", { exact: true }).fill(next);
   await page.getByRole("button", { name: "Save new password" }).click();
-  await expect(page).toHaveURL(/\/branches$/);
+  // Lands on the overview.
+  await expect(page).toHaveURL(/\/$/);
+  await expect(
+    page.getByRole("heading", { level: 1, name: /^Good (morning|afternoon|evening),/ }),
+  ).toBeVisible();
 }
 
 export async function expectNoHorizontalOverflow(page: Page) {

@@ -42,8 +42,20 @@ export function plural(n: number, one: string, many = `${one}s`): string {
   return `${n.toLocaleString("en-GB")} ${n === 1 ? one : many}`;
 }
 
-/** "branch.deactivated" → "Branch deactivated". */
+const ACTION_LABELS: Record<string, string> = {
+  "auth.login.succeeded": "Signed in",
+  "auth.login.failed": "Sign-in failed",
+  "auth.account.locked": "Account locked after failed sign-ins",
+  "auth.logout": "Signed out",
+  "auth.password.changed": "Changed their password",
+  "user.bootstrapped": "First owner account created",
+  "user.password.reset": "Password reset by an administrator",
+};
+
+/** "branch.deactivated" → "Branch deactivated"; sign-in events get plain wording. */
 export function humanAction(action: string): string {
+  const known = ACTION_LABELS[action];
+  if (known) return known;
   const s = action.replaceAll(".", " ").replaceAll("_", " ");
   return s.charAt(0).toUpperCase() + s.slice(1);
 }

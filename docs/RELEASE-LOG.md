@@ -1,5 +1,27 @@
 # Release Log
 
+## 2026-12-12 — Design direction 2 "Dojo indigo" (not deployed)
+
+The owner found direction 1 generic. New identity drawn from the academy: indigo structure, belt red used
+only for the brand, the sidebar belt stripe and the current-page marker, indigo primary buttons (so normal
+and destructive actions no longer share a red), Readex Pro headings (Latin + Arabic) with Inter for body
+and tables. New sign-in screen (indigo panel with the tied belt), new Overview home page (summary, branches
+without a manager, branch roster, latest activity; real data only), plain-language activity labels,
+identifiers without monospace. Prototypes in `design/screens` updated to the same styles.
+
+### Tests executed (local container)
+| Suite | Command | Result |
+|---|---|---|
+| Lint / format / design assets / typecheck | `pnpm lint`, `pnpm format:check`, `pnpm design:check`, `pnpm typecheck` | Clean |
+| E2E (real API + database) | `pnpm test:e2e` | **11 passed**: now also covers the Overview and the sign-in screen at 3 viewports; zero console errors, no horizontal scroll |
+| Prototype captures | `node scripts/design-screenshots.js design/screenshots …` | **33/33**: 0 console errors, 0 px overflow |
+| Contrast (WCAG AA) | inline check | 12/12 pairs ≥ 4.5:1 |
+
+Self-critique fixes before commit: invisible belt tip on indigo, tagline over the belt art, a knot line
+that read as a "no" sign, sidebar belt collapsing on tablet, brand text hidden on phone sign-in, system
+wording in the activity list. Known limit: the Overview requests each active branch's staff list
+separately; replace with a summary endpoint before branch counts reach the dozens.
+
 ## 2026-12-12 — Phase 3 web app (not deployed)
 
 Added: `apps/web` (Next.js 16 / React 19) and `packages/ui`. Screens: sign-in, forced and voluntary

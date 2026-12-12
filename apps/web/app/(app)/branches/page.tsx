@@ -136,7 +136,7 @@ export default function BranchesPage() {
                         <div className="cell-main">
                           <div>
                             <Link href={`/branches/${b.id}`}>{b.name}</Link>
-                            <div className="cell-sub mono">{b.code}</div>
+                            <div className="code">{b.code}</div>
                           </div>
                         </div>
                       </td>

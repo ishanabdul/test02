@@ -10,23 +10,40 @@ dialog.dialog, dialog.drawer { padding: 0; border: 0; margin: 0; max-width: none
 dialog.drawer { inset-inline-start: auto; height: 100vh; height: 100dvh; }
 /* The design CSS sets display on .drawer/.dialog; a closed <dialog> must stay hidden. */
 dialog.dialog:not([open]), dialog.drawer:not([open]) { display: none; }
-dialog::backdrop { background: rgba(28, 27, 25, 0.28); }
+dialog::backdrop { background: rgba(17, 24, 48, 0.36); }
 .dialog__head { padding: var(--space-5) var(--space-5) 0; }
-.dialog__title { font-size: var(--text-md); font-weight: var(--weight-semibold); }
+.dialog__title { font-family: var(--font-display); font-size: var(--text-lg); font-weight: var(--weight-semibold); letter-spacing: -0.01em; }
 .dialog__body { padding: var(--space-4) var(--space-5); }
 .dialog__foot { padding: var(--space-4) var(--space-5); border-block-start: 1px solid var(--border-subtle); display: flex; gap: var(--space-2); justify-content: flex-end; }
 .drawer form { display: flex; flex-direction: column; height: 100%; }
 
-/* Auth pages */
-.auth-page { min-height: 100vh; display: grid; place-items: center; padding: var(--space-6); }
+/* Auth pages: indigo panel with the belt on the left, form on the right. */
+.auth-split { min-height: 100vh; display: grid; grid-template-columns: minmax(340px, 5fr) 7fr; }
+.auth-panel { position: relative; overflow: hidden; background: var(--side-bg); color: var(--side-text);
+  display: flex; flex-direction: column; gap: var(--space-6); padding: var(--space-8); }
+.auth-panel .brandmark { padding: 0; position: relative; z-index: 1; }
+.belt-art { position: absolute; inset: 0; width: 100%; height: 100%; }
+.auth-panel__line { position: relative; z-index: 1; font-family: var(--font-display); font-size: var(--text-xl); font-weight: 500;
+  line-height: 1.25; letter-spacing: var(--tracking-title); color: var(--side-text-strong); max-width: 18ch; }
+.auth-page { min-height: 100vh; display: grid; place-items: center; padding: var(--space-8) var(--space-6); }
 .auth { width: 100%; max-width: 380px; }
-.auth .brandmark { justify-content: center; margin-block-end: var(--space-8); font-size: var(--text-md); }
-.auth h1 { font-size: var(--text-xl); font-weight: var(--weight-semibold); letter-spacing: var(--tracking-title); text-align: center; }
-.auth .lead { text-align: center; color: var(--text-secondary); margin-block: var(--space-2) var(--space-6); }
+.auth h1 { font-size: var(--text-xl); }
+.auth .lead { color: var(--text-secondary); margin-block: var(--space-2) var(--space-6); }
+.auth .card { border-color: var(--border-default); }
 .auth .card__body { padding: var(--space-6); }
-.auth .card__body > .btn { margin-block-start: var(--space-5); }
-.auth footer { text-align: center; color: var(--text-tertiary); font-size: var(--text-xs); margin-block-start: var(--space-6); }
+.auth .card__body > .btn { margin-block-start: var(--space-5); height: 40px; }
+.auth footer { color: var(--text-tertiary); font-size: var(--text-sm); margin-block-start: var(--space-5); }
 .auth .alert { margin-block-end: var(--space-4); }
+@media (max-width: 899px) {
+  .auth-split { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .auth-panel { min-height: 0; padding: var(--space-5) var(--space-5) calc(var(--space-5) + var(--belt-height)); }
+  .auth-panel__line, .belt-art { display: none; }
+  .auth-panel::after { content: ""; position: absolute; inset-inline: 0; bottom: 0; height: var(--belt-height);
+    background: linear-gradient(to right, var(--brand) 0 calc(100% - 64px), var(--belt-tip) calc(100% - 64px) calc(100% - 50px),
+      var(--belt-tape) calc(100% - 50px) calc(100% - 44px), var(--belt-tip) calc(100% - 44px) calc(100% - 36px),
+      var(--belt-tape) calc(100% - 36px) calc(100% - 30px), var(--belt-tip) calc(100% - 30px)); }
+  .auth-page { min-height: 0; place-items: start center; padding-block-start: var(--space-8); }
+}
 .pw { position: relative; }
 .pw .input { padding-inline-end: 44px; }
 .pw .icon-btn { position: absolute; inset-inline-end: 0; top: 0; }
@@ -46,7 +63,7 @@ dialog::backdrop { background: rgba(28, 27, 25, 0.28); }
 .load-more { display: flex; justify-content: center; padding: var(--space-3); border-block-start: 1px solid var(--border-subtle); }
 .tabs button { padding-block: var(--space-3); color: var(--text-secondary); font-weight: var(--weight-medium); border: 0; background: none; border-block-end: 2px solid transparent; margin-block-end: -1px; cursor: pointer; white-space: nowrap; }
 .tabs button:hover { color: var(--text-primary); }
-.tabs button[aria-selected="true"] { color: var(--text-primary); border-color: var(--text-primary); }
+.tabs button[aria-selected="true"] { color: var(--text-primary); border-color: var(--action); }
 .kv dd { overflow-wrap: anywhere; }
 .diff { width: 100%; font-size: var(--text-sm); border-collapse: collapse; }
 .diff td, .diff th { padding: 4px var(--space-2); text-align: start; vertical-align: top; border-block-end: 1px solid var(--border-subtle); overflow-wrap: anywhere; }
@@ -64,3 +81,25 @@ dialog::backdrop { background: rgba(28, 27, 25, 0.28); }
 .toast--danger { background: var(--danger); }
 /* Make the scroll container the containing block, so absolutely positioned children (.sr-only) cannot widen the page. */
 .table-wrap { position: relative; }
+
+/* Overview */
+.overview__head { margin-block-end: var(--space-8); }
+.overview__date { color: var(--text-secondary); font-size: var(--text-sm); }
+.overview__title { font-size: 2.25rem; line-height: 1.1; margin-block: var(--space-2); }
+.overview__summary { font-size: var(--text-md); color: var(--text-secondary); max-width: 64ch; }
+.overview__attention { margin-block-end: var(--space-6); }
+.overview__attention a { color: inherit; font-weight: var(--weight-semibold); }
+.overview__grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--space-6); align-items: start; }
+.activity li { justify-content: space-between; align-items: flex-start; }
+.activity__text { display: flex; flex-direction: column; min-width: 0; }
+.activity__what { font-weight: var(--weight-medium); }
+.activity .time { min-width: 0; text-align: end; }
+@media (max-width: 1099px) { .overview__grid { grid-template-columns: 1fr; } }
+@media (max-width: 767px) {
+  .overview__title { font-size: 1.75rem; }
+  .activity li { flex-direction: column; gap: 2px; }
+  .activity .time { text-align: start; }
+}
+/* Facts under a page title, separated by hairlines rather than punctuation. */
+.meta-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
+.meta-row > * + * { padding-inline-start: var(--space-3); border-inline-start: 1px solid var(--border-strong); }

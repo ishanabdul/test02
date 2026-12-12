@@ -52,8 +52,9 @@
 
   const sidebar = `
   <aside class="sidebar" aria-label="Main navigation">
-    <div class="brandmark"><span class="brandmark__belt" aria-hidden="true"></span>
-      <span class="brandmark__text">Red Belt Academy<small>ERP</small></span></div>
+    <div class="brandmark"><svg class="brandmark__mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="0" y="9" width="32" height="7" fill="var(--brand)"/><g transform="rotate(16 16 15)"><rect x="11.5" y="13" width="5" height="17" fill="var(--brand)"/><rect x="11.5" y="25" width="5" height="5" fill="var(--belt-tip)"/><rect x="11.5" y="26.5" width="5" height="1.2" fill="var(--belt-tape)"/></g><g transform="rotate(-14 16 15)"><rect x="15.5" y="13" width="5" height="16" fill="var(--brand)"/></g><rect x="11" y="7" width="10" height="11" rx="1.5" fill="var(--red-700)"/></svg>
+      <span class="brandmark__text">Red Belt Academy<small>Operations</small></span></div>
+    <div class="belt" aria-hidden="true"></div>
     <nav class="nav">${nav.map(([g, items]) => (g ? `<div class="nav__label">${g}</div>` : "") + items.map(item).join("")).join("")}</nav>
     <div class="sidebar__foot nav">
       ${role === "coach" ? "" : item(["settings", "Settings", "settings", "#"])}

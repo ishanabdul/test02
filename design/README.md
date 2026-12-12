@@ -10,18 +10,38 @@ Static HTML/CSS prototypes of the design system and the ten initial screens (mas
 | `components.css` | Shared components: shell, sidebar, top bar, buttons, inputs, selects, segmented control, cards, stats, tables, badges, tags, alerts, toasts, tabs, drawer, dialog, empty and loading states, responsive rules |
 | `assets/shell.js` | Renders the identical sidebar/top bar on every screen (becomes a React layout in `packages/ui`) |
 | `assets/icons.svg`, `icons.js` | Lucide 1.90.0 subset (ISC licence) |
-| `assets/inter-latin-wght-normal.woff2` | Inter variable font (OFL 1.1), self-hosted |
+| `assets/inter-latin-wght-normal.woff2` | Inter variable font (OFL 1.1), self-hosted: body and tables |
+| `assets/readex-pro-*-wght-normal.woff2` | Readex Pro variable font, Latin + Arabic (OFL 1.1): headings, navigation, brand |
 | `screens/*.html` | The ten screens |
 | `screenshots/` | Review captures at 1440×900, 834×1112, 390×844 |
 
-## Direction
-Warm white canvas (`#FCFBF9`), soft stone surfaces, charcoal text (`#1C1B19`), a single deep Red Belt
-red (`#8F1D21`) for primary actions, the active nav marker and brand mark — never for errors.
-Errors use a distinct crimson (`#B42318`) **with an icon and text**. Inter at 14px body with tabular
-numerals for every amount. Fine 1px borders, almost no shadow, no gradients or decorative charts.
+## Direction 2: "Dojo indigo" (2026-12-12, replaces the warm-white direction)
+The owner judged the first direction generic. Direction 2 takes its identity from the academy itself:
 
-The brand mark is a placeholder (red square with a belt). **Replace with the client's official logo**
-once supplied; no new logo should be invented.
+| Name | Value | Role |
+|---|---|---|
+| Indigo | `#18203A` | Sidebar, sign-in panel, primary buttons, headings tint (the dye of a gi) |
+| Belt red | `#B3222A` | Brand only: logo mark, the belt stripe, the current-page marker. Never on buttons or status |
+| Belt tip / tape | `#05070C` / `#CDB57A` | Black tip and rank tapes at the end of the belt stripe |
+| Mat | `#EEF0F4` | Cool canvas (not cream) |
+| Steel | `#586178` | Secondary text |
+| Crimson | `#C0321F` | Errors and destructive actions, always with an icon and text |
+
+- **Type:** Readex Pro (Latin + Arabic, OFL) for headings, navigation and the brand; Inter for body text
+  and tables, because it has tabular figures for amounts (Readex Pro does not).
+- **The one bold element:** the belt. A red stripe runs across the indigo sidebar under the academy name
+  and ends in a black tip with two rank tapes; the sign-in screen shows the tied belt large. Everything
+  else stays quiet: white cards with hairline borders on the mat canvas, no decorative shadows.
+- **Why red is rare:** a red belt is the highest rank, so red marks only what matters most (brand, where
+  you are). Buttons are indigo, so a normal action never looks like a destructive (crimson) one, which was
+  a real ambiguity in direction 1 where brand red and error red were nearly the same colour.
+- **Home page:** an Overview with a plain-language summary, a "needs attention" list (e.g. branches with
+  no manager), the branch roster and the latest activity. Only real data; no invented KPIs.
+- Contrast: all text pairs ≥ 4.5:1 (checked 2026-12-12: text on mat 14.8, steel on mat 5.4, white on
+  indigo 16.1, sidebar text 9.7, sidebar muted 5.3).
+
+The belt mark is a **placeholder** drawn from simple shapes. Replace it with the client's official logo
+once supplied (open question 1).
 
 ## Rules (summary — full list in `.claude/skills/redbelt-ui-ux`)
 - One primary button per screen. Destructive/financial actions state the amount and branch.

@@ -22,7 +22,8 @@ Legend: ☑ done · ◐ in progress / draft awaiting approval · ☐ not started
 ## Phase 2 — Design system  ◐ (gate G1)
 - ◐ Tokens, components, 10 screen prototypes (`design/`)
 - ☐ Owner design review and revisions
-- ☐ Port tokens/components to `packages/ui` (React + Tailwind) with Storybook-equivalent catalogue
+- ☑ Port tokens/components to `packages/ui` (plain CSS synced from `design/`, see design/README.md)
+- ☐ Owner review of design direction 2
 
 ## Phase 3 — Core foundation
 - ☑ Prisma schema + SQL migrations: organisation, identity, audit, staff assignments
@@ -32,6 +33,8 @@ Legend: ☑ done · ◐ in progress / draft awaiting approval · ☐ not started
 - ☑ Branch management API + UI
 - ☑ Audit log API + viewer UI
 - ☑ E2E suite (Playwright, real API + database) in CI
+- ☑ Design direction 2 "Dojo indigo" (owner request): tokens, shell, sign-in, Overview home page
+- ☐ Overview summary endpoint (one request instead of one per branch)
 - ☐ Automated accessibility scan (axe) and screen-reader pass (UX-004)
 - ☐ Upload e2e screenshots from CI as an artifact (needs a verified action pin)
 - ☑ Permission-matrix test harness

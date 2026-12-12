@@ -3,7 +3,7 @@ import { Alert, Field } from "@redbelt/ui";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
-import { Brandmark } from "@/components/brand";
+import { AuthLayout } from "@/components/auth-layout";
 import { PasswordInput } from "@/components/password-input";
 import { api, ApiError, errorMessage, setCsrfToken } from "@/lib/api";
 import type { Me } from "@/lib/types";
@@ -46,7 +46,7 @@ export default function ChangePasswordPage() {
         body: { currentPassword: current, newPassword: next },
       });
       setCsrfToken(r.data.csrfToken);
-      router.replace("/branches");
+      router.replace("/");
     } catch (err) {
       if (err instanceof ApiError && err.code === "VALIDATION_FAILED") setErrors(err.fieldErrors());
       else setFailure(errorMessage(err));
@@ -58,9 +58,8 @@ export default function ChangePasswordPage() {
   const forced = me.user.mustChangePassword;
 
   return (
-    <div className="auth-page">
+    <AuthLayout>
       <main className="auth">
-        <Brandmark />
         <h1>{forced ? "Choose a new password" : "Change password"}</h1>
         <p className="lead">
           {forced
@@ -115,11 +114,11 @@ export default function ChangePasswordPage() {
           {!forced ? (
             <>
               <br />
-              <Link href="/branches">Back to the app</Link>
+              <Link href="/">Back to the app</Link>
             </>
           ) : null}
         </footer>
       </main>
-    </div>
+    </AuthLayout>
   );
 }

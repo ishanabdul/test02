@@ -12,8 +12,7 @@ const files = [
   {
     from: "design/tokens.css",
     to: "packages/ui/src/styles/tokens.css",
-    transform: (s) =>
-      s.replace('url("assets/inter-latin-wght-normal.woff2")', 'url("/fonts/inter-latin-wght-normal.woff2")'),
+    transform: (s) => s.replaceAll('url("assets/', 'url("/fonts/'),
   },
   { from: "design/components.css", to: "packages/ui/src/styles/components.css" },
   { from: "design/assets/icons.svg", to: "apps/web/public/icons.svg" },
@@ -23,6 +22,12 @@ const files = [
     binary: true,
   },
   { from: "design/assets/INTER-LICENSE.txt", to: "apps/web/public/fonts/INTER-LICENSE.txt" },
+  ...["readex-pro-latin-wght-normal.woff2", "readex-pro-arabic-wght-normal.woff2"].map((name) => ({
+    from: `design/assets/${name}`,
+    to: `apps/web/public/fonts/${name}`,
+    binary: true,
+  })),
+  { from: "design/assets/READEX-PRO-LICENSE.txt", to: "apps/web/public/fonts/READEX-PRO-LICENSE.txt" },
   { from: "design/assets/LUCIDE-LICENSE.txt", to: "apps/web/public/LUCIDE-LICENSE.txt" },
 ];
 

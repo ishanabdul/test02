@@ -125,8 +125,12 @@ export default function BranchDetailPage() {
           <h1 className="page-title">
             {b.name} {b.isActive ? <Badge tone="success">Active</Badge> : <Badge>Inactive</Badge>}
           </h1>
-          <p className="page-desc">
-            <span className="mono">{b.code}</span> · {b.currency} · {b.timezone}
+          <p className="page-desc meta-row">
+            <span className="code">{b.code}</span>{" "}
+            <span className="page-meta">{b.city ?? "No city set"}</span>{" "}
+            <span className="page-meta">
+              {b.timezone}, {b.currency}
+            </span>
           </p>
         </div>
         <div className="page-actions">
@@ -205,7 +209,7 @@ export default function BranchDetailPage() {
             <div className="card__body">
               <dl className="kv">
                 <dt>Code</dt>
-                <dd className="mono">{b.code}</dd>
+                <dd className="code">{b.code}</dd>
                 <dt>Address</dt>
                 <dd>{[b.addressLine, b.city, b.region].filter(Boolean).join(", ") || "—"}</dd>
                 <dt>Phone</dt>
