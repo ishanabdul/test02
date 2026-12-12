@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timetable · Red Belt Academy ERP</title>
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="../components.css">
+<style>
+  .tt-wrap { overflow-x: auto; }
+  .tt { display: grid; grid-template-columns: 56px repeat(7, minmax(120px, 1fr)); grid-template-rows: 40px repeat(26, 30px); min-width: 900px; position: relative; }
+  .tt__day { position: sticky; top: 0; background: var(--bg-surface); border-block-end: 1px solid var(--border-subtle); display: flex; align-items: center; gap: 6px;
+    padding-inline: var(--space-3); font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-secondary); z-index: 2; }
+  .tt__day.today { color: var(--text-primary); } .tt__day.today b { background: var(--brand); color: #fff; border-radius: 4px; padding: 0 5px; }
+  .tt__time { font-size: 11px; color: var(--text-tertiary); text-align: end; padding-inline-end: 8px; transform: translateY(-7px); font-variant-numeric: tabular-nums; }
+  .tt__line { grid-column: 2 / -1; border-block-start: 1px solid var(--border-subtle); }
+  .tt__line.half { border-block-start-style: dashed; border-color: var(--stone-100); }
+  .tt__col { border-inline-start: 1px solid var(--border-subtle); grid-row: 2 / -1; }
+  .blk { margin: 1px 4px; border-radius: var(--radius-md); padding: 6px 8px; font-size: 12px; line-height: 1.3; overflow: hidden; z-index: 1;
+    background: var(--bg-subtle); border: 1px solid var(--border-default); border-inline-start: 3px solid var(--stone-500); letter-spacing: 0; }
+  .blk b { display: block; font-weight: var(--weight-semibold); color: var(--text-primary); }
+  .blk span { color: var(--text-secondary); display: block; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+  .blk.full { border-inline-start-color: var(--stone-900); }
+  .blk.cancelled { opacity: .55; text-decoration: line-through; }
+  .blk.conflict { background: var(--danger-bg); border-color: #f0c4be; border-inline-start-color: var(--danger); }
+  .legend { display: flex; gap: var(--space-4); font-size: var(--text-xs); color: var(--text-tertiary); align-items: center; flex-wrap: wrap; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-inline-end: 4px; vertical-align: -1px; background: var(--stone-500); }
+</style>
+</head>
+<body>
+<div data-shell data-active="timetable" data-scope="Safari Mall">
+<main>
+<div class="page">
+  <div class="page-head">
+    <div class="page-head__text">
+      <h1 class="page-title">Classes &amp; timetable</h1>
+      <p class="page-desc">Safari Mall · week of 7–13 December 2026 · 46 sessions</p>
+    </div>
+    <div class="page-actions">
+      <div class="segmented" role="group" aria-label="View"><button type="button">Day</button><button type="button" aria-pressed="true">Week</button><button type="button">By facility</button></div>
+      <button class="btn btn--primary" data-icon="plus">New class</button>
+    </div>
+  </div>
+
+  <div class="alert alert--danger" data-icon="triangle-alert" style="margin-block-end: var(--space-4)">
+    <div><div class="alert__title">Scheduling conflict</div>Tariq Mansour is assigned to Taekwondo (Safari Mall, Thu 17:00) and MMA (Muwaileh Commercial, Thu 17:30). <a href="#">Resolve</a></div>
+  </div>
+
+  <section class="card">
+    <div class="toolbar">
+      <button class="btn btn--secondary btn--sm" aria-label="Previous week" data-icon="chevron-left"></button>
+      <button class="btn btn--secondary btn--sm">Today</button>
+      <button class="btn btn--secondary btn--sm" aria-label="Next week" data-icon="chevron-right"></button>
+      <select class="select" aria-label="Activity"><option>All activities</option><option>Karate</option><option>Taekwondo</option><option>Kung Fu</option></select>
+      <select class="select" aria-label="Coach"><option>All coaches</option><option>Rajesh Kumar</option><option>Tariq Mansour</option></select>
+      <select class="select hide-mobile" aria-label="Facility"><option>All facilities</option><option>Mat 1</option><option>Mat 2</option><option>Studio</option></select>
+      <span style="flex:1"></span>
+      <div class="legend hide-mobile"><span><i></i>Scheduled</span><span><i style="background:var(--stone-900)"></i>Full</span><span><i style="background:var(--danger)"></i>Conflict</span></div>
+    </div>
+    <div class="tt-wrap"><div class="tt" id="tt"></div></div>
+  </section>
+</div>
+</main>
+</div>
+<script>
+  // Prototype rendering from sample data. Real app: GET /api/v1/class-sessions?branchId=…&from=…&to=…
+  const days = ["Mon 7", "Tue 8", "Wed 9", "Thu 10", "Fri 11", "Sat 12", "Sun 13"];
+  const sessions = [
+    // [dayIndex, start, end, title, detail, flags]
+    [0, "16:00", "17:00", "Karate · Juniors", "Rajesh Kumar · Mat 1 · 18/20", ""],
+    [0, "17:00", "18:00", "Kung Fu · Foundation", "Wei Chen · Mat 2 · 11/16", ""],
+    [0, "18:30", "20:00", "Karate · Adults", "Rajesh Kumar · Mat 1 · 14/20", ""],
+    [1, "16:30", "17:30", "Taekwondo · Little Tigers", "Tariq Mansour · Mat 2 · 15/15", "full"],
+    [1, "17:30", "19:00", "Kickboxing · Teens", "Omar Saleh · Studio · 9/14", ""],
+    [2, "16:00", "17:00", "Karate · Little Dragons", "Rajesh Kumar · Mat 1 · 20/20", "full"],
+    [2, "17:00", "18:00", "Kung Fu · Juniors", "Wei Chen · Mat 2 · 12/16", ""],
+    [3, "17:00", "18:00", "Taekwondo · Yellow–Green", "Tariq Mansour · Mat 2 · conflict", "conflict"],
+    [3, "18:00", "19:30", "Karate · Black belt prep", "Rajesh Kumar · Mat 1 · 8/12", ""],
+    [4, "16:00", "17:00", "Kung Fu · Foundation", "Wei Chen · Mat 2 · cancelled (holiday)", "cancelled"],
+    [5, "09:00", "10:00", "Karate · Little Dragons", "Rajesh Kumar · Mat 1 · 18/20", ""],
+    [5, "10:00", "11:30", "Karate · Juniors", "Rajesh Kumar · Mat 1 · 19/20", ""],
+    [5, "11:30", "12:30", "Kickboxing · Kids", "Omar Saleh · Studio · 10/14", ""],
+    [5, "16:00", "17:00", "Taekwondo · Yellow–Green", "Tariq Mansour · Mat 2 · 16/18", ""],
+    [6, "09:30", "11:00", "Taekwondo · Sparring", "Tariq Mansour · Mat 2 · 12/16", ""],
+    [6, "11:00", "12:00", "Kung Fu · Juniors", "Wei Chen · Studio · 13/16", ""],
+  ];
+  const tt = document.getElementById("tt");
+  const row = (t) => { const [h, m] = t.split(":").map(Number); return (h - 8) * 2 + (m >= 30 ? 1 : 0) + 2; };
+  let html = '<div></div>' + days.map((d, i) => `<div class="tt__day ${i === 5 ? "today" : ""}" style="grid-column:${i + 2};grid-row:1">${i === 5 ? d.replace(/(\d+)/, "<b>$1</b>") : d}</div>`).join("");
+  for (let r = 0; r < 26; r++) {
+    const h = 8 + Math.floor(r / 2);
+    html += `<div class="tt__line ${r % 2 ? "half" : ""}" style="grid-row:${r + 2}"></div>`;
+    if (r % 2 === 0) html += `<div class="tt__time" style="grid-column:1;grid-row:${r + 2}">${String(h).padStart(2, "0")}:00</div>`;
+  }
+  days.forEach((_, i) => (html += `<div class="tt__col" style="grid-column:${i + 2}"></div>`));
+  sessions.forEach(([d, s, e, t, det, f]) => {
+    html += `<a href="attendance.html" class="blk ${f}" style="grid-column:${d + 2};grid-row:${row(s)} / ${row(e)};text-decoration:none"><b>${t}</b><span>${s}–${e}</span><span>${det}</span></a>`;
+  });
+  tt.innerHTML = html;
+</script>
+<script src="../assets/icons.js"></script><script src="../assets/shell.js"></script>
+</body>
+</html>
