@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import {
   changeTemporaryPassword,
@@ -29,11 +30,12 @@ let ownerPage: Page;
 let ownerProblems: string[];
 
 test.beforeAll(async ({ browser }: { browser: Browser }) => {
-  ownerPage = await browser.newPage();
+  // A page in an explicit context (axe-core/playwright needs one).
+  ownerPage = await (await browser.newContext()).newPage();
   ownerProblems = watchConsole(ownerPage);
 });
 test.afterAll(async () => {
-  await ownerPage.close();
+  await ownerPage.context().close();
 });
 test.afterEach(() => {
   expect(ownerProblems, "console errors on the owner's pages").toEqual([]);
@@ -224,3 +226,37 @@ for (const vp of VIEWPORTS) {
     }
   });
 }
+
+// UX-004: automated WCAG 2.1 A/AA scan of every Phase 3 screen, signed in as the owner.
+test("screens have no automatically detectable WCAG 2.1 AA violations", async () => {
+  await ownerPage.setViewportSize({ width: 1440, height: 900 });
+  const report: string[] = [];
+  for (const path of ["/", "/branches", shared.branchUrl!, "/staff", "/users", "/roles", "/audit"]) {
+    await ownerPage.goto(path);
+    await ownerPage.waitForLoadState("networkidle");
+    await expect(ownerPage.locator(".skeleton-row")).toHaveCount(0);
+    const result = await new AxeBuilder({ page: ownerPage })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
+    for (const v of result.violations)
+      report.push(
+        `${path}: ${v.id} (${v.impact}) ${v.help} -> ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`,
+      );
+  }
+  // Signed-out screens.
+  const context = await ownerPage.context().browser()!.newContext();
+  const anon = await context.newPage();
+  for (const path of ["/login"]) {
+    await anon.goto(path);
+    await anon.waitForLoadState("networkidle");
+    const result = await new AxeBuilder({ page: anon })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
+    for (const v of result.violations)
+      report.push(
+        `${path}: ${v.id} (${v.impact}) ${v.help} -> ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`,
+      );
+  }
+  await context.close();
+  expect(report, report.join("\n")).toEqual([]);
+});

@@ -98,6 +98,7 @@ const children = [
       DATABASE_URL: appUrl,
       WEB_ORIGINS: `http://localhost:${webPort}`,
       TRUST_PROXY_HOPS: "0",
+      LOG_LEVEL: process.env.E2E_API_LOG_LEVEL ?? "warn",
     },
   }),
   // Run Next's CLI directly (not via npx) so SIGTERM reaches the server process itself.

@@ -48,7 +48,7 @@ once supplied (open question 1).
 - Active branch scope always visible in the top bar; branch lists come from the API.
 - Numbers right-aligned, tabular; text left-aligned; money as `AED 1,250.00` or column header "(AED)".
 - Status = text + tint (+ icon for alerts); never colour alone.
-- `--text-tertiary` must not be used on `--bg-muted` (contrast 4.44:1); use `--text-secondary` there.
+- `--text-tertiary` (`--mat-500`, #5f677d) meets 4.5:1 on every background token, including `--bg-muted` (4.64:1). It was #6b7389 until 2026-12-14; that failed on the canvas (4.15:1), found by the axe scan.
 - Breakpoints: mobile < 768 (bottom nav, 44px targets), tablet 768–1199 (icon sidebar), desktop ≥ 1200.
 
 ## Screens and what each demonstrates

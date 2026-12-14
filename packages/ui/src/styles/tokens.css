@@ -50,7 +50,7 @@
   --mat-200: #cfd4de;
   --mat-300: #b5bccb;
   --mat-400: #8d94aa;
-  --mat-500: #6b7389;
+  --mat-500: #5f677d;      /* tertiary text: ≥ 4.5:1 on every background token (axe, UX-004) */
   --mat-600: #586178;      /* secondary text */
   --mat-700: #3f4760;
   --mat-800: #262e45;
