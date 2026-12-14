@@ -21,6 +21,8 @@
     "db:dev:bootstrap": "bash scripts/dev-db.sh bootstrap",
     "db:drift": "pnpm --filter @redbelt/api run db:drift",
     "design:check": "node scripts/sync-design-assets.mjs --check",
+    "openapi": "pnpm --filter @redbelt/api run openapi",
+    "openapi:check": "pnpm --filter @redbelt/api run openapi:check",
     "test:e2e": "pnpm --filter @redbelt/web run test:e2e"
   },
   "devDependencies": {

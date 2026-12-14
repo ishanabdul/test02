@@ -11,6 +11,7 @@ import { parse } from "../common/validation.js";
 import { PrismaService } from "../database/prisma.service.js";
 import { AuthService, type RequestMeta } from "./auth.service.js";
 import { clearSessionCookie, setSessionCookie } from "./cookies.js";
+import { ApiDoc } from "../openapi/doc.js";
 
 const LoginBody = z.object({
   email: z.string().trim().min(3).max(254),
@@ -32,6 +33,7 @@ export class AuthController {
 
   @Public()
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @ApiDoc({ summary: "Sign in with email and password", body: LoginBody })
   @Post("login")
   @HttpCode(200)
   async login(@Body() body: unknown, @Meta() meta: RequestMeta, @Res({ passthrough: true }) res: Response) {
@@ -42,6 +44,7 @@ export class AuthController {
   }
 
   @AllowMustChangePassword()
+  @ApiDoc({ summary: "Sign out (ends the session)" })
   @Post("logout")
   @HttpCode(204)
   async logout(
@@ -55,6 +58,7 @@ export class AuthController {
 
   @AllowMustChangePassword()
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @ApiDoc({ summary: "Change own password", body: ChangePasswordBody })
   @Post("change-password")
   @HttpCode(200)
   async changePassword(
@@ -71,6 +75,7 @@ export class AuthController {
 
   /** Who am I, and what may I do where. The UI uses this to shape navigation (never as security). */
   @AllowMustChangePassword()
+  @ApiDoc({ summary: "Current user, permissions by branch, CSRF token" })
   @Get("me")
   async me(@CurrentSession() session: AuthenticatedSession, @Access() access: AccessContext) {
     const user = await this.prisma.user.findUniqueOrThrow({

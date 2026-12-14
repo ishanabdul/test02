@@ -5,7 +5,8 @@ import type { NestExpressApplication } from "@nestjs/platform-express";
 import cookieParser from "cookie-parser";
 import type { NextFunction, Request, Response } from "express";
 import helmet from "helmet";
-import { AppModule } from "./app.module.js";
+import { AppModule, CONTROLLERS } from "./app.module.js";
+import { buildOpenApi } from "./openapi/spec.js";
 import type { Env } from "./config/env.js";
 import { requestIdMiddleware } from "./common/http.js";
 import { createLogger, PinoNestLogger, requestLogMiddleware } from "./common/logger.js";
@@ -55,6 +56,14 @@ export async function createApp(
   });
   app.use(cookieParser());
   app.useBodyParser("json", { limit: "256kb" });
+  // API description for developers; not exposed in production (API-STANDARDS "Documentation").
+  if (!env.isProduction) {
+    const spec = buildOpenApi(CONTROLLERS, "dev");
+    app.use("/api/docs", (req: Request, res: Response, next: NextFunction) => {
+      if (req.method === "GET" && req.path === "/") res.json(spec);
+      else next();
+    });
+  }
   app.setGlobalPrefix("api/v1");
   app.enableShutdownHooks();
   return app;

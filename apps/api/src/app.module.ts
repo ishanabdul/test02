@@ -21,6 +21,17 @@ import { StaffService } from "./staff/staff.service.js";
 import { UsersController } from "./users/users.controller.js";
 import { UsersService } from "./users/users.service.js";
 
+/** Every HTTP controller (also used to build the OpenAPI document). */
+export const CONTROLLERS = [
+  HealthController,
+  AuthController,
+  BranchesController,
+  StaffController,
+  UsersController,
+  AuditController,
+  OverviewController,
+] as const;
+
 @Module({})
 export class AppModule {
   static forRoot(env: Env, opts: { throttle?: boolean } = {}): DynamicModule {
@@ -34,15 +45,7 @@ export class AppModule {
           skipIf: () => opts.throttle === false,
         }),
       ],
-      controllers: [
-        HealthController,
-        AuthController,
-        BranchesController,
-        StaffController,
-        UsersController,
-        AuditController,
-        OverviewController,
-      ],
+      controllers: [...CONTROLLERS],
       providers: [
         { provide: ENV, useValue: env },
         PrismaService,

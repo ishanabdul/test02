@@ -14,6 +14,7 @@ import {
   ListBranchesQuery,
   UpdateBranchBody,
 } from "./branches.service.js";
+import { ApiDoc } from "../openapi/doc.js";
 
 const ListQuery = ListBranchesQuery.extend({ branchId: BranchIdsQuery });
 
@@ -22,6 +23,7 @@ export class BranchesController {
   constructor(private readonly branches: BranchesService) {}
 
   @RequirePermission("branch.read")
+  @ApiDoc({ summary: "List branches in your scope", query: ListQuery })
   @Get()
   async list(@Access() access: AccessContext, @Query() query: unknown) {
     const q = parse(ListQuery, query);
@@ -29,6 +31,7 @@ export class BranchesController {
   }
 
   @RequirePermission("branch.read")
+  @ApiDoc({ summary: "Get a branch" })
   @Get(":id")
   async get(
     @Access() access: AccessContext,
@@ -41,6 +44,7 @@ export class BranchesController {
   }
 
   @RequirePermission("branch.create")
+  @ApiDoc({ summary: "Create a branch (organisation-wide permission)", body: CreateBranchBody, status: 201 })
   @Post()
   async create(
     @Access() access: AccessContext,
@@ -54,6 +58,11 @@ export class BranchesController {
   }
 
   @RequirePermission("branch.update")
+  @ApiDoc({
+    summary: "Update branch details (code and currency are fixed)",
+    body: UpdateBranchBody,
+    ifMatch: true,
+  })
   @Patch(":id")
   async update(
     @Access() access: AccessContext,
@@ -71,6 +80,7 @@ export class BranchesController {
   }
 
   @RequirePermission("branch.activate")
+  @ApiDoc({ summary: "Deactivate a branch (keeps all history)", body: DeactivateBody, ifMatch: true })
   @Post(":id/deactivate")
   @HttpCode(200)
   async deactivate(
@@ -89,6 +99,7 @@ export class BranchesController {
   }
 
   @RequirePermission("branch.activate")
+  @ApiDoc({ summary: "Reactivate a branch", ifMatch: true })
   @Post(":id/activate")
   @HttpCode(200)
   async activate(

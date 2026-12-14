@@ -14,6 +14,7 @@ import {
   UpdateRoleBody,
   UsersService,
 } from "./users.service.js";
+import { ApiDoc } from "../openapi/doc.js";
 
 // Cache-Control: no-store on responses that carry a temporary password.
 const noStore = (res: Response) => res.setHeader("Cache-Control", "no-store");
@@ -23,18 +24,25 @@ export class UsersController {
   constructor(private readonly users: UsersService) {}
 
   @RequirePermission("security.users.manage")
+  @ApiDoc({ summary: "List user accounts" })
   @Get("users")
   async list(@Access() access: AccessContext) {
     return { data: await this.users.list(access) };
   }
 
   @RequirePermission("security.users.manage")
+  @ApiDoc({ summary: "Get a user account with role assignments" })
   @Get("users/:id")
   get(@Access() access: AccessContext, @Param("id") id: string) {
     return this.users.get(access, parse(Uuid, id));
   }
 
   @RequirePermission("security.users.manage")
+  @ApiDoc({
+    summary: "Create a user account (returns a one-time temporary password)",
+    body: CreateUserBody,
+    status: 201,
+  })
   @Post("users")
   async create(
     @Access() access: AccessContext,
@@ -48,6 +56,7 @@ export class UsersController {
   }
 
   @RequirePermission("security.users.manage")
+  @ApiDoc({ summary: "Disable a user account", body: ReasonBody })
   @Post("users/:id/disable")
   @HttpCode(200)
   disable(
@@ -61,6 +70,7 @@ export class UsersController {
   }
 
   @RequirePermission("security.users.manage")
+  @ApiDoc({ summary: "Re-enable a user account", body: ReasonBody })
   @Post("users/:id/enable")
   @HttpCode(200)
   enable(
@@ -74,6 +84,7 @@ export class UsersController {
   }
 
   @RequirePermission("security.users.manage")
+  @ApiDoc({ summary: "Reset a password (returns a one-time temporary password)", body: ReasonBody })
   @Post("users/:id/reset-password")
   @HttpCode(200)
   async resetPassword(
@@ -90,6 +101,7 @@ export class UsersController {
   }
 
   @RequirePermission("security.users.manage")
+  @ApiDoc({ summary: "Grant a role at a branch or organisation-wide", body: AssignRoleBody, status: 201 })
   @Post("users/:id/role-assignments")
   async assignRole(
     @Access() access: AccessContext,
@@ -105,6 +117,7 @@ export class UsersController {
   }
 
   @RequirePermission("security.users.manage")
+  @ApiDoc({ summary: "Revoke a role assignment", body: ReasonBody })
   @Post("role-assignments/:id/revoke")
   @HttpCode(200)
   revokeRole(
@@ -118,12 +131,14 @@ export class UsersController {
   }
 
   @RequirePermission("security.users.manage")
+  @ApiDoc({ summary: "List roles and their permissions" })
   @Get("roles")
   async roles(@Access() access: AccessContext) {
     return { data: await this.users.listRoles(access) };
   }
 
   @RequirePermission("security.roles.manage")
+  @ApiDoc({ summary: "Create a custom role", body: CreateRoleBody, status: 201 })
   @Post("roles")
   async createRole(
     @Access() access: AccessContext,
@@ -137,6 +152,7 @@ export class UsersController {
   }
 
   @RequirePermission("security.roles.manage")
+  @ApiDoc({ summary: "Update a custom role", body: UpdateRoleBody, ifMatch: true })
   @Patch("roles/:id")
   async updateRole(
     @Access() access: AccessContext,

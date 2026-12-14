@@ -7,6 +7,7 @@ import { BranchIdsQuery, Limit } from "../common/schemas.js";
 import { parse } from "../common/validation.js";
 import { PrismaService } from "../database/prisma.service.js";
 import type { Prisma } from "../generated/prisma/client.js";
+import { ApiDoc } from "../openapi/doc.js";
 
 const AuditQuery = z.object({
   branchId: BranchIdsQuery,
@@ -28,6 +29,7 @@ export class AuditController {
 
   /** Newest first. Organisation-level entries (no branch) need organisation-wide audit.read. */
   @RequirePermission("audit.read")
+  @ApiDoc({ summary: "Audit log, newest first, within your branch scope", query: AuditQuery })
   @Get()
   async list(@Access() access: AccessContext, @Query() query: unknown) {
     const q = parse(AuditQuery, query);

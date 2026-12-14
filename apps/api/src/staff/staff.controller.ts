@@ -15,6 +15,7 @@ import {
   UpdateAssignmentBody,
   UpdateEmployeeBody,
 } from "./staff.service.js";
+import { ApiDoc } from "../openapi/doc.js";
 
 const ListEmployeesQuery = z.object({
   branchId: BranchIdsQuery,
@@ -23,17 +24,21 @@ const ListEmployeesQuery = z.object({
   cursor: Uuid.optional(),
 });
 
+const BranchStaffQuery = z.object({ includeEnded: z.enum(["true", "false"]).default("false") });
+
 @Controller()
 export class StaffController {
   constructor(private readonly staff: StaffService) {}
 
   @RequirePermission("employee.read")
+  @ApiDoc({ summary: "List employees visible to you", query: ListEmployeesQuery })
   @Get("employees")
   list(@Access() access: AccessContext, @Query() query: unknown) {
     return this.staff.listEmployees(access, parse(ListEmployeesQuery, query));
   }
 
   @RequirePermission("employee.read")
+  @ApiDoc({ summary: "Get an employee with assignments" })
   @Get("employees/:id")
   async get(
     @Access() access: AccessContext,
@@ -46,6 +51,11 @@ export class StaffController {
   }
 
   @RequirePermission("employee.write")
+  @ApiDoc({
+    summary: "Create an employee with a first branch assignment",
+    body: CreateEmployeeBody,
+    status: 201,
+  })
   @Post("employees")
   async create(
     @Access() access: AccessContext,
@@ -59,6 +69,7 @@ export class StaffController {
   }
 
   @RequirePermission("employee.write")
+  @ApiDoc({ summary: "Update an employee", body: UpdateEmployeeBody, ifMatch: true })
   @Patch("employees/:id")
   async update(
     @Access() access: AccessContext,
@@ -76,6 +87,7 @@ export class StaffController {
   }
 
   @RequirePermission("branch.staff.assign")
+  @ApiDoc({ summary: "Assign an employee to a branch", body: AssignmentBody, status: 201 })
   @Post("employees/:id/assignments")
   async assign(
     @Access() access: AccessContext,
@@ -91,6 +103,7 @@ export class StaffController {
   }
 
   @RequirePermission("branch.staff.assign")
+  @ApiDoc({ summary: "Update a branch assignment", body: UpdateAssignmentBody, ifMatch: true })
   @Patch("employee-assignments/:id")
   async updateAssignment(
     @Access() access: AccessContext,
@@ -108,6 +121,7 @@ export class StaffController {
   }
 
   @RequirePermission("branch.staff.assign")
+  @ApiDoc({ summary: "End a branch assignment (kept as history)", body: EndAssignmentBody, ifMatch: true })
   @Post("employee-assignments/:id/end")
   @HttpCode(200)
   async endAssignment(
@@ -126,10 +140,11 @@ export class StaffController {
   }
 
   @RequirePermission("employee.read")
+  @ApiDoc({ summary: "Staff assigned to a branch", query: BranchStaffQuery })
   @Get("branches/:id/staff")
   async branchStaff(@Access() access: AccessContext, @Param("id") id: string, @Query() query: unknown) {
     const branchId = parse(Uuid, id);
-    const q = parse(z.object({ includeEnded: z.enum(["true", "false"]).default("false") }), query);
+    const q = parse(BranchStaffQuery, query);
     return { data: await this.staff.branchStaff(access, branchId, q.includeEnded === "true") };
   }
 }
