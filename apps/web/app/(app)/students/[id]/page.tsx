@@ -9,6 +9,7 @@ import { useSession } from "@/lib/session";
 import type { EmergencyContact, GuardianInfo, GuardianLink, Medical, StudentDetail } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
 import { FormDrawer, ReasonDialog, useSubmit } from "@/components/form-drawer";
+import { StudentEnrolments } from "@/components/student-enrolments";
 import { StudentRanks } from "@/components/student-ranks";
 
 const PHONE = /^\+[1-9][0-9]{6,14}$/;
@@ -330,6 +331,12 @@ export default function StudentProfilePage() {
               </ul>
             )}
           </section>
+
+          <StudentEnrolments
+            studentId={s.id}
+            branchId={s.registeredBranchId}
+            studentActive={s.status === "active"}
+          />
 
           <StudentRanks
             studentId={s.id}

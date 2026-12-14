@@ -112,6 +112,15 @@ export default function TimetablePage() {
                                 .join(" · ")}
                         </div>
                       </div>
+                      {s.status !== "cancelled" && d <= today ? (
+                        <Link className="btn btn--secondary btn--sm" href={`/sessions/${s.id}`}>
+                          Register
+                          <span className="sr-only">
+                            {" "}
+                            for {s.className}, {formatDay(d)}
+                          </span>
+                        </Link>
+                      ) : null}
                     </li>
                   ))}
                 </ul>

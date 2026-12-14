@@ -1,5 +1,31 @@
 # Release Log
 
+## 2026-12-14 — Phase 4: students, catalogue, classes, enrolment and attendance (not deployed)
+
+- **Students and guardians**: registration with duplicate warning, guardians and consent (OD-015a), medical
+  section behind its own permission, emergency contacts, withdraw/reactivate with history kept.
+- **Catalogue**: activities (initial list seeded once), levels, age groups, programmes per branch, ranks
+  awarded and voided with history (OD-032).
+- **Classes and timetable**: facilities per branch, classes with coaches and capacity, weekly times that
+  generate sessions in the branch's time zone, one-off sessions, cancel and move with reasons, double
+  booking of a class, facility or coach refused with the clashing dates (OD-033..035). Week timetable.
+- **Enrolment and places**: students enrol in a programme at their registered branch (OD-036), get a
+  place in a class up to its capacity, or join its waiting list when full; staff give places from the list
+  (OD-037). Leaving a class keeps the history.
+- **Attendance register** at `/sessions/{id}`: present, late, absent, excused; "mark the rest present";
+  same-day changes are logged; after the day a change needs a correction with a reason (OD-006, OD-038);
+  make-up students from other classes. Register links from the timetable and the class page.
+- **Defect D-007** fixed: the class list was empty for organisation-wide users.
+
+### Tests executed (local container, PostgreSQL 16, Node 22, Chromium)
+| Suite | Command | Result |
+|---|---|---|
+| Lint / typecheck | `pnpm lint`, `pnpm typecheck` | Clean |
+| Unit | `pnpm test` | **134 passed** (shared 12, api 122) |
+| Integration (real Postgres) | `pnpm test:integration` | **189 passed** |
+| E2E (real API + database, Playwright) | `pnpm test:e2e` | **30 passed** (with axe scans and phone-width checks) |
+| Schema drift | `pnpm --filter @redbelt/api run db:drift` | No difference |
+
 ## 2026-12-14 — Phase 3 remainder (not deployed)
 
 - **Structured logging** (SECURITY §7): pino JSON logs; NestJS logs go through it. One line per request

@@ -326,4 +326,23 @@ describe("who sees which classes (ATT-005 groundwork)", () => {
       403,
     );
   });
+
+  it("the class list without a branch filter shows every class in the caller's scope", async () => {
+    const [a, b] = await makeBranches(h, 2);
+    const inA = await newClass(a!.id);
+    const inB = await newClass(b!.id);
+
+    // Organisation-wide: no filter means every branch (regression: this list used to come back empty).
+    const all = (await owner.get("/classes").expect(200)).body.data.map((x: { id: string }) => x.id);
+    expect(all).toEqual(expect.arrayContaining([inA.cls.id, inB.cls.id]));
+    const byProgramme = (await owner.get(`/classes?programmeId=${inA.programme.id}`).expect(200)).body.data;
+    expect(byProgramme.map((x: { id: string }) => x.id)).toEqual([inA.cls.id]);
+
+    // One branch: only that branch, and asking for another branch is refused.
+    const manager = await loginAs(h, [{ role: "branch_manager", branchId: a!.id }]);
+    const mine = (await manager.get("/classes").expect(200)).body.data.map((x: { id: string }) => x.id);
+    expect(mine).toContain(inA.cls.id);
+    expect(mine).not.toContain(inB.cls.id);
+    expect((await manager.get(`/classes?branchId=${b!.id}`)).status).toBe(403);
+  });
 });

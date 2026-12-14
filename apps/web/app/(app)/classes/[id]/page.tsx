@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { ClashList, ClassForm, clashesOf, CoachPicker } from "@/components/class-form";
+import { ClassRoster } from "@/components/class-roster";
 import { FormDrawer, ReasonDialog, useSubmit } from "@/components/form-drawer";
 import { api } from "@/lib/api";
 import { addDaysIso, formatDate, formatDay, todayIso, WEEKDAYS } from "@/lib/format";
@@ -167,6 +168,11 @@ export default function ClassPage() {
                           {s.status !== "cancelled" && s.facilityName ? ` · ${s.facilityName}` : ""}
                         </div>
                       </div>
+                      {s.status !== "cancelled" && s.date <= today ? (
+                        <Link className="btn btn--secondary btn--sm" href={`/sessions/${s.id}`}>
+                          Register<span className="sr-only"> for {formatDay(s.date)}</span>
+                        </Link>
+                      ) : null}
                       {changeable ? (
                         <span className="nowrap">
                           <button
@@ -191,6 +197,7 @@ export default function ClassPage() {
               </ul>
             )}
           </section>
+          <ClassRoster cls={c} />
         </div>
 
         <div className="stack">

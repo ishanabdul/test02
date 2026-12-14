@@ -340,3 +340,96 @@ export interface Clash {
   endTime?: string;
   reasons: string[];
 }
+
+export interface ClassMembership {
+  id: string;
+  classId: string;
+  className?: string;
+  enrolmentId: string;
+  studentId: string;
+  joinedOn: string;
+  leftOn: string | null;
+  leftReason: string | null;
+  version: number;
+}
+
+export interface EnrolmentInfo {
+  id: string;
+  branchId: string;
+  studentId: string;
+  programmeId: string;
+  programmeName?: string;
+  status: "active" | "ended";
+  startDate: string;
+  endDate: string | null;
+  endReason: string | null;
+  version: number;
+  classes: ClassMembership[];
+  waiting: { id: string; classId: string; className: string }[];
+}
+
+export interface Roster {
+  classId: string;
+  capacity: number;
+  placesTaken: number;
+  placesLeft: number;
+  members: (ClassMembership & { studentName: string; studentNo: string })[];
+  waiting: {
+    id: string;
+    position: number;
+    enrolmentId: string;
+    studentId: string;
+    studentName: string;
+    studentNo: string;
+    notes: string | null;
+    since: string;
+  }[];
+}
+
+export type AttendanceStatus = "present" | "absent" | "late" | "excused";
+
+export interface AttendanceRecord {
+  id: string;
+  sessionId: string;
+  studentId: string;
+  status: AttendanceStatus;
+  isMakeup: boolean;
+  note: string | null;
+  recordedAt: string;
+  version: number;
+  changes: {
+    kind: "edit" | "correction";
+    oldStatus: string;
+    newStatus: string;
+    reason: string | null;
+    changedAt: string;
+  }[];
+}
+
+export interface Register {
+  session: {
+    id: string;
+    classId: string;
+    className: string;
+    branchId: string;
+    date: string;
+    startTime: string;
+    endTime: string;
+    status: "scheduled" | "held" | "cancelled";
+    cancelReason: string | null;
+  };
+  rows: {
+    studentId: string;
+    studentName: string;
+    studentNo: string;
+    isMakeup: boolean;
+    record: AttendanceRecord | null;
+  }[];
+  rules: {
+    canMark: boolean;
+    opensOn: string;
+    editWindowOpen: boolean;
+    canCorrect: boolean;
+    canAddMakeup: boolean;
+  };
+}

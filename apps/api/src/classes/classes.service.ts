@@ -195,17 +195,22 @@ export class ClassesService {
     const { full, assigned } = this.readScopes(access, q.branchId);
     return this.prisma.scoped(access, async (tx) => {
       const me = await this.myEmployeeId(tx, access);
-      const or: Prisma.ClassWhereInput[] = [branchWhere(full) as Prisma.ClassWhereInput];
-      if (me && (assigned === "all" || assigned.size))
-        or.push({
-          ...(branchWhere(assigned) as Prisma.ClassWhereInput),
-          coaches: { some: { employeeId: me, removedAt: null } },
-        });
-      if (full !== "all" && full.size === 0) or.shift();
-      if (!or.length) return { data: [] };
+      // Prisma treats `OR: [{}]` as matching nothing, so "every branch" must leave the filter out.
+      let scope: Prisma.ClassWhereInput = {};
+      if (full !== "all") {
+        const or: Prisma.ClassWhereInput[] = [];
+        if (full.size) or.push(branchWhere(full) as Prisma.ClassWhereInput);
+        if (me && (assigned === "all" || assigned.size))
+          or.push({
+            ...(branchWhere(assigned) as Prisma.ClassWhereInput),
+            coaches: { some: { employeeId: me, removedAt: null } },
+          });
+        if (!or.length) return { data: [] };
+        scope = { OR: or };
+      }
       const rows = await tx.class.findMany({
         where: {
-          OR: or,
+          ...scope,
           ...(q.programmeId ? { programmeId: q.programmeId } : {}),
           ...(q.status === "all" ? {} : { isActive: q.status === "active" }),
         },
