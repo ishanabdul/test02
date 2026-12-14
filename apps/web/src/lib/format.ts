@@ -59,3 +59,14 @@ export function humanAction(action: string): string {
   const s = action.replaceAll(".", " ").replaceAll("_", " ");
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
+
+/** Whole years between a business date and today (viewer's calendar). */
+export function ageYears(isoDate: string | null | undefined): number | null {
+  if (!isoDate) return null;
+  const [y, m, d] = isoDate.slice(0, 10).split("-").map(Number);
+  if (!y || !m || !d) return null;
+  const now = new Date();
+  let age = now.getFullYear() - y;
+  if (now.getMonth() + 1 < m || (now.getMonth() + 1 === m && now.getDate() < d)) age -= 1;
+  return age >= 0 ? age : null;
+}

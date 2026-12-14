@@ -64,3 +64,6 @@ export async function expectNoHorizontalOverflow(page: Page) {
   });
   expect(r.overflow, `${page.url()} scrolls horizontally: ${r.culprits.join("; ")}`).toBeLessThanOrEqual(0);
 }
+
+/** Owner password set by phase3.spec.ts (specs run in file order on one worker). */
+export const OWNER_PASSWORD = "kestrel-lantern-quarry-2026";

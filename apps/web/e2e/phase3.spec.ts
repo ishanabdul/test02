@@ -3,6 +3,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import {
   changeTemporaryPassword,
   expectNoHorizontalOverflow,
+  OWNER_PASSWORD,
   ownerSeed,
   signIn,
   watchConsole,
@@ -14,7 +15,6 @@ import {
  */
 test.describe.configure({ mode: "serial" });
 
-const OWNER_PASSWORD = "kestrel-lantern-quarry-2026";
 const RECEPTION_PASSWORD = "harbour-violet-meadow-2026";
 const BRANCH = { code: "E2EAQ", name: "Al Qusais Test Branch" };
 const shared: {

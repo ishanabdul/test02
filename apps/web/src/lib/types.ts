@@ -127,3 +127,91 @@ export interface Overview {
     staff: { count: number; managers: { employeeId: string; fullName: string }[] } | null;
   }[];
 }
+
+export interface GuardianInfo {
+  id: string;
+  fullName: string;
+  phone: string;
+  altPhone: string | null;
+  email: string | null;
+  address: string | null;
+  preferredChannel: "phone" | "whatsapp" | "email" | null;
+  whatsappOptIn: boolean;
+  version: number;
+}
+
+export interface GuardianLink {
+  id: string;
+  studentId: string;
+  guardianId: string;
+  relationship: string;
+  isPrimary: boolean;
+  isBilling: boolean;
+  isEmergency: boolean;
+  canPickup: boolean;
+  endedAt: string | null;
+  endReason: string | null;
+  version: number;
+  guardian: GuardianInfo;
+}
+
+export interface EmergencyContact {
+  id: string;
+  studentId: string;
+  name: string;
+  relationship: string;
+  phone: string;
+  isActive: boolean;
+  version: number;
+}
+
+export interface Student {
+  id: string;
+  studentNo: string;
+  firstName: string;
+  lastName: string;
+  fullName: string;
+  dateOfBirth: string | null;
+  gender: "female" | "male" | null;
+  nationality: string | null;
+  phone: string | null;
+  email: string | null;
+  address: string | null;
+  notes: string | null;
+  registeredBranchId: string;
+  status: "active" | "withdrawn";
+  consent: { guardianId: string; recordedAt: string } | null;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface StudentRow extends Student {
+  primaryGuardian: { id: string; fullName: string; phone: string } | null;
+}
+
+export interface StudentDetail extends Student {
+  guardians: GuardianLink[];
+  emergencyContacts: EmergencyContact[];
+  statusHistory: { status: string; reason: string | null; at: string }[];
+  canReadMedical: boolean;
+}
+
+export interface Medical {
+  studentId: string;
+  conditions: string | null;
+  allergies: string | null;
+  medication: string | null;
+  notes: string | null;
+  version: number;
+  updatedAt: string | null;
+}
+
+export interface DuplicateMatch {
+  id: string;
+  studentNo: string;
+  fullName: string;
+  dateOfBirth: string | null;
+  registeredBranchId: string;
+  status: string;
+}

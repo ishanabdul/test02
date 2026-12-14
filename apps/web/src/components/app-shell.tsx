@@ -29,6 +29,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
         icon: "building-2",
         permission: "branch.read",
       },
+      { href: "/students", label: "Students", short: "Students", icon: "users", permission: "student.read" },
       { href: "/staff", label: "Staff", short: "Staff", icon: "id-card", permission: "employee.read" },
     ],
   },

@@ -13,6 +13,8 @@ export interface Problem {
   code: string;
   requestId?: string;
   errors?: FieldError[];
+  /** Any other members the API sent (e.g. `matches` on POSSIBLE_DUPLICATE). */
+  extensions?: Record<string, unknown>;
 }
 
 export class ApiError extends Error {
@@ -55,7 +57,7 @@ export interface ApiResult<T> {
 }
 
 interface Options {
-  method?: "GET" | "POST" | "PATCH";
+  method?: "GET" | "POST" | "PATCH" | "PUT";
   body?: unknown;
   /** Current row version: sent as If-Match. */
   version?: number;
@@ -97,8 +99,19 @@ export async function api<T>(path: string, opts: Options = {}): Promise<ApiResul
     /* non-JSON (e.g. proxy error page) */
   }
   if (!res.ok) {
-    const p = (json && typeof json === "object" ? json : {}) as Partial<Problem>;
+    const p = (json && typeof json === "object" ? json : {}) as Partial<Problem> & Record<string, unknown>;
+    const {
+      type: _t,
+      title: _ti,
+      status: _s,
+      detail: _d,
+      code: _c,
+      requestId: _r,
+      errors: _e,
+      ...extensions
+    } = p;
     const problem: Problem = {
+      ...(Object.keys(extensions).length ? { extensions } : {}),
       title: p.title ?? (res.status >= 500 ? "The server had a problem" : "Request failed"),
       status: res.status,
       code: p.code ?? `HTTP_${res.status}`,
