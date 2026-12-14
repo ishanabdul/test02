@@ -8,6 +8,7 @@ import { METHOD_METADATA } from "@nestjs/common/constants.js";
 import { AuditController } from "../../src/audit/audit.controller.js";
 import { BranchesController } from "../../src/branches/branches.controller.js";
 import { CatalogueController } from "../../src/catalogue/catalogue.controller.js";
+import { ClassesController } from "../../src/classes/classes.controller.js";
 import { OverviewController } from "../../src/overview/overview.controller.js";
 import { StaffController } from "../../src/staff/staff.controller.js";
 import { StudentsController } from "../../src/students/students.controller.js";
@@ -84,6 +85,35 @@ beforeAll(async () => {
         levelId: ids.level,
         awardedOn: new Date("2026-06-01"),
         branchId: target!.id,
+      },
+    })
+  ).id;
+  ids.facility = (await h.owner.facility.create({ data: { branchId: target!.id, name: "Matrix Mat" } })).id;
+  ids.class = (
+    await h.owner.class.create({
+      data: { branchId: target!.id, programmeId: ids.programme, name: "Matrix Class", capacity: 10 },
+    })
+  ).id;
+  ids.schedule = (
+    await h.owner.classSchedule.create({
+      data: {
+        classId: ids.class,
+        branchId: target!.id,
+        weekday: 1,
+        startTime: new Date("1970-01-01T17:00:00Z"),
+        endTime: new Date("1970-01-01T18:00:00Z"),
+        validFrom: new Date("2030-01-07"),
+      },
+    })
+  ).id;
+  ids.session = (
+    await h.owner.classSession.create({
+      data: {
+        classId: ids.class,
+        branchId: target!.id,
+        localDate: new Date("2030-01-07"),
+        startsAt: new Date("2030-01-07T13:00:00Z"),
+        endsAt: new Date("2030-01-07T14:00:00Z"),
       },
     })
   ).id;
@@ -342,6 +372,85 @@ const routes: Route[] = [
     body: () => ({ reason: "matrix" }),
     crossBranch: 404,
   },
+  // Facilities, classes and the timetable.
+  { method: "get", path: () => "/facilities", crossBranch: "n/a" },
+  {
+    method: "post",
+    path: () => "/facilities",
+    body: () => ({ branchId: ids.branch, name: "Cross" }),
+    crossBranch: 404,
+  },
+  {
+    method: "patch",
+    path: () => `/facilities/${ids.facility}`,
+    body: () => ({ name: "Renamed" }),
+    crossBranch: 404,
+  },
+  { method: "get", path: () => "/classes", crossBranch: "n/a" },
+  { method: "get", path: () => `/classes/${ids.class}`, crossBranch: 404 },
+  {
+    method: "post",
+    path: () => "/classes",
+    body: () => ({ branchId: ids.branch, programmeId: ids.programme, name: "Cross", capacity: 5 }),
+    crossBranch: 404,
+  },
+  { method: "patch", path: () => `/classes/${ids.class}`, body: () => ({ capacity: 9 }), crossBranch: 404 },
+  {
+    method: "post",
+    path: () => `/classes/${ids.class}/close`,
+    body: () => ({ reason: "matrix" }),
+    crossBranch: 404,
+  },
+  { method: "post", path: () => `/classes/${ids.class}/reopen`, crossBranch: 404 },
+  {
+    method: "put",
+    path: () => `/classes/${ids.class}/coaches`,
+    body: () => ({ coaches: [] }),
+    crossBranch: 404,
+  },
+  {
+    method: "post",
+    path: () => `/classes/${ids.class}/schedules`,
+    body: () => ({
+      weekday: 2,
+      startTime: "10:00",
+      endTime: "11:00",
+      validFrom: "2030-01-01",
+      generateUntil: "2030-01-01",
+    }),
+    crossBranch: 404,
+  },
+  {
+    method: "post",
+    path: () => `/class-schedules/${ids.schedule}/end`,
+    body: () => ({ lastDate: "2030-02-01", reason: "matrix" }),
+    crossBranch: 404,
+  },
+  {
+    method: "post",
+    path: () => `/classes/${ids.class}/sessions/generate`,
+    body: () => ({ until: "2030-01-01" }),
+    crossBranch: 404,
+  },
+  {
+    method: "post",
+    path: () => `/classes/${ids.class}/sessions`,
+    body: () => ({ date: "2030-03-01", startTime: "10:00", endTime: "11:00" }),
+    crossBranch: 404,
+  },
+  { method: "get", path: () => "/sessions?from=2030-01-01&to=2030-01-31", crossBranch: "n/a" },
+  {
+    method: "post",
+    path: () => `/sessions/${ids.session}/cancel`,
+    body: () => ({ reason: "matrix" }),
+    crossBranch: 404,
+  },
+  {
+    method: "post",
+    path: () => `/sessions/${ids.session}/reschedule`,
+    body: () => ({ date: "2030-03-02", startTime: "10:00", endTime: "11:00", reason: "matrix" }),
+    crossBranch: 404,
+  },
 ];
 
 const call = (c: Client, r: Route) =>
@@ -352,7 +461,11 @@ const call = (c: Client, r: Route) =>
         r.body?.() ?? {},
         r.method === "patch" ||
           r.method === "put" ||
-          r.path().match(/(deactivate|activate|end|withdraw|reactivate|consent|remove)$/)
+          r
+            .path()
+            .match(
+              /(deactivate|activate|end|withdraw|reactivate|consent|remove|close|reopen|cancel|reschedule)$/,
+            )
           ? ifMatch
           : {},
       );
@@ -388,6 +501,12 @@ describe("permission matrix", () => {
     expect(guardians.body.data.map((x: { id: string }) => x.id)).not.toContain(ids.guardian);
     const programmes = await elsewhere.get("/programmes?status=all").expect(200);
     expect(programmes.body.data.map((x: { id: string }) => x.id)).not.toContain(ids.programme);
+    const classes = await elsewhere.get("/classes?status=all").expect(200);
+    expect(classes.body.data.map((x: { id: string }) => x.id)).not.toContain(ids.class);
+    const sessions = await elsewhere.get("/sessions?from=2030-01-01&to=2030-01-31").expect(200);
+    expect(sessions.body.data.map((x: { id: string }) => x.id)).not.toContain(ids.session);
+    const facilities = await elsewhere.get("/facilities?status=all").expect(200);
+    expect(facilities.body.data.map((x: { id: string }) => x.id)).not.toContain(ids.facility);
     const overview = await elsewhere.get("/overview").expect(200);
     expect(overview.body.activeBranches.map((b: { id: string }) => b.id)).not.toContain(ids.branch);
   });
@@ -408,6 +527,7 @@ describe("permission matrix", () => {
       OverviewController,
       StudentsController,
       CatalogueController,
+      ClassesController,
     ]
       .flatMap((c) =>
         Object.getOwnPropertyNames(c.prototype).map(

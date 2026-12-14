@@ -210,4 +210,80 @@ describe("row-level security and privileges (database layer)", () => {
         ]),
       ).rejects.toThrow();
   });
+
+  it("class tables follow their branch; overlapping sessions are refused by the database", async () => {
+    const [a, b] = await makeBranches(h, 2);
+    const act = await h.owner.activity.create({ data: { name: `Rls Cls ${Date.now()}` } });
+    const prog = await h.owner.programme.create({ data: { branchId: b!.id, activityId: act.id, name: "P" } });
+    const fac = await h.owner.facility.create({ data: { branchId: b!.id, name: "Hall" } });
+    const cls = await h.owner.class.create({
+      data: { branchId: b!.id, programmeId: prog.id, name: "C", capacity: 5, facilityId: fac.id },
+    });
+    const at = (hh: number) => new Date(`2031-05-05T${String(hh).padStart(2, "0")}:00:00Z`);
+    const s1 = await h.owner.classSession.create({
+      data: {
+        branchId: b!.id,
+        classId: cls.id,
+        localDate: new Date("2031-05-05"),
+        startsAt: at(10),
+        endsAt: at(11),
+        facilityId: fac.id,
+      },
+    });
+    const onlyA = { "app.branch_ids": a!.id };
+    for (const [table, id] of [
+      ["facilities", fac.id],
+      ["classes", cls.id],
+      ["class_sessions", s1.id],
+    ] as const)
+      expect(await asApp(onlyA, `SELECT 1 FROM ${table} WHERE id = $1`, [id])).toHaveLength(0);
+    // Same facility, overlapping time: refused even for the database owner.
+    await expect(
+      h.owner.classSession.create({
+        data: {
+          branchId: b!.id,
+          classId: cls.id,
+          localDate: new Date("2031-05-05"),
+          startsAt: at(10),
+          endsAt: at(12),
+          facilityId: fac.id,
+        },
+      }),
+    ).rejects.toThrow();
+    // A coach cannot be in two places at once.
+    const e = await h.owner.employee.create({
+      data: { employeeNo: `RLS${Date.now()}`, fullName: "Rls Coach" },
+    });
+    const cls2 = await h.owner.class.create({
+      data: { branchId: b!.id, programmeId: prog.id, name: "C2", capacity: 5 },
+    });
+    const s2 = await h.owner.classSession.create({
+      data: {
+        branchId: b!.id,
+        classId: cls2.id,
+        localDate: new Date("2031-05-05"),
+        startsAt: at(10),
+        endsAt: at(11),
+      },
+    });
+    await h.owner
+      .$executeRaw`INSERT INTO session_coaches (session_id, branch_id, employee_id, period) VALUES (${s1.id}::uuid, ${b!.id}::uuid, ${e.id}::uuid, tstzrange(now(), now()))`;
+    await expect(
+      h.owner
+        .$executeRaw`INSERT INTO session_coaches (session_id, branch_id, employee_id, period) VALUES (${s2.id}::uuid, ${b!.id}::uuid, ${e.id}::uuid, tstzrange(now(), now()))`,
+    ).rejects.toThrow();
+    // Cancelling a session frees the coach; a cancelled session cannot be reinstated.
+    await h.owner.classSession.update({
+      where: { id: s1.id },
+      data: { status: "cancelled", cancelReason: "test", cancelledAt: new Date() },
+    });
+    await h.owner
+      .$executeRaw`INSERT INTO session_coaches (session_id, branch_id, employee_id, period) VALUES (${s2.id}::uuid, ${b!.id}::uuid, ${e.id}::uuid, tstzrange(now(), now()))`;
+    await expect(
+      h.owner.classSession.update({ where: { id: s1.id }, data: { status: "scheduled", cancelledAt: null } }),
+    ).rejects.toThrow();
+    await expect(
+      asApp({ "app.all_branches": "on" }, "DELETE FROM class_sessions WHERE id = $1", [s1.id]),
+    ).rejects.toThrow();
+  });
 });

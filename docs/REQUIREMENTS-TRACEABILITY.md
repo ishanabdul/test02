@@ -39,12 +39,12 @@ Status: `Designed` (documented, not built) · `Prototyped` (static screen) · `I
 | ACT-001 | Configurable activities (initial list: Karate, Taekwondo, Kung Fu, Kal | DATABASE §3.4 | catalogue.service, seed.ts | catalogue.int, permission-matrix.int | Implemented (API) |
 | ACT-002 | Programmes, levels, age groups, class types, skill categories configur | DATABASE §3.4 | catalogue.service (programmes, levels, age groups) | catalogue.int, permission-matrix.int, rls.int | Partial: class types and skill categories not yet |
 | ACT-003 | Rank/grade progression per activity (e.g. belts) | DATABASE §3.4, OD-032 | catalogue.service (ranks) | catalogue.int, permission-matrix.int | Implemented (API) |
-| CLS-001 | Create classes with branch, programme, coach(es), facility, capacity. | DATABASE §3.5 | — | — | Designed |
-| CLS-002 | Recurring schedules and one-time classes; sessions generated from sche | DATABASE §3.5 | — | — | Prototyped |
-| CLS-003 | Cancel and reschedule sessions with reason; notify affected guardians  | DATABASE §3.5 | — | — | Designed |
+| CLS-001 | Create classes with branch, programme, coach(es), facility, capacity. | DATABASE §3.5, OD-034 | classes.service | classes.int, permission-matrix.int | Implemented (API) |
+| CLS-002 | Recurring schedules and one-time classes; sessions generated from sche | DATABASE §3.5, OD-033 | classes.service (schedules, generate, one-off) | classes.int | Implemented (API) |
+| CLS-003 | Cancel and reschedule sessions with reason; notify affected guardians  | DATABASE §3.5, OD-035 | classes.service (cancel, reschedule) | classes.int | Partial: guardian notification waits for NTF |
 | CLS-004 | Enrol students into classes within capacity; waiting list when full. | DATABASE §3.5 | — | — | Designed |
 | CLS-005 | Coach availability. | DATABASE §3.5 | — | — | Designed |
-| CLS-006 | Conflict detection preventing coach, facility and class double-booking | DATABASE §3.5 | — | — | Designed |
+| CLS-006 | Conflict detection preventing coach, facility and class double-booking | DATABASE §3.5 | migration 20261214000300 (exclusion constraints), classes.service | classes.int, rls.int | Implemented (API) |
 | ATT-001 | Record attendance per session: present, absent, late, excused. | DATABASE §3.6, ARCHITECTURE §6 | — | — | Designed |
 | ATT-002 | Class register with bulk entry. | DATABASE §3.6, ARCHITECTURE §6 | — | — | Prototyped |
 | ATT-003 | Corrections with mandatory reason; user + timestamp tracked; history k | DATABASE §3.6, ARCHITECTURE §6 | — | — | Designed |

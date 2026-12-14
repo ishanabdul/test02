@@ -42,6 +42,8 @@ model Branch {
   guardians           Guardian[]
   programmes          Programme[]
   rankAwards          StudentRank[]
+  facilities          Facility[]
+  classes             Class[]
 
   @@map("branches")
 }
@@ -145,8 +147,10 @@ model Employee {
   updatedAt  DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
   updatedBy  String?   @map("updated_by") @db.Uuid
 
-  user        User?
-  assignments EmployeeBranchAssignment[]
+  user            User?
+  assignments     EmployeeBranchAssignment[]
+  classCoaching   ClassCoach[]
+  sessionCoaching SessionCoach[]
 
   @@map("employees")
 }
@@ -414,6 +418,7 @@ model Programme {
   activity Activity  @relation(fields: [activityId], references: [id], onDelete: Restrict)
   level    Level?    @relation(fields: [levelId, activityId], references: [id, activityId], onDelete: Restrict, map: "programmes_level_id_activity_id_fkey")
   ageGroup AgeGroup? @relation(fields: [ageGroupId], references: [id], onDelete: Restrict)
+  classes  Class[]
 
   @@unique([branchId, name])
   @@unique([id, branchId])
@@ -444,4 +449,155 @@ model StudentRank {
   @@index([studentId, activityId])
   @@index([branchId])
   @@map("student_ranks")
+}
+
+// ---- Phase 4: facilities, classes, schedules, sessions (migration 20261214000300) -------------
+// Exclusion constraints (no overlapping sessions per class, facility and coach), CHECKs, triggers
+// and RLS live in the SQL migration.
+
+model Facility {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId  String   @map("branch_id") @db.Uuid
+  name      String
+  kind      String?
+  capacity  Int?
+  isActive  Boolean  @default(true) @map("is_active")
+  version   Int      @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy String?  @map("created_by") @db.Uuid
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy String?  @map("updated_by") @db.Uuid
+
+  branch   Branch         @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  classes  Class[]
+  sessions ClassSession[]
+
+  @@unique([branchId, name])
+  @@unique([id, branchId])
+  @@map("facilities")
+}
+
+model Class {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId    String   @map("branch_id") @db.Uuid
+  programmeId String   @map("programme_id") @db.Uuid
+  name        String
+  facilityId  String?  @map("facility_id") @db.Uuid
+  capacity    Int
+  isActive    Boolean  @default(true) @map("is_active")
+  version     Int      @default(1)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy   String?  @map("created_by") @db.Uuid
+  updatedAt   DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy   String?  @map("updated_by") @db.Uuid
+
+  branch    Branch          @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  programme Programme       @relation(fields: [programmeId, branchId], references: [id, branchId], onDelete: Restrict, map: "classes_programme_id_branch_id_fkey")
+  facility  Facility?       @relation(fields: [facilityId, branchId], references: [id, branchId], onDelete: Restrict, map: "classes_facility_id_branch_id_fkey")
+  coaches   ClassCoach[]
+  schedules ClassSchedule[]
+  sessions  ClassSession[]
+
+  @@unique([branchId, name])
+  @@unique([id, branchId])
+  @@index([programmeId])
+  @@map("classes")
+}
+
+model ClassCoach {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  classId    String    @map("class_id") @db.Uuid
+  branchId   String    @map("branch_id") @db.Uuid
+  employeeId String    @map("employee_id") @db.Uuid
+  role       String    @default("lead")
+  addedAt    DateTime  @default(now()) @map("added_at") @db.Timestamptz(6)
+  addedBy    String?   @map("added_by") @db.Uuid
+  removedAt  DateTime? @map("removed_at") @db.Timestamptz(6)
+  removedBy  String?   @map("removed_by") @db.Uuid
+
+  class    Class    @relation(fields: [classId, branchId], references: [id, branchId], onDelete: Restrict, map: "class_coaches_class_id_branch_id_fkey")
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+
+  @@index([classId])
+  @@index([employeeId])
+  @@map("class_coaches")
+}
+
+model ClassSchedule {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  classId   String    @map("class_id") @db.Uuid
+  branchId  String    @map("branch_id") @db.Uuid
+  weekday   Int
+  startTime DateTime  @map("start_time") @db.Time(0)
+  endTime   DateTime  @map("end_time") @db.Time(0)
+  validFrom DateTime  @map("valid_from") @db.Date
+  validTo   DateTime? @map("valid_to") @db.Date
+  endReason String?   @map("end_reason")
+  version   Int       @default(1)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy String?   @map("created_by") @db.Uuid
+  updatedAt DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy String?   @map("updated_by") @db.Uuid
+
+  class    Class          @relation(fields: [classId, branchId], references: [id, branchId], onDelete: Restrict, map: "class_schedules_class_id_branch_id_fkey")
+  sessions ClassSession[]
+
+  @@index([classId])
+  @@map("class_schedules")
+}
+
+model ClassSession {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId          String    @map("branch_id") @db.Uuid
+  classId           String    @map("class_id") @db.Uuid
+  scheduleId        String?   @map("schedule_id") @db.Uuid
+  localDate         DateTime  @map("local_date") @db.Date
+  startsAt          DateTime  @map("starts_at") @db.Timestamptz(6)
+  endsAt            DateTime  @map("ends_at") @db.Timestamptz(6)
+  facilityId        String?   @map("facility_id") @db.Uuid
+  status            String    @default("scheduled")
+  cancelReason      String?   @map("cancel_reason")
+  cancelledAt       DateTime? @map("cancelled_at") @db.Timestamptz(6)
+  cancelledBy       String?   @map("cancelled_by") @db.Uuid
+  rescheduledFromId String?   @unique @map("rescheduled_from_id") @db.Uuid
+  version           Int       @default(1)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy         String?   @map("created_by") @db.Uuid
+  updatedAt         DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy         String?   @map("updated_by") @db.Uuid
+
+  class           Class          @relation(fields: [classId, branchId], references: [id, branchId], onDelete: Restrict, map: "class_sessions_class_id_branch_id_fkey")
+  schedule        ClassSchedule? @relation(fields: [scheduleId], references: [id], onDelete: Restrict)
+  facility        Facility?      @relation(fields: [facilityId, branchId], references: [id, branchId], onDelete: Restrict, map: "class_sessions_facility_id_branch_id_fkey")
+  rescheduledFrom ClassSession?  @relation("Reschedule", fields: [rescheduledFromId, branchId], references: [id, branchId], onDelete: Restrict, map: "class_sessions_rescheduled_from_id_branch_id_fkey")
+  rescheduledTo   ClassSession[] @relation("Reschedule")
+  coaches         SessionCoach[]
+
+  @@unique([id, branchId])
+  @@unique([scheduleId, localDate])
+  @@index([branchId, startsAt])
+  @@index([classId, startsAt])
+  @@map("class_sessions")
+}
+
+/// Rows are inserted with raw SQL: `period` is filled by a trigger from the session.
+model SessionCoach {
+  id         String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sessionId  String                   @map("session_id") @db.Uuid
+  branchId   String                   @map("branch_id") @db.Uuid
+  employeeId String                   @map("employee_id") @db.Uuid
+  role       String                   @default("lead")
+  period     Unsupported("tstzrange")
+  live       Boolean                  @default(true)
+  addedAt    DateTime                 @default(now()) @map("added_at") @db.Timestamptz(6)
+  addedBy    String?                  @map("added_by") @db.Uuid
+  removedAt  DateTime?                @map("removed_at") @db.Timestamptz(6)
+  removedBy  String?                  @map("removed_by") @db.Uuid
+
+  session  ClassSession @relation(fields: [sessionId, branchId], references: [id, branchId], onDelete: Restrict, map: "session_coaches_session_id_branch_id_fkey")
+  employee Employee     @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+
+  @@index([sessionId])
+  @@index([employeeId])
+  @@map("session_coaches")
 }

@@ -74,7 +74,8 @@ export function buildOpenApi(controllers: readonly Type[], version: string): Jso
     for (const r of listRoutes([c])) {
       const fn = (c.prototype as Record<string, unknown>)[r.handler] as object;
       const isPublic = Reflect.getMetadata(IS_PUBLIC, fn) === true;
-      const permission = Reflect.getMetadata(REQUIRED_PERMISSION, fn) as string | undefined;
+      const required = Reflect.getMetadata(REQUIRED_PERMISSION, fn) as string | string[] | undefined;
+      const permission = Array.isArray(required) ? required.join(" or ") : required;
       const allowMustChange = Reflect.getMetadata(ALLOW_MUST_CHANGE, fn) === true;
       const doc = r.doc ?? { summary: r.handler };
       const oaPath = r.path.replace(/:(\w+)/g, "{$1}");

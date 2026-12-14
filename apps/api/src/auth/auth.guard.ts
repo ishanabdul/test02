@@ -48,9 +48,13 @@ export class AuthGuard implements CanActivate {
     const selfService = this.reflector.getAllAndOverride<boolean>(ALLOW_MUST_CHANGE, targets) === true;
     if (session.mustChangePassword && !selfService) throw Problems.passwordChangeRequired();
 
-    const permission = this.reflector.getAllAndOverride<Permission | undefined>(REQUIRED_PERMISSION, targets);
+    const permission = this.reflector.getAllAndOverride<Permission | Permission[] | undefined>(
+      REQUIRED_PERMISSION,
+      targets,
+    );
     if (!permission && !selfService) throw Problems.forbidden("Route has no permission declared");
-    if (permission && !access.hasAnywhere(permission)) throw Problems.forbidden();
+    const anyOf = permission === undefined ? [] : Array.isArray(permission) ? permission : [permission];
+    if (anyOf.length && !anyOf.some((p) => access.hasAnywhere(p))) throw Problems.forbidden();
 
     await this.sessions.touch(session);
     req.session = {

@@ -14,5 +14,9 @@ export const Public = () => SetMetadata(IS_PUBLIC, true);
  */
 export const RequirePermission = (permission: Permission) => SetMetadata(REQUIRED_PERMISSION, permission);
 
+/** Gate 1 for routes open to holders of any of several permissions (e.g. full vs assigned-only reads). */
+export const RequireAnyPermission = (...permissions: [Permission, Permission, ...Permission[]]) =>
+  SetMetadata(REQUIRED_PERMISSION, permissions);
+
 /** Endpoint reachable while the user still has a temporary password (me, change-password, logout). */
 export const AllowMustChangePassword = () => SetMetadata(ALLOW_MUST_CHANGE, true);
