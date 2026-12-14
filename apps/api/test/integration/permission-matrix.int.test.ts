@@ -8,7 +8,9 @@ import { METHOD_METADATA } from "@nestjs/common/constants.js";
 import { AuditController } from "../../src/audit/audit.controller.js";
 import { BranchesController } from "../../src/branches/branches.controller.js";
 import { CatalogueController } from "../../src/catalogue/catalogue.controller.js";
+import { AttendanceController } from "../../src/attendance/attendance.controller.js";
 import { ClassesController } from "../../src/classes/classes.controller.js";
+import { EnrolmentsController } from "../../src/enrolments/enrolments.controller.js";
 import { OverviewController } from "../../src/overview/overview.controller.js";
 import { StaffController } from "../../src/staff/staff.controller.js";
 import { StudentsController } from "../../src/students/students.controller.js";
@@ -115,6 +117,48 @@ beforeAll(async () => {
         startsAt: new Date("2030-01-07T13:00:00Z"),
         endsAt: new Date("2030-01-07T14:00:00Z"),
       },
+    })
+  ).id;
+  const enrolment = await h.owner.enrolment.create({
+    data: {
+      branchId: target!.id,
+      studentId: student.id,
+      programmeId: ids.programme,
+      startDate: new Date("2026-01-01"),
+    },
+  });
+  ids.enrolment = enrolment.id;
+  ids.member = (
+    await h.owner.classMember.create({
+      data: {
+        branchId: target!.id,
+        classId: ids.class,
+        enrolmentId: enrolment.id,
+        studentId: student.id,
+        joinedOn: new Date("2026-01-01"),
+      },
+    })
+  ).id;
+  const student2 = await h.owner.student.create({
+    data: { registeredBranchId: target!.id, firstName: "Matrix", lastName: "Waiting" },
+  });
+  const enrolment2 = await h.owner.enrolment.create({
+    data: {
+      branchId: target!.id,
+      studentId: student2.id,
+      programmeId: ids.programme,
+      startDate: new Date("2026-01-01"),
+    },
+  });
+  ids.enrolment2 = enrolment2.id;
+  ids.waitlist = (
+    await h.owner.waitlistEntry.create({
+      data: { branchId: target!.id, classId: ids.class, enrolmentId: enrolment2.id, studentId: student2.id },
+    })
+  ).id;
+  ids.attendance = (
+    await h.owner.attendance.create({
+      data: { branchId: target!.id, sessionId: ids.session, studentId: student.id, status: "present" },
     })
   ).id;
   nobody = await login(h, await makeUser(h, []));
@@ -451,6 +495,75 @@ const routes: Route[] = [
     body: () => ({ date: "2030-03-02", startTime: "10:00", endTime: "11:00", reason: "matrix" }),
     crossBranch: 404,
   },
+  // Enrolments, class places, waiting list and attendance.
+  { method: "get", path: () => `/students/${ids.student}/enrolments`, crossBranch: 404 },
+  {
+    method: "post",
+    path: () => `/students/${ids.student}/enrolments`,
+    body: () => ({ programmeId: ids.programme, startDate: "2026-02-01" }),
+    crossBranch: 404,
+  },
+  {
+    method: "post",
+    path: () => `/enrolments/${ids.enrolment}/end`,
+    body: () => ({ endDate: "2026-12-01", reason: "matrix" }),
+    crossBranch: 404,
+  },
+  { method: "get", path: () => `/classes/${ids.class}/roster`, crossBranch: 404 },
+  {
+    method: "post",
+    path: () => `/classes/${ids.class}/members`,
+    body: () => ({ enrolmentId: ids.enrolment2, joinedOn: "2026-02-01" }),
+    crossBranch: 404,
+  },
+  {
+    method: "post",
+    path: () => `/class-members/${ids.member}/leave`,
+    body: () => ({ leftOn: "2026-12-01", reason: "matrix" }),
+    crossBranch: 404,
+  },
+  {
+    method: "post",
+    path: () => `/classes/${ids.class}/waitlist`,
+    body: () => ({ enrolmentId: ids.enrolment2 }),
+    crossBranch: 404,
+  },
+  {
+    method: "post",
+    path: () => `/waitlist-entries/${ids.waitlist}/place`,
+    body: () => ({ joinedOn: "2026-02-01" }),
+    crossBranch: 404,
+  },
+  {
+    method: "post",
+    path: () => `/waitlist-entries/${ids.waitlist}/remove`,
+    body: () => ({ reason: "matrix" }),
+    crossBranch: 404,
+  },
+  { method: "get", path: () => `/sessions/${ids.session}/register`, crossBranch: 404 },
+  {
+    method: "put",
+    path: () => `/sessions/${ids.session}/attendance`,
+    body: () => ({ marks: [{ studentId: ids.student, status: "late" }] }),
+    crossBranch: 404,
+  },
+  {
+    method: "post",
+    path: () => `/sessions/${ids.session}/makeups`,
+    body: () => ({ studentId: ids.student, status: "present" }),
+    crossBranch: 404,
+  },
+  {
+    method: "post",
+    path: () => `/attendance/${ids.attendance}/correct`,
+    body: () => ({ status: "late", reason: "matrix" }),
+    crossBranch: 404,
+  },
+  {
+    method: "get",
+    path: () => `/students/${ids.student}/attendance?from=2026-01-01&to=2026-12-31`,
+    crossBranch: 404,
+  },
 ];
 
 const call = (c: Client, r: Route) =>
@@ -464,7 +577,7 @@ const call = (c: Client, r: Route) =>
           r
             .path()
             .match(
-              /(deactivate|activate|end|withdraw|reactivate|consent|remove|close|reopen|cancel|reschedule)$/,
+              /(deactivate|activate|end|withdraw|reactivate|consent|remove|close|reopen|cancel|reschedule|leave|correct)$/,
             )
           ? ifMatch
           : {},
@@ -528,6 +641,8 @@ describe("permission matrix", () => {
       StudentsController,
       CatalogueController,
       ClassesController,
+      EnrolmentsController,
+      AttendanceController,
     ]
       .flatMap((c) =>
         Object.getOwnPropertyNames(c.prototype).map(

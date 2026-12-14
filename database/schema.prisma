@@ -234,6 +234,10 @@ model Student {
   guardians         StudentGuardian[]
   emergencyContacts EmergencyContact[]
   ranks             StudentRank[]
+  enrolments        Enrolment[]
+  classMemberships  ClassMember[]
+  waitlistEntries   WaitlistEntry[]
+  attendance        Attendance[]
 
   @@index([registeredBranchId])
   @@index([lastName, firstName])
@@ -414,11 +418,12 @@ model Programme {
   updatedAt   DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
   updatedBy   String?  @map("updated_by") @db.Uuid
 
-  branch   Branch    @relation(fields: [branchId], references: [id], onDelete: Restrict)
-  activity Activity  @relation(fields: [activityId], references: [id], onDelete: Restrict)
-  level    Level?    @relation(fields: [levelId, activityId], references: [id, activityId], onDelete: Restrict, map: "programmes_level_id_activity_id_fkey")
-  ageGroup AgeGroup? @relation(fields: [ageGroupId], references: [id], onDelete: Restrict)
-  classes  Class[]
+  branch     Branch      @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  activity   Activity    @relation(fields: [activityId], references: [id], onDelete: Restrict)
+  level      Level?      @relation(fields: [levelId, activityId], references: [id, activityId], onDelete: Restrict, map: "programmes_level_id_activity_id_fkey")
+  ageGroup   AgeGroup?   @relation(fields: [ageGroupId], references: [id], onDelete: Restrict)
+  classes    Class[]
+  enrolments Enrolment[]
 
   @@unique([branchId, name])
   @@unique([id, branchId])
@@ -497,6 +502,8 @@ model Class {
   coaches   ClassCoach[]
   schedules ClassSchedule[]
   sessions  ClassSession[]
+  members   ClassMember[]
+  waitlist  WaitlistEntry[]
 
   @@unique([branchId, name])
   @@unique([id, branchId])
@@ -572,6 +579,7 @@ model ClassSession {
   rescheduledFrom ClassSession?  @relation("Reschedule", fields: [rescheduledFromId, branchId], references: [id, branchId], onDelete: Restrict, map: "class_sessions_rescheduled_from_id_branch_id_fkey")
   rescheduledTo   ClassSession[] @relation("Reschedule")
   coaches         SessionCoach[]
+  attendance      Attendance[]
 
   @@unique([id, branchId])
   @@unique([scheduleId, localDate])
@@ -600,4 +608,125 @@ model SessionCoach {
   @@index([sessionId])
   @@index([employeeId])
   @@map("session_coaches")
+}
+
+// ---- Phase 4: enrolments, class members, waiting list, attendance (migration 20261214000400) ---
+
+model Enrolment {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId    String    @map("branch_id") @db.Uuid
+  studentId   String    @map("student_id") @db.Uuid
+  programmeId String    @map("programme_id") @db.Uuid
+  status      String    @default("active")
+  startDate   DateTime  @map("start_date") @db.Date
+  endDate     DateTime? @map("end_date") @db.Date
+  endReason   String?   @map("end_reason")
+  version     Int       @default(1)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy   String?   @map("created_by") @db.Uuid
+  updatedAt   DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy   String?   @map("updated_by") @db.Uuid
+
+  student   Student         @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  programme Programme       @relation(fields: [programmeId, branchId], references: [id, branchId], onDelete: Restrict, map: "enrolments_programme_id_branch_id_fkey")
+  members   ClassMember[]
+  waitlist  WaitlistEntry[]
+
+  @@unique([id, branchId])
+  @@index([studentId])
+  @@index([programmeId])
+  @@map("enrolments")
+}
+
+model ClassMember {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId    String    @map("branch_id") @db.Uuid
+  classId     String    @map("class_id") @db.Uuid
+  enrolmentId String    @map("enrolment_id") @db.Uuid
+  studentId   String    @map("student_id") @db.Uuid
+  joinedOn    DateTime  @map("joined_on") @db.Date
+  leftOn      DateTime? @map("left_on") @db.Date
+  leftReason  String?   @map("left_reason")
+  version     Int       @default(1)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy   String?   @map("created_by") @db.Uuid
+  updatedAt   DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy   String?   @map("updated_by") @db.Uuid
+
+  class      Class        @relation(fields: [classId, branchId], references: [id, branchId], onDelete: Restrict, map: "class_members_class_id_branch_id_fkey")
+  enrolment  Enrolment    @relation(fields: [enrolmentId, branchId], references: [id, branchId], onDelete: Restrict, map: "class_members_enrolment_id_branch_id_fkey")
+  student    Student      @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  attendance Attendance[]
+
+  @@index([classId])
+  @@index([studentId])
+  @@map("class_members")
+}
+
+model WaitlistEntry {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId         String    @map("branch_id") @db.Uuid
+  classId          String    @map("class_id") @db.Uuid
+  enrolmentId      String    @map("enrolment_id") @db.Uuid
+  studentId        String    @map("student_id") @db.Uuid
+  status           String    @default("waiting")
+  notes            String?
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy        String?   @map("created_by") @db.Uuid
+  resolvedAt       DateTime? @map("resolved_at") @db.Timestamptz(6)
+  resolvedBy       String?   @map("resolved_by") @db.Uuid
+  resolutionReason String?   @map("resolution_reason")
+
+  class     Class     @relation(fields: [classId, branchId], references: [id, branchId], onDelete: Restrict, map: "waitlist_entries_class_id_branch_id_fkey")
+  enrolment Enrolment @relation(fields: [enrolmentId, branchId], references: [id, branchId], onDelete: Restrict, map: "waitlist_entries_enrolment_id_branch_id_fkey")
+  student   Student   @relation(fields: [studentId], references: [id], onDelete: Restrict)
+
+  @@index([classId])
+  @@map("waitlist_entries")
+}
+
+model Attendance {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId         String    @map("branch_id") @db.Uuid
+  sessionId        String    @map("session_id") @db.Uuid
+  studentId        String    @map("student_id") @db.Uuid
+  classMemberId    String?   @map("class_member_id") @db.Uuid
+  status           String
+  isMakeup         Boolean   @default(false) @map("is_makeup")
+  note             String?
+  recordedBy       String?   @map("recorded_by") @db.Uuid
+  recordedAt       DateTime  @default(now()) @map("recorded_at") @db.Timestamptz(6)
+  clientUuid       String?   @unique @map("client_uuid") @db.Uuid
+  deviceId         String?   @map("device_id")
+  recordedAtDevice DateTime? @map("recorded_at_device") @db.Timestamptz(6)
+  version          Int       @default(1)
+  updatedAt        DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy        String?   @map("updated_by") @db.Uuid
+
+  session     ClassSession       @relation(fields: [sessionId, branchId], references: [id, branchId], onDelete: Restrict, map: "attendance_session_id_branch_id_fkey")
+  student     Student            @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  classMember ClassMember?       @relation(fields: [classMemberId], references: [id], onDelete: Restrict)
+  changes     AttendanceChange[]
+
+  @@unique([sessionId, studentId])
+  @@index([studentId])
+  @@index([branchId, recordedAt])
+  @@map("attendance")
+}
+
+model AttendanceChange {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  attendanceId String   @map("attendance_id") @db.Uuid
+  branchId     String   @map("branch_id") @db.Uuid
+  kind         String
+  oldStatus    String   @map("old_status")
+  newStatus    String   @map("new_status")
+  reason       String?
+  changedBy    String?  @map("changed_by") @db.Uuid
+  changedAt    DateTime @default(now()) @map("changed_at") @db.Timestamptz(6)
+
+  attendance Attendance @relation(fields: [attendanceId], references: [id], onDelete: Restrict)
+
+  @@index([attendanceId])
+  @@map("attendance_changes")
 }

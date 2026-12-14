@@ -289,6 +289,15 @@ export class ClassesService {
       await lockVersion(tx, "classes", id, version, "Class");
       if (body.name && body.name.toLowerCase() !== before.name.toLowerCase())
         await this.classNameFree(tx, before.branchId, body.name, id);
+      if (body.capacity !== undefined) {
+        const taken = await tx.classMember.count({ where: { classId: id, leftOn: null } });
+        if (body.capacity < taken)
+          throw Problems.conflict(
+            "CAPACITY_BELOW_MEMBERS",
+            "More students are in the class than that",
+            `${taken} students are in this class; move some to another class first.`,
+          );
+      }
       const facilityChanged = body.facilityId !== undefined && body.facilityId !== before.facilityId;
       if (facilityChanged && body.facilityId) {
         await this.usableFacility(tx, body.facilityId, before.branchId);

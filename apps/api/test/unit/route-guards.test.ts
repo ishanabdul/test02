@@ -6,7 +6,9 @@ import { AuditController } from "../../src/audit/audit.controller.js";
 import { AuthController } from "../../src/auth/auth.controller.js";
 import { BranchesController } from "../../src/branches/branches.controller.js";
 import { CatalogueController } from "../../src/catalogue/catalogue.controller.js";
+import { AttendanceController } from "../../src/attendance/attendance.controller.js";
 import { ClassesController } from "../../src/classes/classes.controller.js";
+import { EnrolmentsController } from "../../src/enrolments/enrolments.controller.js";
 import { HealthController } from "../../src/health/health.controller.js";
 import { OverviewController } from "../../src/overview/overview.controller.js";
 import { StaffController } from "../../src/staff/staff.controller.js";
@@ -24,6 +26,8 @@ const controllers = [
   StudentsController,
   CatalogueController,
   ClassesController,
+  EnrolmentsController,
+  AttendanceController,
 ];
 
 describe("every route declares its access rule", () => {

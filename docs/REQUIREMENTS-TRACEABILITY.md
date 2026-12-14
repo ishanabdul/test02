@@ -42,15 +42,15 @@ Status: `Designed` (documented, not built) · `Prototyped` (static screen) · `I
 | CLS-001 | Create classes with branch, programme, coach(es), facility, capacity. | DATABASE §3.5, OD-034 | classes.service | classes.int, permission-matrix.int | Implemented (API) |
 | CLS-002 | Recurring schedules and one-time classes; sessions generated from sche | DATABASE §3.5, OD-033 | classes.service (schedules, generate, one-off) | classes.int | Implemented (API) |
 | CLS-003 | Cancel and reschedule sessions with reason; notify affected guardians  | DATABASE §3.5, OD-035 | classes.service (cancel, reschedule) | classes.int | Partial: guardian notification waits for NTF |
-| CLS-004 | Enrol students into classes within capacity; waiting list when full. | DATABASE §3.5 | — | — | Designed |
+| CLS-004 | Enrol students into classes within capacity; waiting list when full. | DATABASE §3.5, OD-036, OD-037 | enrolments.service | attendance.int, permission-matrix.int | Implemented (API) |
 | CLS-005 | Coach availability. | DATABASE §3.5 | — | — | Designed |
 | CLS-006 | Conflict detection preventing coach, facility and class double-booking | DATABASE §3.5 | migration 20261214000300 (exclusion constraints), classes.service | classes.int, rls.int | Implemented (API) |
-| ATT-001 | Record attendance per session: present, absent, late, excused. | DATABASE §3.6, ARCHITECTURE §6 | — | — | Designed |
-| ATT-002 | Class register with bulk entry. | DATABASE §3.6, ARCHITECTURE §6 | — | — | Prototyped |
-| ATT-003 | Corrections with mandatory reason; user + timestamp tracked; history k | DATABASE §3.6, ARCHITECTURE §6 | — | — | Designed |
-| ATT-004 | Duplicate attendance entries prevented. | DATABASE §3.6, ARCHITECTURE §6 | — | — | Designed |
-| ATT-005 | Restrictions: coaches → assigned classes; receptionists → authorised b | DATABASE §3.6, ARCHITECTURE §6 | — | — | Designed |
-| ATT-006 | Attendance reports and history. | DATABASE §3.6, ARCHITECTURE §6 | — | — | Designed |
+| ATT-001 | Record attendance per session: present, absent, late, excused. | DATABASE §3.6, OD-007, OD-038 | attendance.service | attendance.int | Implemented (API) |
+| ATT-002 | Class register with bulk entry. | DATABASE §3.6 | attendance.service (bulk PUT) | attendance.int | Implemented (API) |
+| ATT-003 | Corrections with mandatory reason; user + timestamp tracked; history k | OD-006, OD-038 | attendance.service (edit history, corrections) | attendance.int | Implemented (API) |
+| ATT-004 | Duplicate attendance entries prevented. | DATABASE §3.6 | unique (session, student) | attendance.int, rls.int | Implemented |
+| ATT-005 | Restrictions: coaches → assigned classes; receptionists → authorised b | OD-006 | attendance.service (assigned coaches, branch scope) | attendance.int, permission-matrix.int | Implemented (API) |
+| ATT-006 | Attendance reports and history. | — | GET /students/:id/attendance | attendance.int | Partial: per-student history; reports later |
 | ATT-007 | PWA offline attendance: view cached schedules/class lists, record offl | DATABASE §3.6, ARCHITECTURE §6 | — | — | Designed |
 | ATT-008 | Offline mode excludes all financial, refund, payroll and approval acti | DATABASE §3.6, ARCHITECTURE §6 | — | — | Designed |
 | MEM-001 | Membership plans (monthly, quarterly, annual, as configured), registra | DATABASE §3.7 | — | — | Designed |

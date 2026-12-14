@@ -286,4 +286,43 @@ describe("row-level security and privileges (database layer)", () => {
       asApp({ "app.all_branches": "on" }, "DELETE FROM class_sessions WHERE id = $1", [s1.id]),
     ).rejects.toThrow();
   });
+
+  it("enrolment and attendance rows follow their branch and are never deleted", async () => {
+    const [a, b] = await makeBranches(h, 2);
+    const act = await h.owner.activity.create({ data: { name: `Rls Att ${Date.now()}` } });
+    const prog = await h.owner.programme.create({ data: { branchId: b!.id, activityId: act.id, name: "P" } });
+    const cls = await h.owner.class.create({
+      data: { branchId: b!.id, programmeId: prog.id, name: "C", capacity: 5 },
+    });
+    const st = await h.owner.student.create({
+      data: { registeredBranchId: b!.id, firstName: "Rls", lastName: "Att" },
+    });
+    const en = await h.owner.enrolment.create({
+      data: { branchId: b!.id, studentId: st.id, programmeId: prog.id, startDate: new Date("2026-01-01") },
+    });
+    const ses = await h.owner.classSession.create({
+      data: {
+        branchId: b!.id,
+        classId: cls.id,
+        localDate: new Date("2031-06-02"),
+        startsAt: new Date("2031-06-02T10:00:00Z"),
+        endsAt: new Date("2031-06-02T11:00:00Z"),
+      },
+    });
+    const at = await h.owner.attendance.create({
+      data: { branchId: b!.id, sessionId: ses.id, studentId: st.id, status: "present" },
+    });
+    const onlyA = { "app.branch_ids": a!.id };
+    expect(await asApp(onlyA, "SELECT 1 FROM enrolments WHERE id = $1", [en.id])).toHaveLength(0);
+    expect(await asApp(onlyA, "SELECT 1 FROM attendance WHERE id = $1", [at.id])).toHaveLength(0);
+    await expect(
+      h.owner.attendance.create({
+        data: { branchId: b!.id, sessionId: ses.id, studentId: st.id, status: "late" },
+      }),
+    ).rejects.toThrow();
+    for (const sql of ["DELETE FROM attendance WHERE id = $1", "DELETE FROM enrolments WHERE id = $1"])
+      await expect(
+        asApp({ "app.all_branches": "on" }, sql, [sql.includes("attendance") ? at.id : en.id]),
+      ).rejects.toThrow();
+  });
 });
