@@ -40,6 +40,8 @@ model Branch {
   auditEntries        AuditLog[]
   students            Student[]
   guardians           Guardian[]
+  programmes          Programme[]
+  rankAwards          StudentRank[]
 
   @@map("branches")
 }
@@ -227,6 +229,7 @@ model Student {
   medical           StudentMedical?
   guardians         StudentGuardian[]
   emergencyContacts EmergencyContact[]
+  ranks             StudentRank[]
 
   @@index([registeredBranchId])
   @@index([lastName, firstName])
@@ -332,4 +335,113 @@ model EmergencyContact {
 
   @@index([studentId])
   @@map("emergency_contacts")
+}
+
+/// Organisation-wide catalogue (ACT-001): data, not code.
+model Activity {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String   @unique
+  isActive  Boolean  @default(true) @map("is_active")
+  version   Int      @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy String?  @map("created_by") @db.Uuid
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy String?  @map("updated_by") @db.Uuid
+
+  levels     Level[]
+  programmes Programme[]
+  ranks      StudentRank[]
+
+  @@map("activities")
+}
+
+/// Ordered grades within an activity, e.g. belts (ACT-003).
+model Level {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  activityId String   @map("activity_id") @db.Uuid
+  name       String
+  sortOrder  Int      @map("sort_order")
+  isActive   Boolean  @default(true) @map("is_active")
+  version    Int      @default(1)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy  String?  @map("created_by") @db.Uuid
+  updatedAt  DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy  String?  @map("updated_by") @db.Uuid
+
+  activity   Activity      @relation(fields: [activityId], references: [id], onDelete: Restrict)
+  programmes Programme[]
+  ranks      StudentRank[]
+
+  @@unique([activityId, name])
+  @@unique([id, activityId])
+  @@map("levels")
+}
+
+model AgeGroup {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String   @unique
+  minAge    Int?     @map("min_age")
+  maxAge    Int?     @map("max_age")
+  isActive  Boolean  @default(true) @map("is_active")
+  version   Int      @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy String?  @map("created_by") @db.Uuid
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy String?  @map("updated_by") @db.Uuid
+
+  programmes Programme[]
+
+  @@map("age_groups")
+}
+
+/// What a branch offers: an activity, optionally at a level and for an age group.
+model Programme {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId    String   @map("branch_id") @db.Uuid
+  activityId  String   @map("activity_id") @db.Uuid
+  levelId     String?  @map("level_id") @db.Uuid
+  ageGroupId  String?  @map("age_group_id") @db.Uuid
+  name        String
+  description String?
+  isActive    Boolean  @default(true) @map("is_active")
+  version     Int      @default(1)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy   String?  @map("created_by") @db.Uuid
+  updatedAt   DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy   String?  @map("updated_by") @db.Uuid
+
+  branch   Branch    @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  activity Activity  @relation(fields: [activityId], references: [id], onDelete: Restrict)
+  level    Level?    @relation(fields: [levelId, activityId], references: [id, activityId], onDelete: Restrict, map: "programmes_level_id_activity_id_fkey")
+  ageGroup AgeGroup? @relation(fields: [ageGroupId], references: [id], onDelete: Restrict)
+
+  @@unique([branchId, name])
+  @@unique([id, branchId])
+  @@index([activityId])
+  @@map("programmes")
+}
+
+/// Rank (belt) award history: void-only, never edited or deleted (OD-005).
+model StudentRank {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  studentId  String    @map("student_id") @db.Uuid
+  activityId String    @map("activity_id") @db.Uuid
+  levelId    String    @map("level_id") @db.Uuid
+  awardedOn  DateTime  @map("awarded_on") @db.Date
+  branchId   String    @map("branch_id") @db.Uuid
+  notes      String?
+  recordedBy String?   @map("recorded_by") @db.Uuid
+  recordedAt DateTime  @default(now()) @map("recorded_at") @db.Timestamptz(6)
+  voidedAt   DateTime? @map("voided_at") @db.Timestamptz(6)
+  voidedBy   String?   @map("voided_by") @db.Uuid
+  voidReason String?   @map("void_reason")
+
+  student  Student  @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  activity Activity @relation(fields: [activityId], references: [id], onDelete: Restrict)
+  level    Level    @relation(fields: [levelId, activityId], references: [id, activityId], onDelete: Restrict, map: "student_ranks_level_id_activity_id_fkey")
+  branch   Branch   @relation(fields: [branchId], references: [id], onDelete: Restrict)
+
+  @@index([studentId, activityId])
+  @@index([branchId])
+  @@map("student_ranks")
 }

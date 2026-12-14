@@ -5,9 +5,11 @@ import { ALLOW_MUST_CHANGE, IS_PUBLIC, REQUIRED_PERMISSION } from "../../src/acc
 import { AuditController } from "../../src/audit/audit.controller.js";
 import { AuthController } from "../../src/auth/auth.controller.js";
 import { BranchesController } from "../../src/branches/branches.controller.js";
+import { CatalogueController } from "../../src/catalogue/catalogue.controller.js";
 import { HealthController } from "../../src/health/health.controller.js";
 import { OverviewController } from "../../src/overview/overview.controller.js";
 import { StaffController } from "../../src/staff/staff.controller.js";
+import { StudentsController } from "../../src/students/students.controller.js";
 import { UsersController } from "../../src/users/users.controller.js";
 
 const controllers = [
@@ -18,6 +20,8 @@ const controllers = [
   AuditController,
   HealthController,
   OverviewController,
+  StudentsController,
+  CatalogueController,
 ];
 
 describe("every route declares its access rule", () => {

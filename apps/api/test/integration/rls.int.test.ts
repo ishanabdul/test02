@@ -166,4 +166,48 @@ describe("row-level security and privileges (database layer)", () => {
       asApp({ "app.all_branches": "on" }, "DELETE FROM students WHERE id = $1", [sa.id]),
     ).rejects.toThrow();
   });
+
+  it("programmes and rank awards follow their branch; catalogue is shared; nothing can be deleted", async () => {
+    const [a, b] = await makeBranches(h, 2);
+    const act = await h.owner.activity.create({ data: { name: `Rls Art ${Date.now()}` } });
+    const lvl = await h.owner.level.create({ data: { activityId: act.id, name: "White", sortOrder: 0 } });
+    const pb = await h.owner.programme.create({
+      data: { branchId: b!.id, activityId: act.id, name: "Rls Programme" },
+    });
+    const sb = await h.owner.student.create({
+      data: { registeredBranchId: b!.id, firstName: "Rls", lastName: "Rank" },
+    });
+    const rk = await h.owner.studentRank.create({
+      data: {
+        studentId: sb.id,
+        activityId: act.id,
+        levelId: lvl.id,
+        awardedOn: new Date("2026-03-01"),
+        branchId: b!.id,
+      },
+    });
+    const onlyA = { "app.branch_ids": a!.id };
+    expect(await asApp(onlyA, "SELECT 1 FROM activities WHERE id = $1", [act.id])).toHaveLength(1);
+    expect(await asApp(onlyA, "SELECT 1 FROM programmes WHERE id = $1", [pb.id])).toHaveLength(0);
+    expect(await asApp(onlyA, "SELECT 1 FROM student_ranks WHERE id = $1", [rk.id])).toHaveLength(0);
+    expect(
+      await asApp({ "app.branch_ids": b!.id }, "SELECT 1 FROM student_ranks WHERE id = $1", [rk.id]),
+    ).toHaveLength(1);
+    await expect(
+      asApp(onlyA, "INSERT INTO programmes (branch_id, activity_id, name) VALUES ($1, $2, 'Sneaky')", [
+        b!.id,
+        act.id,
+      ]),
+    ).rejects.toThrow();
+    for (const sql of [
+      "DELETE FROM programmes WHERE id = $1",
+      "DELETE FROM student_ranks WHERE id = $1",
+      "DELETE FROM activities WHERE id = $1",
+    ])
+      await expect(
+        asApp({ "app.all_branches": "on" }, sql, [
+          sql.includes("programmes") ? pb.id : sql.includes("ranks") ? rk.id : act.id,
+        ]),
+      ).rejects.toThrow();
+  });
 });

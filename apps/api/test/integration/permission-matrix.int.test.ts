@@ -7,6 +7,7 @@ import { randomUUID } from "node:crypto";
 import { METHOD_METADATA } from "@nestjs/common/constants.js";
 import { AuditController } from "../../src/audit/audit.controller.js";
 import { BranchesController } from "../../src/branches/branches.controller.js";
+import { CatalogueController } from "../../src/catalogue/catalogue.controller.js";
 import { OverviewController } from "../../src/overview/overview.controller.js";
 import { StaffController } from "../../src/staff/staff.controller.js";
 import { StudentsController } from "../../src/students/students.controller.js";
@@ -58,6 +59,32 @@ beforeAll(async () => {
   ids.contact = (
     await h.owner.emergencyContact.create({
       data: { studentId: student.id, name: "Matrix Contact", relationship: "Aunt", phone: "+971500000002" },
+    })
+  ).id;
+  const activity = await h.owner.activity.create({
+    data: { name: `Matrix Art ${randomUUID().slice(0, 8)}` },
+  });
+  ids.activity = activity.id;
+  ids.level = (
+    await h.owner.level.create({ data: { activityId: activity.id, name: "White", sortOrder: 1 } })
+  ).id;
+  ids.ageGroup = (
+    await h.owner.ageGroup.create({ data: { name: `Matrix Age ${randomUUID().slice(0, 8)}` } })
+  ).id;
+  ids.programme = (
+    await h.owner.programme.create({
+      data: { branchId: target!.id, activityId: activity.id, name: "Matrix Programme" },
+    })
+  ).id;
+  ids.rank = (
+    await h.owner.studentRank.create({
+      data: {
+        studentId: student.id,
+        activityId: activity.id,
+        levelId: ids.level,
+        awardedOn: new Date("2026-06-01"),
+        branchId: target!.id,
+      },
     })
   ).id;
   nobody = await login(h, await makeUser(h, []));
@@ -260,6 +287,61 @@ const routes: Route[] = [
     body: () => ({ reason: "matrix" }),
     crossBranch: 404,
   },
+  // Catalogue: organisation-wide, so a branch-only owner may read but not change it.
+  { method: "get", path: () => "/activities", crossBranch: "n/a" },
+  { method: "post", path: () => "/activities", body: () => ({ name: "Cross Art" }), crossBranch: 403 },
+  {
+    method: "patch",
+    path: () => `/activities/${ids.activity}`,
+    body: () => ({ name: "Renamed" }),
+    crossBranch: 403,
+  },
+  {
+    method: "post",
+    path: () => `/activities/${ids.activity}/levels`,
+    body: () => ({ name: "Blue" }),
+    crossBranch: 403,
+  },
+  {
+    method: "patch",
+    path: () => `/levels/${ids.level}`,
+    body: () => ({ name: "Renamed" }),
+    crossBranch: 403,
+  },
+  { method: "get", path: () => "/age-groups", crossBranch: "n/a" },
+  { method: "post", path: () => "/age-groups", body: () => ({ name: "Cross Age" }), crossBranch: 403 },
+  {
+    method: "patch",
+    path: () => `/age-groups/${ids.ageGroup}`,
+    body: () => ({ name: "Renamed" }),
+    crossBranch: 403,
+  },
+  { method: "get", path: () => "/programmes", crossBranch: "n/a" },
+  {
+    method: "post",
+    path: () => "/programmes",
+    body: () => ({ branchId: ids.branch, activityId: ids.activity, name: "Cross Programme" }),
+    crossBranch: 404,
+  },
+  {
+    method: "patch",
+    path: () => `/programmes/${ids.programme}`,
+    body: () => ({ name: "Renamed" }),
+    crossBranch: 404,
+  },
+  { method: "get", path: () => `/students/${ids.student}/ranks`, crossBranch: 404 },
+  {
+    method: "post",
+    path: () => `/students/${ids.student}/ranks`,
+    body: () => ({ activityId: ids.activity, levelId: ids.level, awardedOn: "2026-12-01" }),
+    crossBranch: 404,
+  },
+  {
+    method: "post",
+    path: () => `/student-ranks/${ids.rank}/void`,
+    body: () => ({ reason: "matrix" }),
+    crossBranch: 404,
+  },
 ];
 
 const call = (c: Client, r: Route) =>
@@ -304,6 +386,8 @@ describe("permission matrix", () => {
     expect(students.body.data.map((x: { id: string }) => x.id)).not.toContain(ids.student);
     const guardians = await elsewhere.get("/guardians?q=Matrix").expect(200);
     expect(guardians.body.data.map((x: { id: string }) => x.id)).not.toContain(ids.guardian);
+    const programmes = await elsewhere.get("/programmes?status=all").expect(200);
+    expect(programmes.body.data.map((x: { id: string }) => x.id)).not.toContain(ids.programme);
     const overview = await elsewhere.get("/overview").expect(200);
     expect(overview.body.activeBranches.map((b: { id: string }) => b.id)).not.toContain(ids.branch);
   });
@@ -323,6 +407,7 @@ describe("permission matrix", () => {
       AuditController,
       OverviewController,
       StudentsController,
+      CatalogueController,
     ]
       .flatMap((c) =>
         Object.getOwnPropertyNames(c.prototype).map(

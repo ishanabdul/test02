@@ -30,7 +30,8 @@ export const PERMISSIONS = {
   "enrolment.write": "Create and change enrolments",
   // Academy
   "programme.read": "View activities and programmes",
-  "programme.write": "Configure activities and programmes",
+  "programme.write": "Configure programmes (organisation-wide: also activities, levels, age groups)",
+  "rank.award": "Record and void rank (belt) awards",
   "class.read": "View all classes and timetables",
   "class.read_assigned": "View only classes the user coaches",
   "class.write": "Configure classes, schedules and sessions",
@@ -167,6 +168,7 @@ export const DEFAULT_ROLE_TEMPLATES: RoleTemplate[] = [
       "enrolment.write",
       "programme.read",
       "programme.write",
+      "rank.award",
       "class.read",
       "class.write",
       "attendance.read",

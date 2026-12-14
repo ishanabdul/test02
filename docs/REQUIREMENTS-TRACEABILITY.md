@@ -36,9 +36,9 @@ Status: `Designed` (documented, not built) · `Prototyped` (static screen) · `I
 | GRD-001 | Guardians stored separately from students; many students per guardian; | DATABASE §3.3 | — | — | Designed |
 | GRD-002 | Relationship flags per link: primary contact, billing contact, emergen | DATABASE §3.3 | — | — | Designed |
 | GRD-003 | No parent portal. | DATABASE §3.3 | — | — | Designed |
-| ACT-001 | Configurable activities (initial list: Karate, Taekwondo, Kung Fu, Kal | DATABASE §3.4 | — | — | Designed |
-| ACT-002 | Programmes, levels, age groups, class types, skill categories configur | DATABASE §3.4 | — | — | Designed |
-| ACT-003 | Rank/grade progression per activity (e.g. belts) | DATABASE §3.4 | — | — | Designed |
+| ACT-001 | Configurable activities (initial list: Karate, Taekwondo, Kung Fu, Kal | DATABASE §3.4 | catalogue.service, seed.ts | catalogue.int, permission-matrix.int | Implemented (API) |
+| ACT-002 | Programmes, levels, age groups, class types, skill categories configur | DATABASE §3.4 | catalogue.service (programmes, levels, age groups) | catalogue.int, permission-matrix.int, rls.int | Partial: class types and skill categories not yet |
+| ACT-003 | Rank/grade progression per activity (e.g. belts) | DATABASE §3.4, OD-032 | catalogue.service (ranks) | catalogue.int, permission-matrix.int | Implemented (API) |
 | CLS-001 | Create classes with branch, programme, coach(es), facility, capacity. | DATABASE §3.5 | — | — | Designed |
 | CLS-002 | Recurring schedules and one-time classes; sessions generated from sche | DATABASE §3.5 | — | — | Prototyped |
 | CLS-003 | Cancel and reschedule sessions with reason; notify affected guardians  | DATABASE §3.5 | — | — | Designed |

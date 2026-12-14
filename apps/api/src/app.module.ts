@@ -5,6 +5,8 @@ import { AccessService } from "./access/access.service.js";
 import { AuditController } from "./audit/audit.controller.js";
 import { AuditService } from "./audit/audit.service.js";
 import { AuthController } from "./auth/auth.controller.js";
+import { CatalogueController } from "./catalogue/catalogue.controller.js";
+import { CatalogueService } from "./catalogue/catalogue.service.js";
 import { AuthGuard } from "./auth/auth.guard.js";
 import { AuthService } from "./auth/auth.service.js";
 import { SessionService } from "./auth/session.service.js";
@@ -33,6 +35,7 @@ export const CONTROLLERS = [
   AuditController,
   OverviewController,
   StudentsController,
+  CatalogueController,
 ] as const;
 
 @Module({})
@@ -61,6 +64,7 @@ export class AppModule {
         UsersService,
         OverviewService,
         StudentsService,
+        CatalogueService,
         { provide: APP_GUARD, useClass: ThrottlerGuard },
         { provide: APP_GUARD, useClass: AuthGuard },
         { provide: APP_FILTER, useClass: ProblemFilter },

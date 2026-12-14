@@ -1,5 +1,6 @@
 /**
- * Seed: role templates (always, idempotent) and, when SEED_SAMPLE=true outside production, the
+ * Seed: role templates (always, idempotent), the initial activity list (only into an empty
+ * catalogue) and, when SEED_SAMPLE=true outside production, the
  * fictional sample branches. Optionally bootstraps the first owner (SEED_OWNER_EMAIL) with a
  * one-time temporary password that must be changed at first login.
  *
@@ -37,6 +38,26 @@ export async function seedRoles(prisma: PrismaClient): Promise<void> {
   }
 }
 
+/** SRS ACT-001 initial activity list. Editable data: seeded once into an empty catalogue only. */
+export const INITIAL_ACTIVITIES = [
+  "Karate",
+  "Taekwondo",
+  "Kung Fu",
+  "Kalari",
+  "MMA",
+  "Kickboxing",
+  "Badminton",
+  "Inline skating",
+  "Roller skating",
+];
+
+/** Seeds the initial activities only when none exist, so renames and deactivations are never undone. */
+export async function seedActivities(prisma: PrismaClient): Promise<number> {
+  if ((await prisma.activity.count()) > 0) return 0;
+  const r = await prisma.activity.createMany({ data: INITIAL_ACTIVITIES.map((name) => ({ name })) });
+  return r.count;
+}
+
 async function main(): Promise<void> {
   const url = process.env.MIGRATION_DATABASE_URL;
   if (!url) throw new Error("MIGRATION_DATABASE_URL (database owner) is required to seed");
@@ -45,6 +66,7 @@ async function main(): Promise<void> {
   try {
     await seedRoles(prisma);
     console.log(`roles: ${DEFAULT_ROLE_TEMPLATES.length} templates upserted`);
+    console.log(`activities: ${await seedActivities(prisma)} initial activities added`);
 
     if (process.env.SEED_SAMPLE === "true") {
       if (isProduction) throw new Error("Refusing to seed sample branches in production");
