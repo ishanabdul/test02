@@ -14,7 +14,8 @@ interface NavItem {
   label: string;
   short: string;
   icon: IconName;
-  permission: Permission;
+  /** Shown when the user holds any of these. */
+  permission: Permission | Permission[];
 }
 
 const NAV: { group: string; items: NavItem[] }[] = [
@@ -30,6 +31,20 @@ const NAV: { group: string; items: NavItem[] }[] = [
         permission: "branch.read",
       },
       { href: "/students", label: "Students", short: "Students", icon: "users", permission: "student.read" },
+      {
+        href: "/classes",
+        label: "Classes",
+        short: "Classes",
+        icon: "clipboard-check",
+        permission: ["class.read", "class.read_assigned"],
+      },
+      {
+        href: "/timetable",
+        label: "Timetable",
+        short: "Timetable",
+        icon: "calendar",
+        permission: ["class.read", "class.read_assigned"],
+      },
       {
         href: "/programmes",
         label: "Programmes",
@@ -67,9 +82,10 @@ function Shell({ children }: { children: ReactNode }) {
   const { me, can, branches } = useSession();
   const pathname = usePathname();
   const router = useRouter();
-  const visible = NAV.map((g) => ({ ...g, items: g.items.filter((i) => can(i.permission)) })).filter(
-    (g) => g.items.length,
-  );
+  const visible = NAV.map((g) => ({
+    ...g,
+    items: g.items.filter((i) => [i.permission].flat().some((p) => can(p))),
+  })).filter((g) => g.items.length);
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 

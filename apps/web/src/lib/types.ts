@@ -269,3 +269,74 @@ export interface RankAward {
   voidedAt: string | null;
   voidReason: string | null;
 }
+
+export interface Facility {
+  id: string;
+  branchId: string;
+  name: string;
+  kind: string | null;
+  capacity: number | null;
+  isActive: boolean;
+  version: number;
+}
+
+export interface ClassCoach {
+  employeeId: string;
+  fullName: string;
+  role: "lead" | "assistant";
+}
+
+export interface ClassSchedule {
+  id: string;
+  weekday: number;
+  startTime: string;
+  endTime: string;
+  validFrom: string;
+  validTo: string | null;
+  endReason: string | null;
+  version: number;
+}
+
+export interface ClassInfo {
+  id: string;
+  branchId: string;
+  programmeId: string;
+  programmeName: string;
+  name: string;
+  facilityId: string | null;
+  facilityName: string | null;
+  capacity: number;
+  isActive: boolean;
+  version: number;
+  coaches: ClassCoach[];
+  schedules: ClassSchedule[];
+  upcomingSessions?: number;
+}
+
+export interface ClassSessionInfo {
+  id: string;
+  branchId: string;
+  classId: string;
+  className: string;
+  programmeName: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  startsAt: string;
+  endsAt: string;
+  status: "scheduled" | "held" | "cancelled";
+  cancelReason: string | null;
+  facilityId: string | null;
+  facilityName: string | null;
+  rescheduledFromId: string | null;
+  version: number;
+  coaches: ClassCoach[];
+}
+
+/** A schedule clash returned with 409 SCHEDULE_CONFLICT. */
+export interface Clash {
+  date: string;
+  startTime?: string;
+  endTime?: string;
+  reasons: string[];
+}

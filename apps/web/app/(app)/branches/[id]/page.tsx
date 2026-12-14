@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 import { AuditList } from "@/components/audit-list";
 import { BranchFields, branchBody, validateBranch, type BranchFormValues } from "@/components/branch-form";
+import { BranchFacilities } from "@/components/branch-facilities";
 import { BranchStaff } from "@/components/branch-staff";
 import { api, ApiError, errorMessage } from "@/lib/api";
 import { formatDate, formatDateTime } from "@/lib/format";
@@ -12,7 +13,7 @@ import { useSession } from "@/lib/session";
 import type { Branch } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
 
-type Tab = "details" | "staff" | "activity";
+type Tab = "details" | "staff" | "facilities" | "activity";
 
 function toForm(b: Branch): BranchFormValues {
   return {
@@ -188,7 +189,7 @@ export default function BranchDetailPage() {
       ) : null}
 
       <div className="tabs" role="tablist" aria-label="Branch sections">
-        {(["details", "staff", "activity"] as Tab[]).map((t) => (
+        {(["details", "staff", "facilities", "activity"] as Tab[]).map((t) => (
           <button
             key={t}
             type="button"
@@ -198,7 +199,13 @@ export default function BranchDetailPage() {
             aria-selected={tab === t}
             onClick={() => setTab(t)}
           >
-            {t === "details" ? "Details" : t === "staff" ? "Staff" : "Activity"}
+            {t === "details"
+              ? "Details"
+              : t === "staff"
+                ? "Staff"
+                : t === "facilities"
+                  ? "Facilities"
+                  : "Activity"}
           </button>
         ))}
       </div>
@@ -231,6 +238,8 @@ export default function BranchDetailPage() {
           </section>
         ) : tab === "staff" ? (
           <BranchStaff branch={b} />
+        ) : tab === "facilities" ? (
+          <BranchFacilities branch={b} />
         ) : (
           <section className="card">
             {can("audit.read", b.id) ? (
