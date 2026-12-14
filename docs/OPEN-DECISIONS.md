@@ -25,6 +25,7 @@ Each item: what is missing, why it matters, recommended default, and whether wor
 | OD-022 | WhatsApp Business provider (Meta Cloud API direct or BSP) and email provider | Integration | Meta Cloud API + transactional email service; templates approved by owner | NTF | Owner |
 | OD-023 | Revenue recognition: recognise membership fees on invoice or spread over the period (deferred revenue)? | P&L accuracy | Invoice-date recognition for monthly plans; deferred revenue for quarterly/annual, recognised monthly | FIN-011 | Accountant |
 | OD-024 | Who may create branches and change branch fee structures? | Governance | Branch create/activate: Owner + GM (org scope). Branch fee override: Branch Manager may propose; GM/Owner approves | BRN-001, BRN-007 | Owner |
+| OD-031 | Duplicate detection for students (BR-STU-03): which records count as a possible duplicate, and may a user learn that a match exists at a branch they cannot see? | A missed duplicate splits one child's history; a cross-branch hint reveals that a person is registered elsewhere | Implemented as a warning only (staff can register anyway): same name + date of birth, or same family name + a current guardian's phone. Matches at hidden branches are counted, never shown, and each such answer is written to the audit log. Owner may switch the hint off | STU-007 (warning only, changeable) | Owner |
 
 ## Conflicts between sources
 

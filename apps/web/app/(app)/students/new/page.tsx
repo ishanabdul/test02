@@ -140,7 +140,9 @@ export default function RegisterStudentPage() {
       if (created) {
         // The student exists; finish the guardian on the profile instead of creating a second record.
         toast(
-          `${created.studentNo} registered, but the guardian was not saved: ${errorMessage(e)}`,
+          step === "guardian"
+            ? `${created.studentNo} registered, but the guardian was not saved: ${errorMessage(e)}`
+            : `${created.studentNo} registered with the guardian, but consent was not recorded: ${errorMessage(e)}`,
           "danger",
         );
         router.push(`/students/${created.id}`);

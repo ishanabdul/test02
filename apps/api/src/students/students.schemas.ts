@@ -23,10 +23,16 @@ const Email = z
 
 const Name = z.string().trim().min(1).max(80);
 
+/** Not after today (one day of slack for time zones ahead of UTC). */
+const PastDate = IsoDate.refine((d) => {
+  const limit = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+  return d <= limit;
+}, "Cannot be in the future");
+
 const StudentFields = {
   firstName: Name,
   lastName: Name,
-  dateOfBirth: IsoDate.nullish().transform((v) => v ?? null),
+  dateOfBirth: PastDate.nullish().transform((v) => v ?? null),
   gender: z
     .enum(["female", "male"])
     .nullish()

@@ -241,9 +241,16 @@ export class StudentsService {
         ? Problems.forbidden()
         : Problems.notFound("Branch");
     }
+    if (!body.confirmNotDuplicate) {
+      // Own transaction so its audit entry commits even though the answer is a 409.
+      const duplicate = await this.prisma.scoped(access, async (tx) => {
+        await assertBranchActive(tx, branchId);
+        return this.checkDuplicates(tx, access, body);
+      });
+      if (duplicate) throw duplicate;
+    }
     return this.prisma.scoped(access, async (tx) => {
       await assertBranchActive(tx, branchId);
-      if (!body.confirmNotDuplicate) await this.checkDuplicates(tx, access, body);
       const s = await tx.student.create({
         data: {
           registeredBranchId: branchId,
@@ -283,14 +290,18 @@ export class StudentsService {
    * name with a guardian on the same phone. Matches the caller can see are listed; matches at other
    * branches are only counted, so nothing about them leaks.
    */
-  private async checkDuplicates(tx: Tx, access: AccessContext, body: z.infer<typeof CreateStudentBody>) {
+  private async checkDuplicates(
+    tx: Tx,
+    access: AccessContext,
+    body: z.infer<typeof CreateStudentBody>,
+  ): Promise<ProblemError | null> {
     const dob = body.dateOfBirth ? toDate(body.dateOfBirth) : null;
     const phone = body.guardianPhoneHint ?? null;
-    if (!dob && !phone) return;
+    if (!dob && !phone) return null;
     const [row] = await tx.$queryRaw<{ total: number }[]>`
       SELECT student_duplicate_count(${body.firstName}, ${body.lastName}, ${dob}::date, ${phone}) AS total`;
     const total = row?.total ?? 0;
-    if (!total) return;
+    if (!total) return null;
     const visible = await tx.$queryRaw<{ id: string }[]>`
       SELECT s.id FROM students s
       WHERE (${dob}::date IS NOT NULL AND s.date_of_birth = ${dob}::date
@@ -298,13 +309,25 @@ export class StudentsService {
          OR (${phone}::text IS NOT NULL AND lower(btrim(s.last_name)) = lower(btrim(${body.lastName}))
              AND EXISTS (SELECT 1 FROM student_guardians sg JOIN guardians g ON g.id = sg.guardian_id
                          WHERE sg.student_id = s.id AND sg.ended_at IS NULL AND g.phone = ${phone}))
-      LIMIT 20`;
+`;
+    // RLS shows rows at any assigned branch; only those where the caller holds student.read are listed.
     const readable = access.branchesFor("student.read");
-    const rows = visible.length
-      ? await tx.student.findMany({ where: { id: { in: visible.map((v) => v.id) }, ...inScope(readable) } })
-      : [];
-    const hidden = Math.max(0, total - rows.length);
-    throw new ProblemError(
+    const ids = visible.map((v) => v.id);
+    const where = { id: { in: ids }, ...inScope(readable) };
+    const [shown, rows] = ids.length
+      ? await Promise.all([tx.student.count({ where }), tx.student.findMany({ where, take: 20 })])
+      : [0, []];
+    const hidden = Math.max(0, total - shown);
+    if (hidden)
+      // A hint about records at other branches is a disclosure: log who asked (OD-031).
+      await this.audit.record(tx, {
+        actorUserId: access.userId,
+        branchId: body.registeredBranchId,
+        action: "student.duplicate_check.hidden_match",
+        entity: "student",
+        after: { hiddenMatches: hidden },
+      });
+    return new ProblemError(
       409,
       "POSSIBLE_DUPLICATE",
       "This student may already be registered",
@@ -557,8 +580,10 @@ export class StudentsService {
       meta,
       "student.guardian.unlinked",
       async (tx, link) => {
-        const s = await tx.student.findUniqueOrThrow({ where: { id: link.studentId } });
-        if (s.consentGuardianId === link.guardianId)
+        // Lock the student row: recordConsent locks it too, so the two cannot interleave.
+        const [s] = await tx.$queryRaw<{ consent_guardian_id: string | null }[]>`
+          SELECT consent_guardian_id FROM students WHERE id = ${link.studentId}::uuid FOR UPDATE`;
+        if (s?.consent_guardian_id === link.guardianId)
           throw Problems.conflict(
             "GUARDIAN_GAVE_CONSENT",
             "This guardian gave the recorded consent",
@@ -674,9 +699,10 @@ export class StudentsService {
   ) {
     return this.prisma.scoped(access, async (tx) => {
       const before = await this.locked(tx, access, studentId, version, "student.write");
-      const link = await tx.studentGuardian.findFirst({
-        where: { studentId, guardianId: body.guardianId, endedAt: null },
-      });
+      const [link] = await tx.$queryRaw<{ id: string }[]>`
+        SELECT id FROM student_guardians
+        WHERE student_id = ${studentId}::uuid AND guardian_id = ${body.guardianId}::uuid AND ended_at IS NULL
+        FOR SHARE`;
       if (!link)
         throw Problems.business(
           "GUARDIAN_NOT_LINKED",

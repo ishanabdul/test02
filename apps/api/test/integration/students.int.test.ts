@@ -130,6 +130,25 @@ describe("students (STU-001..004, STU-007, GRD-001..002)", () => {
     expect(res.body.hiddenMatches).toBe(1);
     expect(JSON.stringify(res.body)).not.toContain(theirs.id);
     expect(JSON.stringify(res.body)).not.toContain(theirs.studentNo);
+    // The cross-branch hint is a disclosure, so it is audited (OD-031); nothing was created.
+    const logged = await h.owner.auditLog.findFirst({
+      where: { actorUserId: rec.userId, action: "student.duplicate_check.hidden_match" },
+    });
+    expect(logged?.after).toEqual({ hiddenMatches: 1 });
+    expect(await h.owner.student.count({ where: { registeredBranchId: mine!.id } })).toBe(0);
+  });
+
+  it("date of birth cannot be in the future", async () => {
+    const [b] = await makeBranches(h, 1);
+    const rec = await loginAs(h, [{ role: "receptionist", branchId: b!.id }]);
+    const res = await rec.post("/students", {
+      registeredBranchId: b!.id,
+      firstName: "Future",
+      lastName: "Kid",
+      dateOfBirth: "2099-01-01",
+    });
+    expect(res.status).toBe(400);
+    expect(res.body.errors[0].path).toBe("dateOfBirth");
   });
 
   it("duplicate by guardian phone + family name", async () => {
