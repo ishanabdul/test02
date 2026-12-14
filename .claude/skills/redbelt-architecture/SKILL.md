@@ -8,6 +8,7 @@ description: Red Belt ERP module boundaries, layering and multi-branch design ru
 Full detail: `docs/ARCHITECTURE.md` (read the ADR list before changing a decision).
 
 ## Shape
+
 Modular monolith. `apps/api` (NestJS) is split into modules that own their tables:
 `identity, organisation(branches), people(students, guardians), academy(activities, programmes, classes),
 attendance, membership, crm, finance(ledger, ar, ap), payments, hr, payroll, facilities, inventory,
@@ -17,10 +18,12 @@ Finance is the only module that writes journal entries; others emit domain event
 `PaymentReceived`, `PayrollFinalised`…) that finance posts from.
 
 ## Layering inside a module
+
 controller (HTTP, DTO validation via zod/class-validator) → service (business rules, permission
 checks, transactions) → repository (Prisma/SQL, **always** receives the `AccessScope`) → DB.
 
 ## Multi-branch checklist (run it for every new table/endpoint)
+
 - [ ] Operational row has `branch_id NOT NULL` (or documented reason it is organisation-level).
 - [ ] Child of a branch-owned parent uses composite FK `(parent_id, branch_id)`.
 - [ ] Repository query takes `AccessScope` and filters `branch_id = ANY(scope.branchIds(perm))`.
@@ -31,6 +34,7 @@ checks, transactions) → repository (Prisma/SQL, **always** receives the `Acces
 - [ ] Cross-branch denial test added (see redbelt-qa).
 
 ## People span branches
+
 Student ↔ branch via `enrolments`; employee ↔ branch via `employee_branch_assignments`; user ↔ branch
 via `role_assignments` (`branch_id NULL` = organisation-wide). Never put a single `branch_id` on a person
 as their "home" for access purposes.

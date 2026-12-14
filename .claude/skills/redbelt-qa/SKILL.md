@@ -8,6 +8,7 @@ description: Testing and quality-gate procedure for the Red Belt ERP. Use before
 Strategy: `docs/TEST-STRATEGY.md`. Gates: `docs/QUALITY-GATES.md`.
 
 ## Definition of done
+
 1. Requirement id(s) listed in the PR/commit and in `docs/REQUIREMENTS-TRACEABILITY.md` with test names.
 2. Tests written first for business logic (TDD); all tests executed **and the output read**.
 3. Permission matrix test for each new endpoint: 401 / 403 / cross-branch 404 / allowed 2xx.
@@ -18,9 +19,11 @@ Strategy: `docs/TEST-STRATEGY.md`. Gates: `docs/QUALITY-GATES.md`.
 8. Docs updated: CURRENT-STATE, traceability, RELEASE-LOG.
 
 ## Reporting truthfully
+
 Paste the actual command and summary line (e.g. `Tests: 142 passed, 0 failed`) into the phase report.
 If something was not run, say "not run" and why. Coverage % is informative, not proof.
 
 ## Fixtures
+
 Tests create branches dynamically (random count ≥ 2, random codes) so no test can pass only because a
 particular branch exists.

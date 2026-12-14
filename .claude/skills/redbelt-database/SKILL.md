@@ -8,6 +8,7 @@ description: PostgreSQL/Prisma schema and migration rules for the Red Belt ERP. 
 Reference: `docs/DATABASE.md` (entity catalogue, naming, RLS design).
 
 ## Rules
+
 1. Every change is a versioned migration in `database/migrations` (Prisma migrate + hand-written SQL
    for CHECK constraints, partial unique indexes, triggers, RLS). Never edit an applied migration.
 2. Naming: `snake_case` plural tables, `id uuid` PK (`gen_random_uuid()`), FK `<entity>_id`,
@@ -26,8 +27,9 @@ Reference: `docs/DATABASE.md` (entity catalogue, naming, RLS design).
    "one active X per Y".
 9. RLS: tables with `branch_id` get a policy using `current_setting('app.branch_ids')` set per
    transaction by the API. RLS is defence in depth — repositories still filter explicitly.
-10. Seeds: `database/seeds` contain *sample* data only (clearly fictional people). No production data.
+10. Seeds: `database/seeds` contain _sample_ data only (clearly fictional people). No production data.
 
 ## Before committing a migration
+
 - `pnpm db:migrate:check` (migrate up on empty DB, then on DB with previous schema + seed).
 - Write/adjust integration tests that hit the real Postgres (Testcontainers or the CI service).

@@ -8,6 +8,7 @@ description: Authentication, RBAC with branch scope, data protection and OWASP r
 Reference: `docs/SECURITY.md`.
 
 ## Access model
+
 - Permissions are strings `module.resource.action` (e.g. `student.record.read`, `finance.refund.approve`).
 - Roles are data (`roles.permissions`). Code checks **permissions**, never role names.
 - `role_assignments(user_id, role_id, branch_id NULL|uuid)`: NULL = organisation-wide incl. future branches.
@@ -18,6 +19,7 @@ Reference: `docs/SECURITY.md`.
   only if `student.medical.read`).
 
 ## Every endpoint
+
 1. `@RequirePermission('x.y.z')` guard + service-level scope filter in the query (not after fetching).
 2. Validate input with a schema; reject unknown fields.
 3. Return DTOs that whitelist fields; sensitive fields need explicit permission.
@@ -25,10 +27,12 @@ Reference: `docs/SECURITY.md`.
 5. Tests: unauthenticated 401, wrong permission 403, other-branch 404, own-branch 2xx.
 
 ## Auth
+
 Argon2id password hashing; server-side sessions in httpOnly Secure SameSite=Lax cookies; CSRF token for
 state-changing requests; rate-limit login/reset (per IP + per account); TOTP MFA required for roles with
 finance/payroll/security permissions (OD-018 confirms); reset tokens single-use, hashed, 30-min expiry.
 
 ## Never
+
 Log passwords, tokens, full card data, medical notes; put secrets in the repo or frontend bundle; trust
 client-supplied `branch_id` without scope check; use string-concatenated SQL.

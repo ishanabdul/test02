@@ -9,10 +9,11 @@ Use the Anthropic `xlsx` skill to read workbooks. Raw client files live outside 
 git-ignored) — never commit personal data.
 
 ## Pipeline (each stage persisted in `import_batches` / `import_rows`)
+
 1. **Profile**: sheets, columns, row counts, blanks, formats → `docs/migration/<source>-profile.md`.
 2. **Map**: versioned mapping template (source column → target field, transform, required?).
 3. **Validate**: types, dates (dd/mm/yyyy ambiguity flagged), UAE phone normalisation to E.164, emails,
-   branch/activity references resolved against *configured* branches/activities (unknown → reject, never
+   branch/activity references resolved against _configured_ branches/activities (unknown → reject, never
    auto-create), duplicate detection (name + DOB + guardian phone, fuzzy score).
 4. **Preview**: counts of create/update/reject/duplicate; downloadable rejects file with reasons.
 5. **Approve**: user with `import.batch.approve` (≠ uploader for production).
@@ -22,5 +23,6 @@ git-ignored) — never commit personal data.
 8. **Reconcile**: totals per branch/activity vs. source; finance balances via opening-balance journals.
 
 ## Never
+
 Silently drop rows; import historical balances as new payments; import into production without a
 completed test migration and owner approval.

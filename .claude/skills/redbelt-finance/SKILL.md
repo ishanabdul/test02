@@ -8,7 +8,8 @@ description: Double-entry accounting, invoicing, payments, refunds and financial
 Business rules: `docs/BUSINESS-RULES.md` §Finance. **Check OPEN-DECISIONS first** — VAT, refunds,
 proration, discounts and revenue recognition are open until the accountant approves.
 
-## Invariants (enforced in DB *and* service)
+## Invariants (enforced in DB _and_ service)
+
 1. A journal is `draft` → `posted` (→ `reversed`). Only `posted` lines count in reports.
 2. Posted journal: Σdebit = Σcredit per currency, ≥2 lines, each line debit XOR credit > 0.
    Enforced by a deferred constraint trigger at commit.
@@ -24,9 +25,11 @@ proration, discounts and revenue recognition are open until the accountant appro
 10. Reports are computed from ledger lines, and a reconciliation test asserts AR subledger = AR control account.
 
 ## Arithmetic
+
 Use `decimal.js` (or Prisma.Decimal) everywhere; round only at document line level using the currency's
 minor units (AED = 2) with banker's rounding **only if** approved (default: half-up, OD-012).
 
 ## Never
+
 Import historical balances as payments (use opening-balance journals); delete a posted document;
 mark a gateway payment successful from a browser redirect.

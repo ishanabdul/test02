@@ -6,6 +6,7 @@ description: Attendance registers, corrections and limited offline (PWA) attenda
 # Red Belt attendance
 
 ## Rules
+
 - Statuses: `present | absent | late | excused` (lookup-extensible only by approval).
 - One record per `(class_session_id, student_id)` — unique constraint. Student must hold an enrolment valid
   on the session date at the session's branch, or be on an approved trial (CRM).
@@ -15,6 +16,7 @@ description: Attendance registers, corrections and limited offline (PWA) attenda
 - Session lifecycle: `scheduled → held | cancelled`; marking attendance sets `held`.
 
 ## Offline (PWA) — attendance only
+
 - Cache: today's + next 7 days' schedule and class lists for the signed-in coach/receptionist.
 - Each offline mark gets `client_uuid` (UUIDv7), `device_id`, `recorded_at_device`, `user_id`.
 - Queue in IndexedDB; show per-register sync state (`saved on device`, `syncing`, `synced`, `needs review`).

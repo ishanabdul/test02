@@ -11,6 +11,15 @@
     "plugins": [{ "name": "next" }],
     "paths": { "@/*": ["./src/*"] }
   },
-  "include": ["next-env.d.ts", "app", "src", "proxy.ts", "next.config.ts", "e2e", "playwright.config.ts", ".next/types/**/*.ts"],
+  "include": [
+    "next-env.d.ts",
+    "app",
+    "src",
+    "proxy.ts",
+    "next.config.ts",
+    "e2e",
+    "playwright.config.ts",
+    ".next/types/**/*.ts"
+  ],
   "exclude": ["node_modules"]
 }
