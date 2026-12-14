@@ -30,12 +30,26 @@ const NAV: { group: string; items: NavItem[] }[] = [
         permission: "branch.read",
       },
       { href: "/students", label: "Students", short: "Students", icon: "users", permission: "student.read" },
+      {
+        href: "/programmes",
+        label: "Programmes",
+        short: "Programmes",
+        icon: "calendar-days",
+        permission: "programme.read",
+      },
       { href: "/staff", label: "Staff", short: "Staff", icon: "id-card", permission: "employee.read" },
     ],
   },
   {
     group: "Administration",
     items: [
+      {
+        href: "/activities",
+        label: "Activities and levels",
+        short: "Activities",
+        icon: "sliders-horizontal",
+        permission: "programme.read",
+      },
       { href: "/users", label: "Users", short: "Users", icon: "users", permission: "security.users.manage" },
       {
         href: "/roles",

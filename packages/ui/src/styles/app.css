@@ -103,3 +103,7 @@ dialog::backdrop { background: rgba(17, 24, 48, 0.36); }
 /* Facts under a page title, separated by hairlines rather than punctuation. */
 .meta-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
 .meta-row > * + * { padding-inline-start: var(--space-3); border-inline-start: 1px solid var(--border-strong); }
+
+/* Catalogue: one card per activity. */
+.grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: var(--space-4); margin-block-end: var(--space-6); align-items: start; }
+.grid-cards > .card { margin: 0; }

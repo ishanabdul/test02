@@ -215,3 +215,57 @@ export interface DuplicateMatch {
   registeredBranchId: string;
   status: string;
 }
+
+export interface Level {
+  id: string;
+  activityId: string;
+  name: string;
+  sortOrder: number;
+  isActive: boolean;
+  version: number;
+}
+
+export interface Activity {
+  id: string;
+  name: string;
+  isActive: boolean;
+  version: number;
+  levels: Level[];
+}
+
+export interface AgeGroup {
+  id: string;
+  name: string;
+  minAge: number | null;
+  maxAge: number | null;
+  isActive: boolean;
+  version: number;
+}
+
+export interface Programme {
+  id: string;
+  branchId: string;
+  activityId: string;
+  levelId: string | null;
+  ageGroupId: string | null;
+  name: string;
+  description: string | null;
+  isActive: boolean;
+  version: number;
+}
+
+export interface RankAward {
+  id: string;
+  studentId: string;
+  activityId: string;
+  activityName: string;
+  levelId: string;
+  levelName: string;
+  levelSortOrder: number;
+  awardedOn: string;
+  branchId: string;
+  notes: string | null;
+  recordedAt: string;
+  voidedAt: string | null;
+  voidReason: string | null;
+}
