@@ -92,6 +92,7 @@ export default function RegisterStudentPage() {
     setBusy(true);
     setFailure(null);
     let created: Student | null = null;
+    let step: "guardian" | "consent" = "guardian";
     try {
       const r = await api<Student>("/students", {
         method: "POST",
@@ -127,6 +128,7 @@ export default function RegisterStudentPage() {
             },
           },
         });
+        step = "consent";
         if (form.consent && r.version !== null)
           await api(`/students/${created.id}/consent`, {
             method: "POST",
