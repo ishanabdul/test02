@@ -11,6 +11,8 @@ export class ProblemError extends Error {
     readonly title: string,
     readonly detail?: string,
     readonly errors?: FieldError[],
+    /** Extra members (RFC 9457 extensions), e.g. possible duplicates the caller may review. */
+    readonly extensions?: Record<string, unknown>,
   ) {
     super(detail ?? title);
   }

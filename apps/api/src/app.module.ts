@@ -18,6 +18,8 @@ import { OverviewController } from "./overview/overview.controller.js";
 import { OverviewService } from "./overview/overview.service.js";
 import { StaffController } from "./staff/staff.controller.js";
 import { StaffService } from "./staff/staff.service.js";
+import { StudentsController } from "./students/students.controller.js";
+import { StudentsService } from "./students/students.service.js";
 import { UsersController } from "./users/users.controller.js";
 import { UsersService } from "./users/users.service.js";
 
@@ -30,6 +32,7 @@ export const CONTROLLERS = [
   UsersController,
   AuditController,
   OverviewController,
+  StudentsController,
 ] as const;
 
 @Module({})
@@ -57,6 +60,7 @@ export class AppModule {
         StaffService,
         UsersService,
         OverviewService,
+        StudentsService,
         { provide: APP_GUARD, useClass: ThrottlerGuard },
         { provide: APP_GUARD, useClass: AuthGuard },
         { provide: APP_FILTER, useClass: ProblemFilter },

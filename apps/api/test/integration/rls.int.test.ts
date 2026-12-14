@@ -123,4 +123,47 @@ describe("row-level security and privileges (database layer)", () => {
     );
     expect(r[0]).toEqual({ rolbypassrls: false, rolsuper: false });
   });
+
+  it("student tables: rows follow the student's registered branch; nothing can be deleted", async () => {
+    const [a, b] = await makeBranches(h, 2);
+    const sa = await h.owner.student.create({
+      data: { registeredBranchId: a!.id, firstName: "Rls", lastName: "A" },
+    });
+    const sb = await h.owner.student.create({
+      data: { registeredBranchId: b!.id, firstName: "Rls", lastName: "B" },
+    });
+    const g = await h.owner.guardian.create({
+      data: { fullName: "Rls G", phone: "+971509999999", createdBranchId: b!.id },
+    });
+    await h.owner.studentGuardian.create({
+      data: { studentId: sb.id, guardianId: g.id, relationship: "Mother" },
+    });
+    await h.owner.studentMedical.create({ data: { studentId: sb.id, allergies: "secret" } });
+    const onlyA = { "app.branch_ids": a!.id };
+    const ids = (await asApp<{ id: string }>(onlyA, "SELECT id FROM students")).map((r) => r.id);
+    expect(ids).toContain(sa.id);
+    expect(ids).not.toContain(sb.id);
+    for (const sql of [
+      "SELECT 1 FROM student_medical WHERE student_id = $1",
+      "SELECT 1 FROM student_guardians WHERE student_id = $1",
+      "SELECT 1 FROM student_status_history WHERE student_id = $1",
+    ])
+      expect(await asApp(onlyA, sql, [sb.id])).toHaveLength(0);
+    expect(await asApp(onlyA, "SELECT 1 FROM guardians WHERE id = $1", [g.id])).toHaveLength(0);
+    expect(
+      await asApp({ "app.branch_ids": b!.id }, "SELECT 1 FROM guardians WHERE id = $1", [g.id]),
+    ).toHaveLength(1);
+    // Inserting a student at a branch outside scope is refused.
+    await expect(
+      asApp(
+        onlyA,
+        "INSERT INTO students (registered_branch_id, first_name, last_name) VALUES ($1, 'X', 'Y')",
+        [b!.id],
+      ),
+    ).rejects.toThrow();
+    // No DELETE privilege, whatever the scope.
+    await expect(
+      asApp({ "app.all_branches": "on" }, "DELETE FROM students WHERE id = $1", [sa.id]),
+    ).rejects.toThrow();
+  });
 });

@@ -34,6 +34,8 @@ export class ProblemFilter implements ExceptionFilter {
       .status(problem.status)
       .type("application/problem+json")
       .json({
+        // Extensions first so they can never override the standard members.
+        ...(problem.extensions ?? {}),
         type: TYPE_BASE + problem.code.toLowerCase().replaceAll("_", "-"),
         title: problem.title,
         status: problem.status,

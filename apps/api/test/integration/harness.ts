@@ -88,6 +88,7 @@ export interface Client {
   get(path: string): request.Test;
   post(path: string, body?: object, headers?: Record<string, string>): request.Test;
   patch(path: string, body?: object, headers?: Record<string, string>): request.Test;
+  put(path: string, body?: object, headers?: Record<string, string>): request.Test;
 }
 
 export async function login(
@@ -112,6 +113,7 @@ export async function login(
     get: (p) => withAuth(h.http.get(`/api/v1${p}`)),
     post: (p, body = {}, headers) => withAuth(h.http.post(`/api/v1${p}`), headers).send(body),
     patch: (p, body = {}, headers) => withAuth(h.http.patch(`/api/v1${p}`), headers).send(body),
+    put: (p, body = {}, headers) => withAuth(h.http.put(`/api/v1${p}`), headers).send(body),
   };
 }
 

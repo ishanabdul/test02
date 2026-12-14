@@ -38,6 +38,8 @@ model Branch {
   roleAssignments     RoleAssignment[]
   employeeAssignments EmployeeBranchAssignment[]
   auditEntries        AuditLog[]
+  students            Student[]
+  guardians           Guardian[]
 
   @@map("branches")
 }
@@ -149,19 +151,19 @@ model Employee {
 
 /// An employee can work at several branches; history is kept (end_date), never deleted.
 model EmployeeBranchAssignment {
-  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  employeeId  String    @map("employee_id") @db.Uuid
-  branchId    String    @map("branch_id") @db.Uuid
-  position    String
-  isManager   Boolean   @default(false) @map("is_manager")
-  startDate   DateTime  @map("start_date") @db.Date
-  endDate     DateTime? @map("end_date") @db.Date
-  endReason   String?   @map("end_reason")
-  version     Int       @default(1)
-  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  createdBy   String?   @map("created_by") @db.Uuid
-  updatedAt   DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
-  updatedBy   String?   @map("updated_by") @db.Uuid
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employeeId String    @map("employee_id") @db.Uuid
+  branchId   String    @map("branch_id") @db.Uuid
+  position   String
+  isManager  Boolean   @default(false) @map("is_manager")
+  startDate  DateTime  @map("start_date") @db.Date
+  endDate    DateTime? @map("end_date") @db.Date
+  endReason  String?   @map("end_reason")
+  version    Int       @default(1)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy  String?   @map("created_by") @db.Uuid
+  updatedAt  DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy  String?   @map("updated_by") @db.Uuid
 
   employee Employee @relation(fields: [employeeId], references: [id], onDelete: Restrict)
   branch   Branch   @relation(fields: [branchId], references: [id], onDelete: Restrict)
@@ -193,4 +195,141 @@ model AuditLog {
   @@index([entity, entityId])
   @@index([actorUserId, at])
   @@map("audit_log")
+}
+
+/// Organisation-wide person record; visible through its registered branch (RLS). Never deleted.
+model Student {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  studentNo          String    @unique @default(dbgenerated("('RB-'::text || lpad((nextval('student_no_seq'::regclass))::text, 6, '0'::text))")) @map("student_no")
+  firstName          String    @map("first_name")
+  lastName           String    @map("last_name")
+  dateOfBirth        DateTime? @map("date_of_birth") @db.Date
+  gender             String?
+  nationality        String?
+  phone              String?
+  email              String?
+  address            String?
+  notes              String?
+  registeredBranchId String    @map("registered_branch_id") @db.Uuid
+  status             String    @default("active")
+  consentGuardianId  String?   @map("consent_guardian_id") @db.Uuid
+  consentRecordedAt  DateTime? @map("consent_recorded_at") @db.Timestamptz(6)
+  consentRecordedBy  String?   @map("consent_recorded_by") @db.Uuid
+  version            Int       @default(1)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy          String?   @map("created_by") @db.Uuid
+  updatedAt          DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy          String?   @map("updated_by") @db.Uuid
+
+  registeredBranch  Branch                 @relation(fields: [registeredBranchId], references: [id], onDelete: Restrict)
+  consentGuardian   Guardian?              @relation("StudentConsent", fields: [consentGuardianId], references: [id], onDelete: Restrict)
+  statusHistory     StudentStatusHistory[]
+  medical           StudentMedical?
+  guardians         StudentGuardian[]
+  emergencyContacts EmergencyContact[]
+
+  @@index([registeredBranchId])
+  @@index([lastName, firstName])
+  @@map("students")
+}
+
+model StudentStatusHistory {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  studentId String   @map("student_id") @db.Uuid
+  status    String
+  reason    String?
+  at        DateTime @default(now()) @db.Timestamptz(6)
+  by        String?  @db.Uuid
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Restrict)
+
+  @@index([studentId, at])
+  @@map("student_status_history")
+}
+
+/// Medical and safety information: separate table, separate permission (student.medical.read).
+model StudentMedical {
+  studentId  String   @id @map("student_id") @db.Uuid
+  conditions String?
+  allergies  String?
+  medication String?
+  notes      String?
+  version    Int      @default(1)
+  updatedAt  DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy  String?  @map("updated_by") @db.Uuid
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Restrict)
+
+  @@map("student_medical")
+}
+
+model Guardian {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  fullName         String   @map("full_name")
+  phone            String
+  altPhone         String?  @map("alt_phone")
+  email            String?
+  address          String?
+  preferredChannel String?  @map("preferred_channel")
+  whatsappOptIn    Boolean  @default(false) @map("whatsapp_opt_in")
+  createdBranchId  String   @map("created_branch_id") @db.Uuid
+  version          Int      @default(1)
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy        String?  @map("created_by") @db.Uuid
+  updatedAt        DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy        String?  @map("updated_by") @db.Uuid
+
+  createdBranch Branch            @relation(fields: [createdBranchId], references: [id], onDelete: Restrict)
+  students      StudentGuardian[]
+  consentsGiven Student[]         @relation("StudentConsent")
+
+  @@index([phone])
+  @@index([createdBranchId])
+  @@map("guardians")
+}
+
+/// Link between a student and a guardian; ended (not deleted) when it no longer applies.
+model StudentGuardian {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  studentId    String    @map("student_id") @db.Uuid
+  guardianId   String    @map("guardian_id") @db.Uuid
+  relationship String
+  isPrimary    Boolean   @default(false) @map("is_primary")
+  isBilling    Boolean   @default(false) @map("is_billing")
+  isEmergency  Boolean   @default(false) @map("is_emergency")
+  canPickup    Boolean   @default(false) @map("can_pickup")
+  endedAt      DateTime? @map("ended_at") @db.Timestamptz(6)
+  endedBy      String?   @map("ended_by") @db.Uuid
+  endReason    String?   @map("end_reason")
+  version      Int       @default(1)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy    String?   @map("created_by") @db.Uuid
+  updatedAt    DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy    String?   @map("updated_by") @db.Uuid
+
+  student  Student  @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  guardian Guardian @relation(fields: [guardianId], references: [id], onDelete: Restrict)
+
+  @@index([studentId])
+  @@index([guardianId])
+  @@map("student_guardians")
+}
+
+model EmergencyContact {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  studentId    String   @map("student_id") @db.Uuid
+  name         String
+  relationship String
+  phone        String
+  isActive     Boolean  @default(true) @map("is_active")
+  version      Int      @default(1)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy    String?  @map("created_by") @db.Uuid
+  updatedAt    DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy    String?  @map("updated_by") @db.Uuid
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Restrict)
+
+  @@index([studentId])
+  @@map("emergency_contacts")
 }

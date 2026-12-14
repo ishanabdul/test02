@@ -9,6 +9,7 @@ import { AuditController } from "../../src/audit/audit.controller.js";
 import { BranchesController } from "../../src/branches/branches.controller.js";
 import { OverviewController } from "../../src/overview/overview.controller.js";
 import { StaffController } from "../../src/staff/staff.controller.js";
+import { StudentsController } from "../../src/students/students.controller.js";
 import { UsersController } from "../../src/users/users.controller.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
@@ -41,6 +42,24 @@ beforeAll(async () => {
   ids.user = u.id;
   ids.roleAssignment = (await h.owner.roleAssignment.findFirstOrThrow({ where: { userId: u.id } })).id;
   ids.role = (await h.owner.role.findUniqueOrThrow({ where: { key: "coach" } })).id;
+  const student = await h.owner.student.create({
+    data: { registeredBranchId: target!.id, firstName: "Matrix", lastName: "Student" },
+  });
+  ids.student = student.id;
+  const guardian = await h.owner.guardian.create({
+    data: { fullName: "Matrix Guardian", phone: "+971500000001", createdBranchId: target!.id },
+  });
+  ids.guardian = guardian.id;
+  ids.guardianLink = (
+    await h.owner.studentGuardian.create({
+      data: { studentId: student.id, guardianId: guardian.id, relationship: "Mother" },
+    })
+  ).id;
+  ids.contact = (
+    await h.owner.emergencyContact.create({
+      data: { studentId: student.id, name: "Matrix Contact", relationship: "Aunt", phone: "+971500000002" },
+    })
+  ).id;
   nobody = await login(h, await makeUser(h, []));
   elsewhere = await loginAs(h, [{ role: "owner", branchId: other!.id }]);
 });
@@ -48,7 +67,7 @@ afterAll(async () => {
   await h.close();
 });
 
-type Method = "get" | "post" | "patch";
+type Method = "get" | "post" | "patch" | "put";
 interface Route {
   method: Method;
   path: () => string;
@@ -164,6 +183,83 @@ const routes: Route[] = [
   { method: "patch", path: () => `/roles/${ids.role}`, body: () => ({ name: "x y" }), crossBranch: 403 },
   { method: "get", path: () => "/audit-log", crossBranch: "n/a" },
   { method: "get", path: () => "/overview", crossBranch: "n/a" },
+  { method: "get", path: () => "/students", crossBranch: "n/a" },
+  { method: "get", path: () => `/students/${ids.student}`, crossBranch: 404 },
+  {
+    method: "post",
+    path: () => "/students",
+    body: () => ({ registeredBranchId: ids.branch, firstName: "Cross", lastName: "Branch" }),
+    crossBranch: 404,
+  },
+  { method: "patch", path: () => `/students/${ids.student}`, body: () => ({ notes: "x" }), crossBranch: 404 },
+  {
+    method: "post",
+    path: () => `/students/${ids.student}/withdraw`,
+    body: () => ({ reason: "matrix" }),
+    crossBranch: 404,
+  },
+  {
+    method: "post",
+    path: () => `/students/${ids.student}/reactivate`,
+    body: () => ({ reason: "matrix" }),
+    crossBranch: 404,
+  },
+  {
+    method: "post",
+    path: () => `/students/${ids.student}/consent`,
+    body: () => ({ guardianId: ids.guardian }),
+    crossBranch: 404,
+  },
+  { method: "get", path: () => `/students/${ids.student}/medical`, crossBranch: 404 },
+  {
+    method: "put",
+    path: () => `/students/${ids.student}/medical`,
+    body: () => ({ allergies: "x" }),
+    crossBranch: 404,
+  },
+  {
+    method: "post",
+    path: () => `/students/${ids.student}/guardians`,
+    body: () => ({ relationship: "Father", guardian: { fullName: "Cross G", phone: "+971500000003" } }),
+    crossBranch: 404,
+  },
+  {
+    method: "patch",
+    path: () => `/guardian-links/${ids.guardianLink}`,
+    body: () => ({ canPickup: true }),
+    crossBranch: 404,
+  },
+  {
+    method: "post",
+    path: () => `/guardian-links/${ids.guardianLink}/end`,
+    body: () => ({ reason: "matrix" }),
+    crossBranch: 404,
+  },
+  { method: "get", path: () => "/guardians?q=Matrix", crossBranch: "n/a" },
+  {
+    method: "patch",
+    path: () => `/guardians/${ids.guardian}`,
+    body: () => ({ fullName: "Changed" }),
+    crossBranch: 404,
+  },
+  {
+    method: "post",
+    path: () => `/students/${ids.student}/emergency-contacts`,
+    body: () => ({ name: "Cross C", relationship: "Uncle", phone: "+971500000004" }),
+    crossBranch: 404,
+  },
+  {
+    method: "patch",
+    path: () => `/emergency-contacts/${ids.contact}`,
+    body: () => ({ name: "Changed" }),
+    crossBranch: 404,
+  },
+  {
+    method: "post",
+    path: () => `/emergency-contacts/${ids.contact}/remove`,
+    body: () => ({ reason: "matrix" }),
+    crossBranch: 404,
+  },
 ];
 
 const call = (c: Client, r: Route) =>
@@ -172,7 +268,11 @@ const call = (c: Client, r: Route) =>
     : c[r.method](
         r.path(),
         r.body?.() ?? {},
-        r.method === "patch" || r.path().match(/(deactivate|activate|end)$/) ? ifMatch : {},
+        r.method === "patch" ||
+          r.method === "put" ||
+          r.path().match(/(deactivate|activate|end|withdraw|reactivate|consent|remove)$/)
+          ? ifMatch
+          : {},
       );
 
 describe("permission matrix", () => {
@@ -200,6 +300,10 @@ describe("permission matrix", () => {
     expect(
       audit.body.data.filter((e: { branchId: string | null }) => e.branchId === ids.branch),
     ).toHaveLength(0);
+    const students = await elsewhere.get("/students?status=all&limit=200").expect(200);
+    expect(students.body.data.map((x: { id: string }) => x.id)).not.toContain(ids.student);
+    const guardians = await elsewhere.get("/guardians?q=Matrix").expect(200);
+    expect(guardians.body.data.map((x: { id: string }) => x.id)).not.toContain(ids.guardian);
     const overview = await elsewhere.get("/overview").expect(200);
     expect(overview.body.activeBranches.map((b: { id: string }) => b.id)).not.toContain(ids.branch);
   });
@@ -212,7 +316,14 @@ describe("permission matrix", () => {
   });
 
   it("matrix covers every non-auth route the app exposes", () => {
-    const count = [BranchesController, StaffController, UsersController, AuditController, OverviewController]
+    const count = [
+      BranchesController,
+      StaffController,
+      UsersController,
+      AuditController,
+      OverviewController,
+      StudentsController,
+    ]
       .flatMap((c) =>
         Object.getOwnPropertyNames(c.prototype).map(
           (m) => (c.prototype as unknown as Record<string, object>)[m],
