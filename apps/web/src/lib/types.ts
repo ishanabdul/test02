@@ -114,3 +114,16 @@ export interface Page<T> {
   data: T[];
   nextCursor: string | null;
 }
+
+export interface Overview {
+  branches: { active: number; inactive: number };
+  /** null = caller cannot read staff at any active branch. */
+  currentStaff: number | null;
+  activeBranches: {
+    id: string;
+    code: string;
+    name: string;
+    city: string | null;
+    staff: { count: number; managers: { employeeId: string; fullName: string }[] } | null;
+  }[];
+}

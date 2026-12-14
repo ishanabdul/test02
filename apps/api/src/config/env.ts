@@ -9,6 +9,8 @@ const EnvSchema = z.object({
   WEB_ORIGINS: z.string().default("http://localhost:3000"),
   /** Trust X-Forwarded-For from this many proxy hops (0 = direct). */
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
+  /** pino log level. */
+  LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
 });
 
 export type Env = z.infer<typeof EnvSchema> & { isProduction: boolean; webOrigins: string[] };

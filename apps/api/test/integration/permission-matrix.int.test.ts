@@ -7,6 +7,7 @@ import { randomUUID } from "node:crypto";
 import { METHOD_METADATA } from "@nestjs/common/constants.js";
 import { AuditController } from "../../src/audit/audit.controller.js";
 import { BranchesController } from "../../src/branches/branches.controller.js";
+import { OverviewController } from "../../src/overview/overview.controller.js";
 import { StaffController } from "../../src/staff/staff.controller.js";
 import { UsersController } from "../../src/users/users.controller.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -162,6 +163,7 @@ const routes: Route[] = [
   },
   { method: "patch", path: () => `/roles/${ids.role}`, body: () => ({ name: "x y" }), crossBranch: 403 },
   { method: "get", path: () => "/audit-log", crossBranch: "n/a" },
+  { method: "get", path: () => "/overview", crossBranch: "n/a" },
 ];
 
 const call = (c: Client, r: Route) =>
@@ -198,6 +200,8 @@ describe("permission matrix", () => {
     expect(
       audit.body.data.filter((e: { branchId: string | null }) => e.branchId === ids.branch),
     ).toHaveLength(0);
+    const overview = await elsewhere.get("/overview").expect(200);
+    expect(overview.body.activeBranches.map((b: { id: string }) => b.id)).not.toContain(ids.branch);
   });
 
   it("unknown ids are 404, not 500", async () => {
@@ -208,7 +212,7 @@ describe("permission matrix", () => {
   });
 
   it("matrix covers every non-auth route the app exposes", () => {
-    const count = [BranchesController, StaffController, UsersController, AuditController]
+    const count = [BranchesController, StaffController, UsersController, AuditController, OverviewController]
       .flatMap((c) =>
         Object.getOwnPropertyNames(c.prototype).map(
           (m) => (c.prototype as unknown as Record<string, object>)[m],

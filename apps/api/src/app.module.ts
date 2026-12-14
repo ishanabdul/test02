@@ -14,6 +14,8 @@ import { ProblemFilter } from "./common/problem.filter.js";
 import { ENV, type Env } from "./config/env.js";
 import { PrismaService } from "./database/prisma.service.js";
 import { HealthController } from "./health/health.controller.js";
+import { OverviewController } from "./overview/overview.controller.js";
+import { OverviewService } from "./overview/overview.service.js";
 import { StaffController } from "./staff/staff.controller.js";
 import { StaffService } from "./staff/staff.service.js";
 import { UsersController } from "./users/users.controller.js";
@@ -39,6 +41,7 @@ export class AppModule {
         StaffController,
         UsersController,
         AuditController,
+        OverviewController,
       ],
       providers: [
         { provide: ENV, useValue: env },
@@ -50,6 +53,7 @@ export class AppModule {
         BranchesService,
         StaffService,
         UsersService,
+        OverviewService,
         { provide: APP_GUARD, useClass: ThrottlerGuard },
         { provide: APP_GUARD, useClass: AuthGuard },
         { provide: APP_FILTER, useClass: ProblemFilter },

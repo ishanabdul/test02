@@ -5,12 +5,7 @@ import { useEffect, useState } from "react";
 import { api, errorMessage } from "@/lib/api";
 import { formatDateTime, humanAction, plural } from "@/lib/format";
 import { useSession } from "@/lib/session";
-import type { AuditEntry, Branch, Page, StaffRow } from "@/lib/types";
-
-interface Roster {
-  branch: Branch;
-  staff: StaffRow[] | null; // null = not permitted to read staff here
-}
+import type { AuditEntry, Overview, Page } from "@/lib/types";
 
 function greeting(d: Date) {
   const h = d.getHours();
@@ -25,33 +20,22 @@ const longDate = new Intl.DateTimeFormat("en-GB", {
 });
 
 export default function OverviewPage() {
-  const { me, branches, can, branchName } = useSession();
-  const active = branches.filter((b) => b.isActive);
-  const inactive = branches.length - active.length;
-  const [roster, setRoster] = useState<Roster[] | null>(null);
+  const { me, can, branchName } = useSession();
+  const [overview, setOverview] = useState<Overview | null>(null);
   const [rosterError, setRosterError] = useState<string | null>(null);
   const [activity, setActivity] = useState<AuditEntry[] | null>(null);
   const canAudit = me.permissions.some((p) => p.permission === "audit.read");
   const [now] = useState(() => new Date());
 
-  const activeKey = active.map((b) => b.id).join(",");
   useEffect(() => {
     let cancelled = false;
-    setRosterError(null);
-    Promise.all(
-      active.map(async (branch): Promise<Roster> => {
-        if (!can("employee.read", branch.id)) return { branch, staff: null };
-        const r = await api<{ data: StaffRow[] }>(`/branches/${branch.id}/staff`);
-        return { branch, staff: r.data.data };
-      }),
-    )
-      .then((rows) => !cancelled && setRoster(rows))
+    api<Overview>("/overview")
+      .then((r) => !cancelled && setOverview(r.data))
       .catch((e: unknown) => !cancelled && setRosterError(errorMessage(e)));
     return () => {
       cancelled = true;
     };
-    // Refetch only when the set of active branches changes.
-  }, [activeKey]);
+  }, []);
 
   useEffect(() => {
     if (!canAudit) return;
@@ -61,9 +45,8 @@ export default function OverviewPage() {
   }, [canAudit]);
 
   const firstName = me.user.fullName.split(/\s+/)[0] ?? me.user.fullName;
-  const readable = roster?.filter((r) => r.staff !== null) ?? [];
-  const uniqueStaff = new Set(readable.flatMap((r) => (r.staff ?? []).map((s) => s.employeeId))).size;
-  const noManager = readable.filter((r) => !(r.staff ?? []).some((s) => s.isManager));
+  const roster = overview?.activeBranches ?? null;
+  const noManager = roster?.filter((b) => b.staff !== null && b.staff.managers.length === 0) ?? [];
 
   return (
     <div className="page overview">
@@ -73,11 +56,17 @@ export default function OverviewPage() {
           {greeting(now)}, {firstName}
         </h1>
         <p className="overview__summary">
-          {plural(active.length, "active branch", "active branches")}
-          {inactive ? `, ${inactive} inactive` : ""}.
-          {roster && readable.length
-            ? ` ${plural(uniqueStaff, "person", "people")} on current staff assignments.`
-            : ""}
+          {overview ? (
+            <>
+              {plural(overview.branches.active, "active branch", "active branches")}
+              {overview.branches.inactive ? `, ${overview.branches.inactive} inactive` : ""}.
+              {overview.currentStaff !== null
+                ? ` ${plural(overview.currentStaff, "person", "people")} on current staff assignments.`
+                : ""}
+            </>
+          ) : (
+            "\u00a0"
+          )}
         </p>
       </header>
 
@@ -91,10 +80,10 @@ export default function OverviewPage() {
                 : `${noManager.length} branches have no manager`
             }
           >
-            {noManager.map((r, i) => (
-              <span key={r.branch.id}>
+            {noManager.map((b, i) => (
+              <span key={b.id}>
                 {i ? ", " : ""}
-                <Link href={`/branches/${r.branch.id}`}>{r.branch.name}</Link>
+                <Link href={`/branches/${b.id}`}>{b.name}</Link>
               </span>
             ))}
             . Assign one from the branch&apos;s Staff tab.
@@ -115,7 +104,7 @@ export default function OverviewPage() {
           </div>
           {rosterError ? (
             <ErrorState message={rosterError} />
-          ) : active.length === 0 ? (
+          ) : roster && roster.length === 0 ? (
             <EmptyState icon="building-2" title="No active branches">
               {can("branch.create") ? "Add a branch to get started." : "No branches are assigned to you."}
             </EmptyState>
@@ -131,10 +120,10 @@ export default function OverviewPage() {
                 </thead>
                 <tbody aria-busy={!roster}>
                   {!roster ? (
-                    <SkeletonRows columns={3} rows={Math.min(active.length, 4)} />
+                    <SkeletonRows columns={3} rows={3} />
                   ) : (
-                    roster.map(({ branch, staff }) => {
-                      const managers = (staff ?? []).filter((s) => s.isManager);
+                    roster.map((branch) => {
+                      const { staff } = branch;
                       return (
                         <tr key={branch.id}>
                           <td>
@@ -148,13 +137,13 @@ export default function OverviewPage() {
                           <td>
                             {staff === null ? (
                               <span className="subtle">Not visible to you</span>
-                            ) : managers.length ? (
-                              managers.map((m) => m.employee.fullName).join(", ")
+                            ) : staff.managers.length ? (
+                              staff.managers.map((m) => m.fullName).join(", ")
                             ) : (
                               <Badge tone="warning">None assigned</Badge>
                             )}
                           </td>
-                          <td className="num">{staff === null ? "—" : staff.length}</td>
+                          <td className="num">{staff === null ? "—" : staff.count}</td>
                         </tr>
                       );
                     })

@@ -8,6 +8,7 @@ import helmet from "helmet";
 import { AppModule } from "./app.module.js";
 import type { Env } from "./config/env.js";
 import { requestIdMiddleware } from "./common/http.js";
+import { createLogger, PinoNestLogger, requestLogMiddleware } from "./common/logger.js";
 
 const SAFE = new Set(["GET", "HEAD", "OPTIONS"]);
 
@@ -15,13 +16,15 @@ export async function createApp(
   env: Env,
   opts: { throttle?: boolean; logger?: boolean } = {},
 ): Promise<INestApplication> {
+  const logger = createLogger({ level: env.LOG_LEVEL, enabled: opts.logger !== false });
   const app = await NestFactory.create<NestExpressApplication>(AppModule.forRoot(env, opts), {
-    logger: opts.logger === false ? false : ["error", "warn", "log"],
+    logger: opts.logger === false ? false : new PinoNestLogger(logger),
     bodyParser: false,
   });
   app.set("trust proxy", env.TRUST_PROXY_HOPS);
   app.disable("x-powered-by");
   app.use(requestIdMiddleware);
+  if (opts.logger !== false) app.use(requestLogMiddleware(logger));
   app.use(
     helmet({
       contentSecurityPolicy: { directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } },
