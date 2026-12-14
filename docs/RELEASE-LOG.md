@@ -1,5 +1,30 @@
 # Release Log
 
+## 2026-12-14 — Phase 3 remainder (not deployed)
+
+- **Structured logging** (SECURITY §7): pino JSON logs; NestJS logs go through it. One line per request
+  with method, path (no query string), status, duration, request id and user id; never headers, cookies or
+  bodies. Passwords, tokens, cookies, authorization, IBAN, Emirates ID and medical fields are redacted.
+  `LOG_LEVEL` env variable.
+- **Overview summary** `GET /api/v1/overview`: branch counts, staff count and managers per active branch,
+  distinct people on current assignments, all limited to the caller's branch scope. The Overview page now
+  makes one request instead of one per branch.
+- **OpenAPI 3.1**: generated from route metadata, permissions and the zod schemas handlers already use.
+  `pnpm openapi` writes `docs/api/openapi.json`; a unit test fails when it is stale; `/api/docs` serves it
+  outside production. Response bodies are not described yet.
+- **Accessibility**: axe-core scan (WCAG 2.2 A/AA tags) of every Phase 3 screen and sign-in in e2e. It found
+  tertiary text at 4.15:1 on the page background; `--mat-500` darkened from #6b7389 to #5f677d (≥ 4.5:1 on
+  every background). Manual keyboard and screen-reader pass still to do.
+
+### Tests executed (local container, PostgreSQL 16, Node 22, Chromium)
+| Suite | Command | Result |
+|---|---|---|
+| Lint / format / design assets / typecheck / build | `pnpm lint`, `pnpm format:check`, `pnpm design:check`, `pnpm typecheck`, `pnpm build` | Clean |
+| Unit | `pnpm test` | **72 passed** (shared 12, api 60) |
+| Integration (real Postgres) | `pnpm test:integration` | **78 passed** |
+| E2E (real API + database, Playwright) | `pnpm test:e2e` | **12 passed** (adds the axe scan) |
+| Dependency audit | `pnpm audit --prod --audit-level high` | No known vulnerabilities |
+
 ## 2026-12-12 — Design direction 2 "Dojo indigo" (not deployed)
 
 The owner found direction 1 generic. New identity drawn from the academy: indigo structure, belt red used

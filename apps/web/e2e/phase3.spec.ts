@@ -227,8 +227,8 @@ for (const vp of VIEWPORTS) {
   });
 }
 
-// UX-004: automated WCAG 2.1 A/AA scan of every Phase 3 screen, signed in as the owner.
-test("screens have no automatically detectable WCAG 2.1 AA violations", async () => {
+// UX-004: automated WCAG 2.2 A/AA scan of every Phase 3 screen, signed in as the owner.
+test("screens have no automatically detectable WCAG 2.2 AA violations", async () => {
   await ownerPage.setViewportSize({ width: 1440, height: 900 });
   const report: string[] = [];
   for (const path of ["/", "/branches", shared.branchUrl!, "/staff", "/users", "/roles", "/audit"]) {
@@ -236,7 +236,7 @@ test("screens have no automatically detectable WCAG 2.1 AA violations", async ()
     await ownerPage.waitForLoadState("networkidle");
     await expect(ownerPage.locator(".skeleton-row")).toHaveCount(0);
     const result = await new AxeBuilder({ page: ownerPage })
-      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
       .analyze();
     for (const v of result.violations)
       report.push(
@@ -250,7 +250,7 @@ test("screens have no automatically detectable WCAG 2.1 AA violations", async ()
     await anon.goto(path);
     await anon.waitForLoadState("networkidle");
     const result = await new AxeBuilder({ page: anon })
-      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
       .analyze();
     for (const v of result.violations)
       report.push(

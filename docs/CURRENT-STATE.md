@@ -1,6 +1,6 @@
 # Current State
 
-_Last updated: 2026-12-12 (Phase 3 core foundation: API + web app)._
+_Last updated: 2026-12-14 (Phase 3 remainder: logging, Overview endpoint, OpenAPI, axe scan)._
 
 ## Phase status
 
@@ -9,7 +9,7 @@ _Last updated: 2026-12-12 (Phase 3 core foundation: API + web app)._
 | 0 | Engineering setup | **Done**: monorepo, lint/format/typecheck, dev database script; CI green on GitHub (run 48954801406, commit 24598b1) |
 | 1 | Requirements & architecture | **Draft, awaiting approval**: derived from the master prompt; approved SRS/TAIP not yet received (OD-001) |
 | 2 | Design system | **Draft, awaiting design review**: tokens, components, 10 static screens |
-| 3 | Core foundation | **API and web app implemented and tested locally**: sign-in, forced password change, roles and branch scope, branches, staff assignments, users/roles admin, audit log. Open: OpenAPI, structured logging, axe audit, MFA (OD-018) |
+| 3 | Core foundation | **API and web app implemented and tested locally**: sign-in, forced password change, roles and branch scope, branches, staff assignments, users/roles admin, audit log, Overview summary, structured logging, OpenAPI, automated axe scan. Open: MFA (OD-018), email password reset (OD-022), manual screen-reader pass |
 | 4–12 | Academy operations onward | Not started. Finance/fees/payroll rules blocked by open decisions |
 
 ## What exists
@@ -21,7 +21,9 @@ _Last updated: 2026-12-12 (Phase 3 core foundation: API + web app)._
 | UI kit | `packages/ui` | Design tokens/components from `design/`, Modal (native dialog), Field, states, toasts, icons |
 | Shared package | `packages/shared` | Permission catalogue, role templates, money helpers |
 | Database | `database/schema.prisma`, `database/migrations` | 2 migrations: tables, CHECKs, append-only audit, no-delete triggers, RLS, grants |
-| Tests | `apps/api/test`, `packages/shared/test`, `apps/web/e2e` | 63 unit + 71 integration (real PostgreSQL 16) + 11 e2e (Playwright, real API + database) |
+| Tests | `apps/api/test`, `packages/shared/test`, `apps/web/e2e` | 72 unit + 78 integration (real PostgreSQL 16) + 12 e2e (Playwright, real API + database, incl. axe WCAG 2.2 AA scan) |
+| API description | `docs/api/openapi.json` | OpenAPI 3.1 generated from routes + zod schemas (`pnpm openapi`); a unit test fails when stale; served at `/api/docs` outside production |
+| Logging | `apps/api/src/common/logger.ts` | pino JSON; redacts passwords, tokens, cookies, IBAN, Emirates ID, medical fields; request log without query/headers/body; `LOG_LEVEL` |
 | CI | `.github/workflows/ci.yml` | Lint, format, design-asset check, build, typecheck, unit, drift check, integration, audit; web e2e job; DB spike |
 | Dev database | `scripts/dev-db.sh` | start / stop / bootstrap (migrate + seed) |
 | Docs, skills, design | `docs/`, `.claude/skills/`, `design/` | Draft |
@@ -32,7 +34,7 @@ _Last updated: 2026-12-12 (Phase 3 core foundation: API + web app)._
 `GET /branches/{id}/staff` · `GET|POST /employees` · `GET|PATCH /employees/{id}` ·
 `POST /employees/{id}/assignments` · `PATCH /employee-assignments/{id}` · `POST /employee-assignments/{id}/end` ·
 `GET|POST /users` · `GET /users/{id}` · `POST /users/{id}/disable|enable|reset-password|role-assignments` ·
-`POST /role-assignments/{id}/revoke` · `GET|POST /roles` · `PATCH /roles/{id}` · `GET /audit-log` · `GET /health`
+`POST /role-assignments/{id}/revoke` · `GET|POST /roles` · `PATCH /roles/{id}` · `GET /audit-log` · `GET /overview` · `GET /health` (+ `GET /api/docs` outside production)
 
 ## Classification (master prompt §19)
 
@@ -43,7 +45,7 @@ _Last updated: 2026-12-12 (Phase 3 core foundation: API + web app)._
 | Partially implemented | Auth (no MFA, OD-018; no email password reset, needs email provider OD-022) |
 | Awaiting external provider | Payment gateway, WhatsApp Business API, email, hosting, breached-password API (OD-030) |
 | Awaiting business approval | All OPEN-DECISIONS items, Phase 3 defaults OD-025…OD-030 approved 2026-12-12 |
-| Not implemented | OpenAPI generation, structured logging (pino), automated accessibility scan, students onward |
+| Not implemented | MFA, email password reset, response schemas in OpenAPI, students onward (Phase 4) |
 
 ## Known blockers
 
@@ -64,5 +66,5 @@ _Last updated: 2026-12-12 (Phase 3 core foundation: API + web app)._
 5. Web: `pnpm --filter @redbelt/api dev` (port 4000) and `pnpm --filter @redbelt/web dev` (port 3000).
    E2E: `E2E_ADMIN_DATABASE_URL=postgresql://postgres@127.0.0.1:55433 pnpm test:e2e` (recreates the local
    `rb_e2e` database; builds with the e2e API URL; needs the API built).
-6. Next work: remaining Phase 3 items (OpenAPI, pino logging, axe audit), then Phase 4 after gate G1/G2.
+6. Next work: Phase 4 (academy operations) once the owner passes gate G1/G2 and answers OD-004, OD-005, OD-006, OD-007, OD-015 (or accepts the recommended defaults).
    Deployment note: read DEPLOYMENT §5a/5b (client IP behind the Next.js proxy; `API_URL` is build-time).

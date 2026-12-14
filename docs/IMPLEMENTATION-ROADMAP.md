@@ -34,12 +34,13 @@ Legend: ☑ done · ◐ in progress / draft awaiting approval · ☐ not started
 - ☑ Audit log API + viewer UI
 - ☑ E2E suite (Playwright, real API + database) in CI
 - ☑ Design direction 2 "Dojo indigo" (owner request): tokens, shell, sign-in, Overview home page
-- ☐ Overview summary endpoint (one request instead of one per branch)
-- ☐ Automated accessibility scan (axe) and screen-reader pass (UX-004)
+- ☑ Overview summary endpoint `GET /overview` (one request instead of one per branch)
+- ☑ Automated accessibility scan (axe, WCAG 2.2 A/AA tags) in e2e (UX-004)
+- ☐ Manual keyboard and screen-reader pass (UX-004)
 - ☐ Upload e2e screenshots from CI as an artifact (needs a verified action pin)
 - ☑ Permission-matrix test harness
-- ☐ OpenAPI generation (API-STANDARDS §Documentation)
-- ☐ Structured logging with redaction (pino, SECURITY.md §7)
+- ☑ OpenAPI 3.1 generation (`pnpm openapi` → docs/api/openapi.json; `/api/docs` outside production). Response body schemas not yet described
+- ☑ Structured logging with redaction (pino, SECURITY.md §7)
 - ☑ Delete `prototypes/python-branch-scope/` (replaced by `apps/api`)
 
 ## Phase 4 — Academy operations (gate G2)

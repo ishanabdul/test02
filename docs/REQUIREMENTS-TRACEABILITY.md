@@ -117,14 +117,14 @@ Status: `Designed` (documented, not built) · `Prototyped` (static screen) · `I
 | UX-001 | Premium minimal design system (tokens + shared components) defined bef | design/README.md | packages/ui (tokens synced from design/, components) | design:check in CI | Implemented |
 | UX-002 | Collapsible sidebar navigation with progressive disclosure. | design/README.md | — | — | Prototyped |
 | UX-003 | Desktop-first, tablet-friendly, mobile-responsive. | design/README.md | apps/web responsive shell (sidebar, icon rail, bottom nav) | e2e: 6 screens × 390/834/1440 px, no horizontal scroll, zero console errors | Verified |
-| UX-004 | WCAG 2.2 AA contrast, keyboard navigation, visible focus. | design/README.md | — | — | Designed |
+| UX-004 | WCAG 2.2 AA contrast, keyboard navigation, visible focus. | design/README.md | design tokens (tertiary text ≥ 4.5:1) | e2e: axe WCAG 2.2 A/AA scan of all Phase 3 screens + sign-in | In progress (manual keyboard/screen-reader pass pending) |
 | UX-005 | Ten initial screens prototyped and reviewed before full build. | design/README.md | — | — | Prototyped |
 | NFR-001 | Proposed availability 99.9% monthly (target, not guarantee) | DEPLOYMENT, DISASTER-RECOVERY | — | — | Designed |
 | NFR-002 | Proposed RPO ≤ 15 min, RTO ≤ 4 h | DEPLOYMENT, DISASTER-RECOVERY | — | — | Designed |
 | NFR-003 | p95 API latency < 500 ms for common reads at 2× planning volumes (prop | DEPLOYMENT, DISASTER-RECOVERY | — | — | Designed |
 | NFR-004 | Separate dev, staging, production with separate credentials and data | DEPLOYMENT, DISASTER-RECOVERY | — | — | Designed |
 | NFR-005 | Automated backups with tested restores | DEPLOYMENT, DISASTER-RECOVERY | — | — | Designed |
-| NFR-006 | Structured logging, error tracking, uptime monitoring | DEPLOYMENT, DISASTER-RECOVERY | — | — | Designed |
+| NFR-006 | Structured logging, error tracking, uptime monitoring | DEPLOYMENT, DISASTER-RECOVERY | apps/api/src/common/logger.ts (pino + redaction) | logger.test | In progress (error tracking, uptime monitoring need hosting, OD-017) |
 | NFR-007 | Precise monetary types; no floating point money | DEPLOYMENT, DISASTER-RECOVERY | — | — | Designed |
 | NFR-008 | Consistent time zones (branch timezone, UTC storage) and currencies | DEPLOYMENT, DISASTER-RECOVERY | — | — | Designed |
 | NFR-009 | English UI; Arabic/RTL readiness — Open (OD-019) | DEPLOYMENT, DISASTER-RECOVERY | — | — | Designed |
