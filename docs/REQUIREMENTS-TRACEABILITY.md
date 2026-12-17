@@ -51,11 +51,11 @@ Status: `Designed` (documented, not built) · `Prototyped` (static screen) · `I
 | ATT-004 | Duplicate attendance entries prevented. | DATABASE §3.6 | unique (session, student) | attendance.int, rls.int | Implemented |
 | ATT-005 | Restrictions: coaches → assigned classes; receptionists → authorised b | OD-006 | attendance.service (assigned coaches, branch scope) | attendance.int, permission-matrix.int | Implemented (API) |
 | ATT-006 | Attendance reports and history. | — | GET /students/:id/attendance | attendance.int | Partial: per-student history; reports later |
-| ATT-007 | PWA offline attendance: view cached schedules/class lists, record offl | DATABASE §3.6, ARCHITECTURE §6 | — | — | Designed |
-| ATT-008 | Offline mode excludes all financial, refund, payroll and approval acti | DATABASE §3.6, ARCHITECTURE §6 | — | — | Designed |
-| MEM-001 | Membership plans (monthly, quarterly, annual, as configured), registra | DATABASE §3.7 | — | — | Designed |
+| ATT-007 | PWA offline attendance: view cached schedules/class lists, record offl | DATABASE §3.6, ARCHITECTURE §6 | attendance.service (offline-pack, sync, sync-reviews); migration 20261217000200; /offline page, public/sw.js, src/lib/offline-store.ts; /attendance-reviews | attendance-sync.int, permission-matrix.int, e2e phase4-zoffline | Implemented |
+| ATT-008 | Offline mode excludes all financial, refund, payroll and approval acti | DATABASE §3.6, ARCHITECTURE §6 | sw.js caches only /offline and static files, never API responses; offline pack holds attendance only; sign-out clears the device store | e2e phase4-zoffline, attendance-sync.int | Implemented |
+| MEM-001 | Membership plans (monthly, quarterly, annual, as configured), registra | DATABASE §3.7 | apps/api/src/memberships (plans per branch or organisation-wide, price and registration fee as NUMERIC with currency); /membership-plans | memberships.int, permission-matrix.int, rls.int, e2e phase4-zmemberships | Implemented (no pricing rules, OD-008..010) |
 | MEM-002 | Discounts, sibling discounts, promotions — rules Open (OD-009). | DATABASE §3.7 | — | — | Designed |
-| MEM-003 | Pause, suspension, renewal, expiry, cancellation lifecycle. | DATABASE §3.7 | — | — | Designed |
+| MEM-003 | Pause, suspension, renewal, expiry, cancellation lifecycle. | DATABASE §3.7 | memberships.service: sell, pause, resume, cancel, renew; append-only membership_events; overlap exclusion constraint (OD-039, OD-040) | memberships.int, e2e phase4-zmemberships | Implemented (expiry is by end date; suspension = pause) |
 | MEM-004 | Refund rules — Open (OD-010). | DATABASE §3.7 | — | — | Designed |
 | MEM-005 | Proration — Open (OD-008). | DATABASE §3.7 | — | — | Designed |
 | MEM-006 | Outstanding balances and fee reminders. | DATABASE §3.7 | — | — | Designed |
@@ -106,7 +106,7 @@ Status: `Designed` (documented, not built) · `Prototyped` (static screen) · `I
 | NTF-001 | Integration-ready WhatsApp (official API) and email services with temp | ARCHITECTURE §7 | — | — | Designed |
 | NTF-002 | Fee reminders, admission follow-ups, class, attendance, booking, payme | ARCHITECTURE §7 | — | — | Designed |
 | NTF-003 | Opt-in/out and send log; no real sends without approval. | ARCHITECTURE §7 | — | — | Designed |
-| RPT-001 | Executive dashboard: active students, admissions, attendance, revenue  | ARCHITECTURE §8 | — | — | Prototyped |
+| RPT-001 | Executive dashboard: active students, admissions, attendance, revenue  | ARCHITECTURE §8 | overview/dashboard.service GET /dashboard; dashboard-stats on the Overview page | overview.int, permission-matrix.int, e2e phase3 overview | Partial: students, today, attendance, memberships; revenue after Phase 5 |
 | RPT-002 | Reports: students, admissions, attendance, fees, revenue, outstanding, | ARCHITECTURE §8 | — | — | Designed |
 | RPT-003 | Filters: branch (single/multi/all), date range, activity; historical i | ARCHITECTURE §8 | — | — | Designed |
 | RPT-004 | Controlled exports (permission `report.export`, audited). | ARCHITECTURE §8 | — | — | Designed |

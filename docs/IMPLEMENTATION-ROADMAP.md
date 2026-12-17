@@ -48,10 +48,11 @@ Students, guardians, duplicate detection, activities/programmes/levels, classes/
 conflict detection, waitlists, attendance (online), memberships (lifecycle without unapproved pricing rules),
 dashboard v1.
 
-Progress (2026-12-14): ☑ students, guardians, duplicate detection · ☑ activities, levels, age groups,
+Progress (2026-12-17): ☑ students, guardians, duplicate detection · ☑ activities, levels, age groups,
 programmes, ranks · ☑ facilities, classes, schedules, sessions, conflict detection, timetable ·
 ☑ enrolment, class places, waiting lists · ☑ attendance register (online) with corrections ·
-☐ memberships · ☐ dashboard v1 · ☐ offline attendance (ATT-007).
+☑ memberships (2026-12-17; no pricing rules) · ☑ dashboard v1 (no revenue until Phase 5) ·
+☑ offline attendance (ATT-007/008). Remaining for gate G2: owner review of OD-031..042.
 
 ## Phase 5 — Finance (gate G3; requires accountant sign-off on OD-008–013, OD-023)
 CoA, periods, ledger, invoices, receipts, allocation, credit notes, refunds (maker–checker), expenses,

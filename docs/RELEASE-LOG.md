@@ -1,5 +1,30 @@
 # Release Log
 
+## 2026-12-17 — Phase 4: memberships, dashboard v1, offline attendance (not deployed)
+
+- **Memberships**: plans per branch or for the whole organisation (length in months, price and
+  registration fee stored as exact decimals with currency). Sell a membership against an enrolment, pause,
+  resume (end date moves by the paused days), cancel with a last day and reason, renew from the day after
+  the end. Two memberships for the same enrolment can never overlap (database rule). History is append-only.
+  No discounts, proration or refunds: those rules are still open (OD-008..010). New open decisions
+  OD-039 (pauses), OD-040 (cancel and renew), OD-041 (plans).
+- **Dashboard v1** on the Overview page: active and new students, today's sessions and registers taken,
+  attendance over 7 days, current and paused memberships, and memberships ending in the next 14 days with
+  no renewal. Each figure only shows for people allowed to see it; branch scope is checked in the API.
+- **Offline attendance** at `/offline`: registers for today and the next 7 days are kept on the device;
+  marks made without a connection are saved on the device and sent when it returns. The server checks
+  everything again; a mark that clashes with someone else's change or comes after the day is held for a
+  manager under "Attendance to review" instead of overwriting (OD-042). Only attendance works offline.
+
+### Tests executed (local container, PostgreSQL 16, Node 22, Chromium)
+| Suite | Command | Result |
+|---|---|---|
+| Lint / typecheck / format | `pnpm lint`, `pnpm typecheck`, `pnpm format:check` | Clean |
+| Unit | `pnpm test` | **139 passed** (shared 12, api 127) |
+| Integration (real Postgres) | `pnpm test:integration` | **222 passed** (13 files) |
+| E2E (real API + database, Playwright) | `pnpm test:e2e` | **38 passed** (incl. going offline, reload served by the service worker, reconnect and send) |
+| Schema drift | `pnpm --filter @redbelt/api run db:drift` | No difference (checked after each migration) |
+
 ## 2026-12-14 — Phase 4: students, catalogue, classes, enrolment and attendance (not deployed)
 
 - **Students and guardians**: registration with duplicate warning, guardians and consent (OD-015a), medical

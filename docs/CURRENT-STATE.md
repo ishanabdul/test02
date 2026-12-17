@@ -1,6 +1,6 @@
 # Current State
 
-_Last updated: 2026-12-14 (Phase 4: students, catalogue, classes, enrolment and attendance)._
+_Last updated: 2026-12-17 (Phase 4 built: memberships, dashboard v1 and offline attendance added)._
 
 ## Phase status
 
@@ -10,7 +10,7 @@ _Last updated: 2026-12-14 (Phase 4: students, catalogue, classes, enrolment and 
 | 1 | Requirements & architecture | **Draft, awaiting approval**: derived from the master prompt; approved SRS/TAIP not yet received (OD-001) |
 | 2 | Design system | **Draft, awaiting design review**: tokens, components, 10 static screens |
 | 3 | Core foundation | **API and web app implemented and tested locally**: sign-in, forced password change, roles and branch scope, branches, staff assignments, users/roles admin, audit log, Overview summary, structured logging, OpenAPI, automated axe scan. Open: MFA (OD-018), email password reset (OD-022), manual screen-reader pass |
-| 4 | Academy operations | **In progress** (owner chose the recommended defaults for OD-004..007 and OD-015a): students, guardians, medical, emergency contacts, activities/levels/age groups/programmes/ranks, facilities, classes, schedules, sessions, timetable, clash detection, enrolment, class places, waiting list, attendance register with corrections, all API + screens + tests. Not started: memberships, dashboard v1, offline attendance (ATT-007) |
+| 4 | Academy operations | **Built, awaiting owner review (gate G2)** (owner chose the recommended defaults for OD-004..007 and OD-015a): students, guardians, medical, emergency contacts, activities/levels/age groups/programmes/ranks, facilities, classes, schedules, sessions, timetable, clash detection, enrolment, class places, waiting list, attendance register with corrections, memberships (plans, sell, pause, resume, cancel, renew; no pricing rules), dashboard v1, offline attendance registers with manager review, all API + screens + tests. Open with defaults: OD-031..042 |
 | 5–12 | Finance onward | Not started. Finance/fees/payroll rules blocked by open decisions |
 
 ## What exists
@@ -18,11 +18,11 @@ _Last updated: 2026-12-14 (Phase 4: students, catalogue, classes, enrolment and 
 | Area | Location | State |
 |---|---|---|
 | API (NestJS 12, ESM) | `apps/api` | Phase 3 and Phase 4 endpoints under `/api/v1` (see `docs/api/openapi.json`) |
-| Web app (Next.js 16, React 19) | `apps/web` | Design direction 2 "Dojo indigo" (design/README.md). Screens: / (overview), /login, /change-password, /branches, /branches/{id} (details, staff, activity), /staff, /users, /users/{id}, /roles, /audit, /students, /students/new, /students/{id}, /programmes, /activities, /classes, /classes/{id}, /timetable, /sessions/{id} (register). Proxies `/api/v1` to the API (same origin) |
+| Web app (Next.js 16, React 19) | `apps/web` | Design direction 2 "Dojo indigo" (design/README.md). Screens: / (overview), /login, /change-password, /branches, /branches/{id} (details, staff, activity), /staff, /users, /users/{id}, /roles, /audit, /students, /students/new, /students/{id}, /programmes, /activities, /classes, /classes/{id}, /timetable, /sessions/{id} (register), /membership-plans, /attendance-reviews, /offline (works without a connection, service worker `public/sw.js`). Proxies `/api/v1` to the API (same origin) |
 | UI kit | `packages/ui` | Design tokens/components from `design/`, Modal (native dialog), Field, states, toasts, icons |
 | Shared package | `packages/shared` | Permission catalogue, role templates, money helpers |
-| Database | `database/schema.prisma`, `database/migrations` | 6 migrations: identity/audit, RLS and grants, students, catalogue, classes and sessions (exclusion constraints), enrolment and attendance |
-| Tests | `apps/api/test`, `packages/shared/test`, `apps/web/e2e` | 134 unit + 189 integration (real PostgreSQL 16) + 30 e2e (Playwright, real API + database, incl. axe WCAG 2.2 AA scans) |
+| Database | `database/schema.prisma`, `database/migrations` | 8 migrations: identity/audit, RLS and grants, students, catalogue, classes and sessions (exclusion constraints), enrolment and attendance, memberships, offline attendance sync |
+| Tests | `apps/api/test`, `packages/shared/test`, `apps/web/e2e` | 139 unit + 222 integration (real PostgreSQL 16) + 38 e2e (Playwright, real API + database, incl. axe WCAG 2.2 AA scans) |
 | API description | `docs/api/openapi.json` | OpenAPI 3.1 generated from routes + zod schemas (`pnpm openapi`); a unit test fails when stale; served at `/api/docs` outside production |
 | Logging | `apps/api/src/common/logger.ts` | pino JSON; redacts passwords, tokens, cookies, IBAN, Emirates ID, medical fields; request log without query/headers/body; `LOG_LEVEL` |
 | CI | `.github/workflows/ci.yml` | Lint, format, design-asset check, build, typecheck, unit, drift check, integration, audit; web e2e job; DB spike |
@@ -46,7 +46,7 @@ _Last updated: 2026-12-14 (Phase 4: students, catalogue, classes, enrolment and 
 | Partially implemented | Auth (no MFA, OD-018; no email password reset, needs email provider OD-022) |
 | Awaiting external provider | Payment gateway, WhatsApp Business API, email, hosting, breached-password API (OD-030) |
 | Awaiting business approval | All OPEN-DECISIONS items, Phase 3 defaults OD-025…OD-030 approved 2026-12-12 |
-| Not implemented | MFA, email password reset, response schemas in OpenAPI, memberships, dashboard v1, offline attendance, Phase 5 onward |
+| Not implemented | MFA, email password reset, response schemas in OpenAPI, membership pricing rules (OD-008..010), revenue on the dashboard, Phase 5 onward |
 
 ## Known blockers
 
@@ -67,5 +67,5 @@ _Last updated: 2026-12-14 (Phase 4: students, catalogue, classes, enrolment and 
 5. Web: `pnpm --filter @redbelt/api dev` (port 4000) and `pnpm --filter @redbelt/web dev` (port 3000).
    E2E: `E2E_ADMIN_DATABASE_URL=postgresql://postgres@127.0.0.1:55433 pnpm test:e2e` (recreates the local
    `rb_e2e` database; builds with the e2e API URL; needs the API built).
-6. Next work: rest of Phase 4: memberships lifecycle (no pricing rules until decided), dashboard v1, then offline attendance (ATT-007). Work is on branch `claude/dazzling-hawking-vwma8g`; ask before opening a PR or merging.
+6. Next work: owner review of Phase 4 (gate G2) and OD-031..042; then Phase 5 (finance) once OD-008..013 and OD-023 are answered. Work is on branch `claude/dazzling-hawking-vwma8g`; ask before opening a PR or merging.
    Deployment note: read DEPLOYMENT §5a/5b (client IP behind the Next.js proxy; `API_URL` is build-time).
