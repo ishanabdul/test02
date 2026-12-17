@@ -25,3 +25,37 @@ export const StudentAttendanceQuery = z
     message: "Ask for at most a year at a time",
     path: ["to"],
   });
+
+// ---- offline sync (ATT-007) ------------------------------------------------------------------------
+
+export const OfflinePackQuery = z.object({
+  days: z.coerce.number().int().min(0).max(7).default(7),
+});
+
+export const SyncBody = z.strictObject({
+  deviceId: z.string().trim().min(1).max(100),
+  marks: z
+    .array(
+      z.strictObject({
+        clientUuid: Uuid,
+        sessionId: Uuid,
+        studentId: Uuid,
+        status: AttendanceStatus,
+        /** The record's version the device saw when it marked; null when there was no record. */
+        baseVersion: z.number().int().min(1).nullable(),
+        recordedAtDevice: z.iso.datetime({ offset: true }),
+      }),
+    )
+    .min(1)
+    .max(500)
+    .refine((v) => new Set(v.map((m) => m.clientUuid)).size === v.length, "A mark is listed twice"),
+});
+
+export const SyncReviewsQuery = z.object({
+  status: z.enum(["open", "resolved"]).default("open"),
+});
+
+export const ResolveReviewBody = z.strictObject({
+  action: z.enum(["apply", "dismiss"]),
+  reason: Reason,
+});

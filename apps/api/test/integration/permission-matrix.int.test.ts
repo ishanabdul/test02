@@ -162,6 +162,22 @@ beforeAll(async () => {
       data: { branchId: target!.id, sessionId: ids.session, studentId: student.id, status: "present" },
     })
   ).id;
+  ids.review = (
+    await h.owner.attendanceSyncItem.create({
+      data: {
+        clientUuid: randomUUID(),
+        branchId: target!.id,
+        sessionId: ids.session,
+        studentId: student.id,
+        status: "late",
+        deviceId: "matrix",
+        recordedAtDevice: new Date(),
+        userId: u.id,
+        result: "needs_review",
+        reasonCode: "CHANGED_ELSEWHERE",
+      },
+    })
+  ).id;
   const plan = await h.owner.membershipPlan.create({
     data: { branchId: target!.id, name: "Matrix plan", durationMonths: 1, price: "100", currency: "AED" },
   });
@@ -586,6 +602,32 @@ const routes: Route[] = [
     path: () => `/students/${ids.student}/attendance?from=2026-01-01&to=2026-12-31`,
     crossBranch: 404,
   },
+  { method: "get", path: () => "/attendance/offline-pack", crossBranch: "n/a" },
+  {
+    method: "post",
+    path: () => "/attendance/sync",
+    body: () => ({
+      deviceId: "matrix",
+      marks: [
+        {
+          clientUuid: randomUUID(),
+          sessionId: ids.session,
+          studentId: ids.student,
+          status: "present",
+          baseVersion: null,
+          recordedAtDevice: new Date().toISOString(),
+        },
+      ],
+    }),
+    crossBranch: "n/a",
+  },
+  { method: "get", path: () => "/attendance/sync-reviews", crossBranch: "n/a" },
+  {
+    method: "post",
+    path: () => `/attendance/sync-reviews/${ids.review}/resolve`,
+    body: () => ({ action: "dismiss", reason: "matrix" }),
+    crossBranch: 404,
+  },
   { method: "get", path: () => `/dashboard?branchId=${ids.branch}`, crossBranch: 403 },
   // Membership plans and memberships.
   { method: "get", path: () => "/membership-plans", crossBranch: "n/a" },
@@ -700,6 +742,26 @@ describe("permission matrix", () => {
     expect(memberships.body.data.map((x: { id: string }) => x.id)).not.toContain(ids.membership);
     const plans = await elsewhere.get("/membership-plans?status=all").expect(200);
     expect(plans.body.data.map((x: { id: string }) => x.id)).not.toContain(ids.plan);
+    const pack = await elsewhere.get("/attendance/offline-pack").expect(200);
+    expect(pack.body.data.map((x: { sessionId: string }) => x.sessionId)).not.toContain(ids.session);
+    const reviews = await elsewhere.get("/attendance/sync-reviews").expect(200);
+    expect(reviews.body.data.map((x: { id: string }) => x.id)).not.toContain(ids.review);
+    const synced = await elsewhere
+      .post("/attendance/sync", {
+        deviceId: "matrix",
+        marks: [
+          {
+            clientUuid: randomUUID(),
+            sessionId: ids.session,
+            studentId: ids.student,
+            status: "absent",
+            baseVersion: null,
+            recordedAtDevice: new Date().toISOString(),
+          },
+        ],
+      })
+      .expect(200);
+    expect(synced.body.results[0]).toMatchObject({ result: "rejected", reasonCode: "NOT_FOUND" });
     const dash = await elsewhere.get("/dashboard").expect(200);
     expect(dash.body.memberships.endingSoon).toEqual([]);
     expect(dash.body.students.active).toBe(0);

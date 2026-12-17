@@ -7,7 +7,16 @@ import { Access, Meta } from "../common/request.decorators.js";
 import { Uuid } from "../common/schemas.js";
 import { etag, parse, parseIfMatch } from "../common/validation.js";
 import { ApiDoc } from "../openapi/doc.js";
-import { CorrectBody, MakeupBody, MarkBody, StudentAttendanceQuery } from "./attendance.schemas.js";
+import {
+  CorrectBody,
+  MakeupBody,
+  MarkBody,
+  OfflinePackQuery,
+  ResolveReviewBody,
+  StudentAttendanceQuery,
+  SyncBody,
+  SyncReviewsQuery,
+} from "./attendance.schemas.js";
 import { AttendanceService } from "./attendance.service.js";
 
 @Controller()
@@ -81,5 +90,53 @@ export class AttendanceController {
     const studentId = parse(Uuid, id);
     const q = parse(StudentAttendanceQuery, query);
     return this.attendance.forStudent(access, studentId, q.from, q.to);
+  }
+
+  // ---- offline attendance (ATT-007) --------------------------------------------------------------
+
+  @RequireAnyPermission("attendance.write", "attendance.write_assigned")
+  @ApiDoc({
+    summary: "Registers you may mark from today up to 7 days ahead, for use without a connection",
+    query: OfflinePackQuery,
+  })
+  @Get("attendance/offline-pack")
+  offlinePack(@Access() access: AccessContext, @Query() query: unknown) {
+    return this.attendance.offlinePack(access, parse(OfflinePackQuery, query).days);
+  }
+
+  @RequireAnyPermission("attendance.write", "attendance.write_assigned")
+  @ApiDoc({
+    summary: "Send marks recorded on a device; safe to repeat (one result per clientUuid)",
+    body: SyncBody,
+  })
+  @Post("attendance/sync")
+  @HttpCode(200)
+  sync(@Access() access: AccessContext, @Body() body: unknown, @Meta() meta: RequestMeta) {
+    return this.attendance.sync(access, parse(SyncBody, body), meta);
+  }
+
+  @RequirePermission("attendance.correct")
+  @ApiDoc({ summary: "Synced marks held for review", query: SyncReviewsQuery })
+  @Get("attendance/sync-reviews")
+  syncReviews(@Access() access: AccessContext, @Query() query: unknown) {
+    return this.attendance.syncReviews(access, parse(SyncReviewsQuery, query).status);
+  }
+
+  @RequirePermission("attendance.correct")
+  @ApiDoc({
+    summary: "Apply (as a correction) or dismiss a held mark, with a reason",
+    body: ResolveReviewBody,
+  })
+  @Post("attendance/sync-reviews/:id/resolve")
+  @HttpCode(200)
+  resolve(
+    @Access() access: AccessContext,
+    @Param("id") id: string,
+    @Body() body: unknown,
+    @Meta() meta: RequestMeta,
+  ) {
+    const reviewId = parse(Uuid, id);
+    const { action, reason } = parse(ResolveReviewBody, body);
+    return this.attendance.resolveReview(access, reviewId, action, reason, meta);
   }
 }

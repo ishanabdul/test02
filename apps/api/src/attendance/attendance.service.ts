@@ -4,12 +4,12 @@ import type { AccessContext } from "../access/access-context.js";
 import { AuditService } from "../audit/audit.service.js";
 import type { RequestMeta } from "../auth/auth.service.js";
 import { lockVersion } from "../common/locking.js";
-import { Problems } from "../common/problem.js";
+import { ProblemError, Problems } from "../common/problem.js";
 import { dateOnly, toDate } from "../common/schemas.js";
 import { PrismaService, type Tx } from "../database/prisma.service.js";
 import { branchToday } from "../enrolments/enrolments.service.js";
-import type { Attendance, AttendanceChange } from "../generated/prisma/client.js";
-import type { MakeupBody, MarkBody } from "./attendance.schemas.js";
+import { type Attendance, type AttendanceChange, Prisma } from "../generated/prisma/client.js";
+import type { MakeupBody, MarkBody, SyncBody } from "./attendance.schemas.js";
 
 type Mark = z.infer<typeof MarkBody>["marks"][number];
 
@@ -321,6 +321,365 @@ export class AttendanceService {
         })),
       };
     });
+  }
+
+  // ---- offline attendance (ATT-007, ATT-008, OD-042) ------------------------------------------------
+
+  /**
+   * Registers the caller may mark from today to `days` ahead (branch-local dates), with the students
+   * expected and any marks already saved. Names and student numbers only: nothing medical, no
+   * guardians, nothing financial.
+   */
+  async offlinePack(access: AccessContext, days: number) {
+    const full = access.branchesFor("attendance.write");
+    const assigned = access.branchesFor("attendance.write_assigned");
+    if (full !== "all" && full.size === 0 && assigned !== "all" && assigned.size === 0)
+      throw Problems.forbidden();
+    return this.prisma.scoped(access, async (tx) => {
+      const me = (await tx.user.findUnique({ where: { id: access.userId }, select: { employeeId: true } }))
+        ?.employeeId;
+      const inSet = (set: typeof full, column: string) =>
+        set === "all" ? Prisma.sql`TRUE` : Prisma.sql`${Prisma.raw(column)} = ANY(${[...set]}::uuid[])`;
+      const sessions = await tx.$queryRaw<
+        {
+          id: string;
+          class_id: string;
+          class_name: string;
+          branch_id: string;
+          local_date: Date;
+          start_time: string;
+          end_time: string;
+        }[]
+      >`
+        SELECT s.id, s.class_id, c.name AS class_name, s.branch_id, s.local_date,
+               to_char(s.starts_at AT TIME ZONE b.timezone, 'HH24:MI') AS start_time,
+               to_char(s.ends_at AT TIME ZONE b.timezone, 'HH24:MI') AS end_time
+          FROM class_sessions s
+          JOIN classes c ON c.id = s.class_id
+          JOIN branches b ON b.id = s.branch_id
+         WHERE s.status <> 'cancelled'
+           AND s.local_date BETWEEN (now() AT TIME ZONE b.timezone)::date
+                                AND (now() AT TIME ZONE b.timezone)::date + ${days}::int
+           AND (${inSet(full, "s.branch_id")}
+                OR (${me ?? null}::uuid IS NOT NULL AND ${inSet(assigned, "s.branch_id")}
+                    AND EXISTS (SELECT 1 FROM session_coaches sc
+                                 WHERE sc.session_id = s.id AND sc.employee_id = ${me ?? null}::uuid AND sc.removed_at IS NULL)))
+         ORDER BY s.starts_at
+         LIMIT 100`;
+      const data = [];
+      for (const ses of sessions) {
+        const date = ses.local_date;
+        const members = await tx.classMember.findMany({
+          where: {
+            classId: ses.class_id,
+            joinedOn: { lte: date },
+            OR: [{ leftOn: null }, { leftOn: { gte: date } }],
+          },
+          include: { student: { select: { firstName: true, lastName: true, studentNo: true } } },
+        });
+        const records = await tx.attendance.findMany({ where: { sessionId: ses.id } });
+        const byStudent = new Map(records.map((r) => [r.studentId, r]));
+        data.push({
+          sessionId: ses.id,
+          classId: ses.class_id,
+          className: ses.class_name,
+          branchId: ses.branch_id,
+          date: dateOnly(date)!,
+          startTime: ses.start_time,
+          endTime: ses.end_time,
+          rows: members
+            .map((m) => {
+              const r = byStudent.get(m.studentId);
+              return {
+                studentId: m.studentId,
+                studentName: `${m.student.firstName} ${m.student.lastName}`,
+                studentNo: m.student.studentNo,
+                record: r ? { status: r.status, version: r.version } : null,
+              };
+            })
+            .sort((a, b) => a.studentName.localeCompare(b.studentName)),
+        });
+      }
+      return { generatedAt: new Date().toISOString(), data };
+    });
+  }
+
+  /**
+   * Apply marks recorded on a device. Idempotent on clientUuid: a mark already received returns its
+   * stored result. The server re-checks permission, session, register window and class membership.
+   * A mark that would replace a status someone else changed, or a change after the edit window, is
+   * held for review (needs_review) instead of being applied.
+   */
+  async sync(access: AccessContext, body: z.infer<typeof SyncBody>, meta: RequestMeta) {
+    const results = [];
+    for (const mark of body.marks) {
+      try {
+        results.push(
+          await this.syncOne(access, body.deviceId, mark, meta).catch((e: unknown) => {
+            // The same mark arriving twice at once: the second insert loses the race, so answer again
+            // from what the first stored.
+            if ((e as { code?: string }).code === "P2002")
+              return this.syncOne(access, body.deviceId, mark, meta);
+            throw e;
+          }),
+        );
+      } catch (e) {
+        if (!(e instanceof ProblemError)) throw e;
+        results.push({ clientUuid: mark.clientUuid, result: "rejected" as const, reasonCode: e.code });
+      }
+    }
+    return { results };
+  }
+
+  private async syncOne(
+    access: AccessContext,
+    deviceId: string,
+    mark: z.infer<typeof SyncBody>["marks"][number],
+    meta: RequestMeta,
+  ) {
+    return this.prisma.scoped(access, async (tx) => {
+      const seen = await tx.attendanceSyncItem.findUnique({ where: { clientUuid: mark.clientUuid } });
+      if (seen) {
+        if (seen.userId !== access.userId)
+          throw Problems.conflict("DUPLICATE_ID", "This mark id was already used");
+        return { clientUuid: mark.clientUuid, result: seen.result, reasonCode: seen.reasonCode };
+      }
+      const ctx = await this.context(tx, access, mark.sessionId);
+      const branchId = ctx.session.branchId;
+      const store = (result: string, reasonCode: string | null, attendanceId: string | null = null) =>
+        tx.attendanceSyncItem.create({
+          data: {
+            clientUuid: mark.clientUuid,
+            branchId,
+            sessionId: mark.sessionId,
+            studentId: mark.studentId,
+            status: mark.status,
+            baseVersion: mark.baseVersion,
+            deviceId,
+            recordedAtDevice: new Date(mark.recordedAtDevice),
+            userId: access.userId,
+            result,
+            reasonCode,
+            attendanceId,
+          },
+        });
+      const reject = async (code: string) => {
+        await store("rejected", code);
+        return { clientUuid: mark.clientUuid, result: "rejected" as const, reasonCode: code };
+      };
+      if (!ctx.canMark) return reject("FORBIDDEN");
+      const locked = await tx.$queryRaw<{ status: string }[]>`
+        SELECT status FROM class_sessions WHERE id = ${mark.sessionId}::uuid FOR UPDATE`;
+      if (locked[0]!.status === "cancelled") return reject("SESSION_CANCELLED");
+      if (ctx.date > ctx.today) return reject("REGISTER_NOT_OPEN");
+      const date = toDate(ctx.date);
+      const member = await tx.classMember.findFirst({
+        where: {
+          classId: ctx.session.classId,
+          studentId: mark.studentId,
+          joinedOn: { lte: date },
+          OR: [{ leftOn: null }, { leftOn: { gte: date } }],
+        },
+      });
+      if (!member) return reject("NOT_ON_REGISTER");
+
+      const windowOpen = ctx.today <= ctx.date;
+      const fullWriter = access.can("attendance.write", branchId);
+      const existing = await tx.attendance.findUnique({
+        where: { sessionId_studentId: { sessionId: mark.sessionId, studentId: mark.studentId } },
+      });
+      const review = async (code: string) => {
+        await store("needs_review", code, existing?.id ?? null);
+        return { clientUuid: mark.clientUuid, result: "needs_review" as const, reasonCode: code };
+      };
+      if (!existing) {
+        // After the day only reception and managers fill in empty marks (OD-038); a coach's late sync waits for review.
+        if (!windowOpen && !fullWriter) return review("REGISTER_CLOSED");
+        const a = await tx.attendance.create({
+          data: {
+            branchId,
+            sessionId: mark.sessionId,
+            studentId: mark.studentId,
+            classMemberId: member.id,
+            status: mark.status,
+            recordedBy: access.userId,
+            updatedBy: access.userId,
+            clientUuid: mark.clientUuid,
+            deviceId,
+            recordedAtDevice: new Date(mark.recordedAtDevice),
+          },
+        });
+        await this.markHeld(tx, access, mark.sessionId, locked[0]!.status);
+        await store("applied", null, a.id);
+        await this.log(
+          tx,
+          access,
+          meta,
+          "attendance.synced",
+          "class_session",
+          mark.sessionId,
+          null,
+          { studentId: mark.studentId, status: mark.status, deviceId },
+          branchId,
+        );
+        return { clientUuid: mark.clientUuid, result: "applied" as const, reasonCode: null };
+      }
+      if (existing.status === mark.status) {
+        await store("unchanged", null, existing.id);
+        return { clientUuid: mark.clientUuid, result: "unchanged" as const, reasonCode: null };
+      }
+      if (mark.baseVersion !== existing.version) return review("CHANGED_ELSEWHERE");
+      if (!windowOpen) return review("CORRECTION_REQUIRED");
+      await this.change(tx, access, existing, mark.status, existing.note, "edit", null);
+      await store("applied", null, existing.id);
+      await this.log(
+        tx,
+        access,
+        meta,
+        "attendance.synced",
+        "class_session",
+        mark.sessionId,
+        { studentId: mark.studentId, status: existing.status },
+        { studentId: mark.studentId, status: mark.status, deviceId },
+        branchId,
+      );
+      return { clientUuid: mark.clientUuid, result: "applied" as const, reasonCode: null };
+    });
+  }
+
+  /** Synced marks held for review at branches where the caller may correct attendance. */
+  async syncReviews(access: AccessContext, status: "open" | "resolved") {
+    const scope = access.branchesFor("attendance.correct");
+    if (scope !== "all" && scope.size === 0) throw Problems.forbidden();
+    return this.prisma.scoped(access, async (tx) => {
+      const rows = await tx.attendanceSyncItem.findMany({
+        where: {
+          ...(scope === "all" ? {} : { branchId: { in: [...scope] } }),
+          result: "needs_review",
+          resolvedAt: status === "open" ? null : { not: null },
+        },
+        include: {
+          student: { select: { firstName: true, lastName: true, studentNo: true } },
+          session: { include: { class: { select: { name: true } } } },
+          attendance: { select: { status: true, version: true } },
+        },
+        orderBy: { receivedAt: status === "open" ? "asc" : "desc" },
+        take: 200,
+      });
+      const users = await tx.user.findMany({
+        where: { id: { in: [...new Set(rows.flatMap((r) => [r.userId, r.resolvedBy ?? r.userId]))] } },
+        select: { id: true, fullName: true },
+      });
+      const userName = new Map(users.map((u) => [u.id, u.fullName]));
+      return {
+        data: rows.map((r) => ({
+          id: r.id,
+          branchId: r.branchId,
+          sessionId: r.sessionId,
+          className: r.session.class.name,
+          date: dateOnly(r.session.localDate)!,
+          studentId: r.studentId,
+          studentName: `${r.student.firstName} ${r.student.lastName}`,
+          studentNo: r.student.studentNo,
+          proposedStatus: r.status,
+          currentStatus: r.attendance?.status ?? null,
+          reasonCode: r.reasonCode,
+          recordedBy: userName.get(r.userId) ?? null,
+          recordedAtDevice: r.recordedAtDevice.toISOString(),
+          receivedAt: r.receivedAt.toISOString(),
+          resolution: r.resolution,
+          resolutionReason: r.resolutionReason,
+          resolvedBy: r.resolvedBy ? (userName.get(r.resolvedBy) ?? null) : null,
+          resolvedAt: r.resolvedAt?.toISOString() ?? null,
+        })),
+      };
+    });
+  }
+
+  /** Apply (as a correction with the reviewer's reason) or dismiss a held mark. */
+  async resolveReview(
+    access: AccessContext,
+    id: string,
+    action: "apply" | "dismiss",
+    reason: string,
+    meta: RequestMeta,
+  ) {
+    return this.prisma.scoped(access, async (tx) => {
+      const item = await tx.attendanceSyncItem.findUnique({ where: { id } });
+      if (
+        !item ||
+        item.result !== "needs_review" ||
+        (!access.can("attendance.read", item.branchId) && !access.can("attendance.correct", item.branchId))
+      )
+        throw Problems.notFound("Review");
+      access.requireAt("attendance.correct", item.branchId);
+      await tx.$queryRaw`SELECT id FROM attendance_sync_items WHERE id = ${id}::uuid FOR UPDATE`;
+      const fresh = await tx.attendanceSyncItem.findUniqueOrThrow({ where: { id } });
+      if (fresh.resolvedAt) throw Problems.conflict("ALREADY_RESOLVED", "This review is already resolved");
+      let attendanceId = fresh.attendanceId;
+      if (action === "apply") {
+        await tx.$queryRaw`SELECT id FROM attendance
+          WHERE session_id = ${fresh.sessionId}::uuid AND student_id = ${fresh.studentId}::uuid FOR UPDATE`;
+        const existing = await tx.attendance.findUnique({
+          where: { sessionId_studentId: { sessionId: fresh.sessionId, studentId: fresh.studentId } },
+        });
+        if (existing) {
+          if (existing.status !== fresh.status)
+            await this.change(tx, access, existing, fresh.status, existing.note, "correction", reason);
+          attendanceId = existing.id;
+        } else {
+          const s = await tx.classSession.findUniqueOrThrow({ where: { id: fresh.sessionId } });
+          if (s.status === "cancelled")
+            throw Problems.conflict("SESSION_CANCELLED", "This session was cancelled");
+          const a = await tx.attendance.create({
+            data: {
+              branchId: fresh.branchId,
+              sessionId: fresh.sessionId,
+              studentId: fresh.studentId,
+              status: fresh.status,
+              recordedBy: fresh.userId,
+              updatedBy: access.userId,
+              deviceId: fresh.deviceId,
+              recordedAtDevice: fresh.recordedAtDevice,
+              clientUuid: fresh.clientUuid,
+            },
+          });
+          await this.markHeld(tx, access, s.id, s.status);
+          attendanceId = a.id;
+        }
+      }
+      await tx.attendanceSyncItem.update({
+        where: { id },
+        data: {
+          resolvedAt: new Date(),
+          resolvedBy: access.userId,
+          resolution: action === "apply" ? "applied" : "dismissed",
+          resolutionReason: reason,
+          attendanceId,
+        },
+      });
+      await this.log(
+        tx,
+        access,
+        meta,
+        action === "apply" ? "attendance.review_applied" : "attendance.review_dismissed",
+        "class_session",
+        fresh.sessionId,
+        null,
+        { studentId: fresh.studentId, status: fresh.status },
+        fresh.branchId,
+        reason,
+      );
+      return { id, resolution: action === "apply" ? "applied" : "dismissed" };
+    });
+  }
+
+  private async markHeld(tx: Tx, access: AccessContext, sessionId: string, status: string) {
+    if (status === "scheduled")
+      await tx.classSession.update({
+        where: { id: sessionId },
+        data: { status: "held", version: { increment: 1 }, updatedAt: new Date(), updatedBy: access.userId },
+      });
   }
 
   // ---- helpers -----------------------------------------------------------------------------------

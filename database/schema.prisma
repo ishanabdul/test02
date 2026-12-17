@@ -228,18 +228,19 @@ model Student {
   updatedAt          DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
   updatedBy          String?   @map("updated_by") @db.Uuid
 
-  registeredBranch  Branch                 @relation(fields: [registeredBranchId], references: [id], onDelete: Restrict)
-  consentGuardian   Guardian?              @relation("StudentConsent", fields: [consentGuardianId], references: [id], onDelete: Restrict)
-  statusHistory     StudentStatusHistory[]
-  medical           StudentMedical?
-  guardians         StudentGuardian[]
-  emergencyContacts EmergencyContact[]
-  ranks             StudentRank[]
-  enrolments        Enrolment[]
-  classMemberships  ClassMember[]
-  waitlistEntries   WaitlistEntry[]
-  attendance        Attendance[]
-  memberships       Membership[]
+  registeredBranch    Branch                 @relation(fields: [registeredBranchId], references: [id], onDelete: Restrict)
+  consentGuardian     Guardian?              @relation("StudentConsent", fields: [consentGuardianId], references: [id], onDelete: Restrict)
+  statusHistory       StudentStatusHistory[]
+  medical             StudentMedical?
+  guardians           StudentGuardian[]
+  emergencyContacts   EmergencyContact[]
+  ranks               StudentRank[]
+  enrolments          Enrolment[]
+  classMemberships    ClassMember[]
+  waitlistEntries     WaitlistEntry[]
+  attendance          Attendance[]
+  memberships         Membership[]
+  attendanceSyncItems AttendanceSyncItem[]
 
   @@index([registeredBranchId])
   @@index([lastName, firstName])
@@ -576,13 +577,14 @@ model ClassSession {
   updatedAt         DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
   updatedBy         String?   @map("updated_by") @db.Uuid
 
-  class           Class          @relation(fields: [classId, branchId], references: [id, branchId], onDelete: Restrict, map: "class_sessions_class_id_branch_id_fkey")
-  schedule        ClassSchedule? @relation(fields: [scheduleId], references: [id], onDelete: Restrict)
-  facility        Facility?      @relation(fields: [facilityId, branchId], references: [id, branchId], onDelete: Restrict, map: "class_sessions_facility_id_branch_id_fkey")
-  rescheduledFrom ClassSession?  @relation("Reschedule", fields: [rescheduledFromId, branchId], references: [id, branchId], onDelete: Restrict, map: "class_sessions_rescheduled_from_id_branch_id_fkey")
-  rescheduledTo   ClassSession[] @relation("Reschedule")
-  coaches         SessionCoach[]
-  attendance      Attendance[]
+  class               Class                @relation(fields: [classId, branchId], references: [id, branchId], onDelete: Restrict, map: "class_sessions_class_id_branch_id_fkey")
+  schedule            ClassSchedule?       @relation(fields: [scheduleId], references: [id], onDelete: Restrict)
+  facility            Facility?            @relation(fields: [facilityId, branchId], references: [id, branchId], onDelete: Restrict, map: "class_sessions_facility_id_branch_id_fkey")
+  rescheduledFrom     ClassSession?        @relation("Reschedule", fields: [rescheduledFromId, branchId], references: [id, branchId], onDelete: Restrict, map: "class_sessions_rescheduled_from_id_branch_id_fkey")
+  rescheduledTo       ClassSession[]       @relation("Reschedule")
+  coaches             SessionCoach[]
+  attendance          Attendance[]
+  attendanceSyncItems AttendanceSyncItem[]
 
   @@unique([id, branchId])
   @@unique([scheduleId, localDate])
@@ -707,10 +709,11 @@ model Attendance {
   updatedAt        DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
   updatedBy        String?   @map("updated_by") @db.Uuid
 
-  session     ClassSession       @relation(fields: [sessionId, branchId], references: [id, branchId], onDelete: Restrict, map: "attendance_session_id_branch_id_fkey")
-  student     Student            @relation(fields: [studentId], references: [id], onDelete: Restrict)
-  classMember ClassMember?       @relation(fields: [classMemberId], references: [id], onDelete: Restrict)
-  changes     AttendanceChange[]
+  session             ClassSession         @relation(fields: [sessionId, branchId], references: [id, branchId], onDelete: Restrict, map: "attendance_session_id_branch_id_fkey")
+  student             Student              @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  classMember         ClassMember?         @relation(fields: [classMemberId], references: [id], onDelete: Restrict)
+  changes             AttendanceChange[]
+  attendanceSyncItems AttendanceSyncItem[]
 
   @@unique([sessionId, studentId])
   @@index([studentId])
@@ -815,4 +818,33 @@ model MembershipEvent {
 
   @@index([membershipId])
   @@map("membership_events")
+}
+
+/// Each mark an offline device sent, once per client_uuid, with what happened to it (ATT-007, OD-042).
+model AttendanceSyncItem {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clientUuid       String    @unique @map("client_uuid") @db.Uuid
+  branchId         String    @map("branch_id") @db.Uuid
+  sessionId        String    @map("session_id") @db.Uuid
+  studentId        String    @map("student_id") @db.Uuid
+  status           String
+  baseVersion      Int?      @map("base_version")
+  deviceId         String    @map("device_id")
+  recordedAtDevice DateTime  @map("recorded_at_device") @db.Timestamptz(6)
+  userId           String    @map("user_id") @db.Uuid
+  receivedAt       DateTime  @default(now()) @map("received_at") @db.Timestamptz(6)
+  result           String
+  reasonCode       String?   @map("reason_code")
+  attendanceId     String?   @map("attendance_id") @db.Uuid
+  resolvedAt       DateTime? @map("resolved_at") @db.Timestamptz(6)
+  resolvedBy       String?   @map("resolved_by") @db.Uuid
+  resolution       String?
+  resolutionReason String?   @map("resolution_reason")
+
+  session    ClassSession @relation(fields: [sessionId, branchId], references: [id, branchId], onDelete: Restrict, map: "attendance_sync_items_session_id_branch_id_fkey")
+  student    Student      @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  attendance Attendance?  @relation(fields: [attendanceId], references: [id], onDelete: Restrict)
+
+  @@index([branchId, result])
+  @@map("attendance_sync_items")
 }
