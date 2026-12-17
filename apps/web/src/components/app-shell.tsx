@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useCallback } from "react";
 import { api, setCsrfToken } from "@/lib/api";
+import { offlineStore } from "@/lib/offline-store";
 import { initials } from "@/lib/format";
 import { SessionProvider, useSession } from "@/lib/session";
 import { Brandmark } from "./brand";
@@ -51,6 +52,20 @@ const NAV: { group: string; items: NavItem[] }[] = [
         short: "Programmes",
         icon: "calendar-days",
         permission: "programme.read",
+      },
+      {
+        href: "/offline",
+        label: "Offline registers",
+        short: "Offline",
+        icon: "cloud-off",
+        permission: ["attendance.write", "attendance.write_assigned"],
+      },
+      {
+        href: "/attendance-reviews",
+        label: "Attendance to review",
+        short: "Review",
+        icon: "check-check",
+        permission: "attendance.correct",
       },
       { href: "/staff", label: "Staff", short: "Staff", icon: "id-card", permission: "employee.read" },
     ],
@@ -111,6 +126,8 @@ function Shell({ children }: { children: ReactNode }) {
       /* already signed out */
     }
     setCsrfToken(null);
+    // Registers kept for offline use belong to this user only (OD-042).
+    await offlineStore.clear();
     router.replace("/login");
   }
 

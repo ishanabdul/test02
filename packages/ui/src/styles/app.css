@@ -460,3 +460,7 @@ dialog::backdrop {
 .stats--2 { --stat-cols: 2; }
 .stats--3 { --stat-cols: 3; }
 @media (max-width: 767px) { .stats--3 { --stat-cols: 2; } .stats--1, .stats--2 { --stat-cols: 1; } }
+
+/* Offline registers: a single column that works on a phone without the app shell. */
+.offline { max-width: 760px; margin-inline: auto; padding: var(--space-6) var(--space-4) var(--space-10); }
+.offline__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); margin-block-end: var(--space-6); }
