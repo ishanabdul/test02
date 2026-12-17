@@ -44,6 +44,7 @@ model Branch {
   rankAwards          StudentRank[]
   facilities          Facility[]
   classes             Class[]
+  membershipPlans     MembershipPlan[]
 
   @@map("branches")
 }
@@ -238,6 +239,7 @@ model Student {
   classMemberships  ClassMember[]
   waitlistEntries   WaitlistEntry[]
   attendance        Attendance[]
+  memberships       Membership[]
 
   @@index([registeredBranchId])
   @@index([lastName, firstName])
@@ -418,12 +420,13 @@ model Programme {
   updatedAt   DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
   updatedBy   String?  @map("updated_by") @db.Uuid
 
-  branch     Branch      @relation(fields: [branchId], references: [id], onDelete: Restrict)
-  activity   Activity    @relation(fields: [activityId], references: [id], onDelete: Restrict)
-  level      Level?      @relation(fields: [levelId, activityId], references: [id, activityId], onDelete: Restrict, map: "programmes_level_id_activity_id_fkey")
-  ageGroup   AgeGroup?   @relation(fields: [ageGroupId], references: [id], onDelete: Restrict)
-  classes    Class[]
-  enrolments Enrolment[]
+  branch          Branch           @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  activity        Activity         @relation(fields: [activityId], references: [id], onDelete: Restrict)
+  level           Level?           @relation(fields: [levelId, activityId], references: [id, activityId], onDelete: Restrict, map: "programmes_level_id_activity_id_fkey")
+  ageGroup        AgeGroup?        @relation(fields: [ageGroupId], references: [id], onDelete: Restrict)
+  classes         Class[]
+  enrolments      Enrolment[]
+  membershipPlans MembershipPlan[]
 
   @@unique([branchId, name])
   @@unique([id, branchId])
@@ -627,10 +630,11 @@ model Enrolment {
   updatedAt   DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
   updatedBy   String?   @map("updated_by") @db.Uuid
 
-  student   Student         @relation(fields: [studentId], references: [id], onDelete: Restrict)
-  programme Programme       @relation(fields: [programmeId, branchId], references: [id, branchId], onDelete: Restrict, map: "enrolments_programme_id_branch_id_fkey")
-  members   ClassMember[]
-  waitlist  WaitlistEntry[]
+  student     Student         @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  programme   Programme       @relation(fields: [programmeId, branchId], references: [id, branchId], onDelete: Restrict, map: "enrolments_programme_id_branch_id_fkey")
+  members     ClassMember[]
+  waitlist    WaitlistEntry[]
+  memberships Membership[]
 
   @@unique([id, branchId])
   @@index([studentId])
@@ -729,4 +733,85 @@ model AttendanceChange {
 
   @@index([attendanceId])
   @@map("attendance_changes")
+}
+
+/// Membership plans: price and length offered at a branch (or organisation-wide). MEM-001, OD-041.
+model MembershipPlan {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId        String?  @map("branch_id") @db.Uuid
+  programmeId     String?  @map("programme_id") @db.Uuid
+  name            String
+  durationMonths  Int      @map("duration_months")
+  price           Decimal  @db.Decimal(14, 3)
+  registrationFee Decimal  @default(0) @map("registration_fee") @db.Decimal(14, 3)
+  currency        String   @db.Char(3)
+  isActive        Boolean  @default(true) @map("is_active")
+  version         Int      @default(1)
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy       String?  @map("created_by") @db.Uuid
+  updatedAt       DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy       String?  @map("updated_by") @db.Uuid
+
+  branch      Branch?      @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  programme   Programme?   @relation(fields: [programmeId, branchId], references: [id, branchId], onDelete: Restrict, map: "membership_plans_programme_id_branch_id_fkey")
+  memberships Membership[]
+
+  @@index([branchId])
+  @@map("membership_plans")
+}
+
+/// A membership sold on an enrolment. Sale details are fixed; lifecycle via events. MEM-003.
+model Membership {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId        String    @map("branch_id") @db.Uuid
+  studentId       String    @map("student_id") @db.Uuid
+  enrolmentId     String    @map("enrolment_id") @db.Uuid
+  planId          String    @map("plan_id") @db.Uuid
+  planName        String    @map("plan_name")
+  durationMonths  Int       @map("duration_months")
+  price           Decimal   @db.Decimal(14, 3)
+  registrationFee Decimal   @map("registration_fee") @db.Decimal(14, 3)
+  currency        String    @db.Char(3)
+  startDate       DateTime  @map("start_date") @db.Date
+  endDate         DateTime  @map("end_date") @db.Date
+  status          String    @default("active")
+  pausedFrom      DateTime? @map("paused_from") @db.Date
+  cancelledOn     DateTime? @map("cancelled_on") @db.Date
+  cancelReason    String?   @map("cancel_reason")
+  renewedFromId   String?   @unique @map("renewed_from_id") @db.Uuid
+  version         Int       @default(1)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy       String?   @map("created_by") @db.Uuid
+  updatedAt       DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy       String?   @map("updated_by") @db.Uuid
+
+  enrolment   Enrolment         @relation(fields: [enrolmentId, branchId], references: [id, branchId], onDelete: Restrict, map: "memberships_enrolment_id_branch_id_fkey")
+  student     Student           @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  plan        MembershipPlan    @relation(fields: [planId], references: [id], onDelete: Restrict)
+  renewedFrom Membership?       @relation("MembershipRenewal", fields: [renewedFromId], references: [id], onDelete: Restrict)
+  renewedBy   Membership?       @relation("MembershipRenewal")
+  events      MembershipEvent[]
+
+  @@index([studentId])
+  @@index([enrolmentId])
+  @@index([branchId, endDate])
+  @@map("memberships")
+}
+
+/// Membership history: sold, paused, resumed, cancelled, renewed. Never changed or deleted.
+model MembershipEvent {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  membershipId String    @map("membership_id") @db.Uuid
+  branchId     String    @map("branch_id") @db.Uuid
+  kind         String
+  fromDate     DateTime? @map("from_date") @db.Date
+  toDate       DateTime? @map("to_date") @db.Date
+  reason       String?
+  createdBy    String?   @map("created_by") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  membership Membership @relation(fields: [membershipId], references: [id], onDelete: Restrict)
+
+  @@index([membershipId])
+  @@map("membership_events")
 }

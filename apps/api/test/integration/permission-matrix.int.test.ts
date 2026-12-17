@@ -11,6 +11,7 @@ import { CatalogueController } from "../../src/catalogue/catalogue.controller.js
 import { AttendanceController } from "../../src/attendance/attendance.controller.js";
 import { ClassesController } from "../../src/classes/classes.controller.js";
 import { EnrolmentsController } from "../../src/enrolments/enrolments.controller.js";
+import { MembershipsController } from "../../src/memberships/memberships.controller.js";
 import { OverviewController } from "../../src/overview/overview.controller.js";
 import { StaffController } from "../../src/staff/staff.controller.js";
 import { StudentsController } from "../../src/students/students.controller.js";
@@ -159,6 +160,27 @@ beforeAll(async () => {
   ids.attendance = (
     await h.owner.attendance.create({
       data: { branchId: target!.id, sessionId: ids.session, studentId: student.id, status: "present" },
+    })
+  ).id;
+  const plan = await h.owner.membershipPlan.create({
+    data: { branchId: target!.id, name: "Matrix plan", durationMonths: 1, price: "100", currency: "AED" },
+  });
+  ids.plan = plan.id;
+  ids.membership = (
+    await h.owner.membership.create({
+      data: {
+        branchId: target!.id,
+        studentId: student.id,
+        enrolmentId: enrolment.id,
+        planId: plan.id,
+        planName: plan.name,
+        durationMonths: 1,
+        price: "100",
+        registrationFee: "0",
+        currency: "AED",
+        startDate: new Date("2026-01-01"),
+        endDate: new Date("2026-01-31"),
+      },
     })
   ).id;
   nobody = await login(h, await makeUser(h, []));
@@ -564,6 +586,59 @@ const routes: Route[] = [
     path: () => `/students/${ids.student}/attendance?from=2026-01-01&to=2026-12-31`,
     crossBranch: 404,
   },
+  // Membership plans and memberships.
+  { method: "get", path: () => "/membership-plans", crossBranch: "n/a" },
+  {
+    method: "post",
+    path: () => "/membership-plans",
+    body: () => ({
+      branchId: ids.branch,
+      name: "Matrix new",
+      durationMonths: 1,
+      price: "1.00",
+      currency: "AED",
+    }),
+    crossBranch: 404,
+  },
+  {
+    method: "patch",
+    path: () => `/membership-plans/${ids.plan}`,
+    body: () => ({ price: "2.00" }),
+    crossBranch: 404,
+  },
+  { method: "get", path: () => `/enrolments/${ids.enrolment}/membership-plans`, crossBranch: 404 },
+  { method: "get", path: () => `/students/${ids.student}/memberships`, crossBranch: 404 },
+  { method: "get", path: () => "/memberships", crossBranch: "n/a" },
+  {
+    method: "post",
+    path: () => `/enrolments/${ids.enrolment}/memberships`,
+    body: () => ({ planId: ids.plan, startDate: "2026-03-01" }),
+    crossBranch: 404,
+  },
+  {
+    method: "post",
+    path: () => `/memberships/${ids.membership}/pause`,
+    body: () => ({ from: "2026-01-10", reason: "matrix" }),
+    crossBranch: 404,
+  },
+  {
+    method: "post",
+    path: () => `/memberships/${ids.membership}/resume`,
+    body: () => ({ on: "2026-01-20" }),
+    crossBranch: 404,
+  },
+  {
+    method: "post",
+    path: () => `/memberships/${ids.membership}/cancel`,
+    body: () => ({ lastDay: "2026-01-20", reason: "matrix" }),
+    crossBranch: 404,
+  },
+  {
+    method: "post",
+    path: () => `/memberships/${ids.membership}/renew`,
+    body: () => ({}),
+    crossBranch: 404,
+  },
 ];
 
 const call = (c: Client, r: Route) =>
@@ -577,7 +652,7 @@ const call = (c: Client, r: Route) =>
           r
             .path()
             .match(
-              /(deactivate|activate|end|withdraw|reactivate|consent|remove|close|reopen|cancel|reschedule|leave|correct)$/,
+              /(deactivate|activate|end|withdraw|reactivate|consent|remove|close|reopen|cancel|reschedule|leave|correct|pause|resume|renew)$/,
             )
           ? ifMatch
           : {},
@@ -620,6 +695,10 @@ describe("permission matrix", () => {
     expect(sessions.body.data.map((x: { id: string }) => x.id)).not.toContain(ids.session);
     const facilities = await elsewhere.get("/facilities?status=all").expect(200);
     expect(facilities.body.data.map((x: { id: string }) => x.id)).not.toContain(ids.facility);
+    const memberships = await elsewhere.get("/memberships").expect(200);
+    expect(memberships.body.data.map((x: { id: string }) => x.id)).not.toContain(ids.membership);
+    const plans = await elsewhere.get("/membership-plans?status=all").expect(200);
+    expect(plans.body.data.map((x: { id: string }) => x.id)).not.toContain(ids.plan);
     const overview = await elsewhere.get("/overview").expect(200);
     expect(overview.body.activeBranches.map((b: { id: string }) => b.id)).not.toContain(ids.branch);
   });
@@ -643,6 +722,7 @@ describe("permission matrix", () => {
       ClassesController,
       EnrolmentsController,
       AttendanceController,
+      MembershipsController,
     ]
       .flatMap((c) =>
         Object.getOwnPropertyNames(c.prototype).map(

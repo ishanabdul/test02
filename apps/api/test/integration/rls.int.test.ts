@@ -325,4 +325,73 @@ describe("row-level security and privileges (database layer)", () => {
         asApp({ "app.all_branches": "on" }, sql, [sql.includes("attendance") ? at.id : en.id]),
       ).rejects.toThrow();
   });
+
+  it("membership rows follow their branch; organisation-wide plans need an organisation-wide caller", async () => {
+    const [a, b] = await makeBranches(h, 2);
+    const act = await h.owner.activity.create({ data: { name: `Rls Mem ${Date.now()}` } });
+    const prog = await h.owner.programme.create({ data: { branchId: b!.id, activityId: act.id, name: "P" } });
+    const st = await h.owner.student.create({
+      data: { registeredBranchId: b!.id, firstName: "Rls", lastName: "Mem" },
+    });
+    const en = await h.owner.enrolment.create({
+      data: { branchId: b!.id, studentId: st.id, programmeId: prog.id, startDate: new Date("2026-01-01") },
+    });
+    const plan = await h.owner.membershipPlan.create({
+      data: { branchId: b!.id, name: "B plan", durationMonths: 1, price: "10", currency: "AED" },
+    });
+    const org = await h.owner.membershipPlan.create({
+      data: { branchId: null, name: `Org ${Date.now()}`, durationMonths: 1, price: "10", currency: "AED" },
+    });
+    const m = await h.owner.membership.create({
+      data: {
+        branchId: b!.id,
+        studentId: st.id,
+        enrolmentId: en.id,
+        planId: plan.id,
+        planName: "B plan",
+        durationMonths: 1,
+        price: "10",
+        registrationFee: "0",
+        currency: "AED",
+        startDate: new Date("2026-01-01"),
+        endDate: new Date("2026-01-31"),
+      },
+    });
+    const onlyA = { "app.branch_ids": a!.id };
+    expect(await asApp(onlyA, "SELECT 1 FROM memberships WHERE id = $1", [m.id])).toHaveLength(0);
+    expect(await asApp(onlyA, "SELECT 1 FROM membership_plans WHERE id = $1", [plan.id])).toHaveLength(0);
+    expect(await asApp(onlyA, "SELECT 1 FROM membership_plans WHERE id = $1", [org.id])).toHaveLength(1);
+    // A branch-scoped caller can neither change nor add organisation-wide plans.
+    expect(
+      await asApp(onlyA, "UPDATE membership_plans SET name = 'x' WHERE id = $1 RETURNING id", [org.id]),
+    ).toHaveLength(0);
+    await expect(
+      asApp(
+        onlyA,
+        "INSERT INTO membership_plans (name, duration_months, price, currency) VALUES ('Sneaky', 1, 1, 'AED')",
+      ),
+    ).rejects.toThrow(/row-level security/);
+    // Overlapping memberships on one enrolment are refused by the database itself.
+    await expect(
+      h.owner.membership.create({
+        data: {
+          branchId: b!.id,
+          studentId: st.id,
+          enrolmentId: en.id,
+          planId: plan.id,
+          planName: "B plan",
+          durationMonths: 1,
+          price: "10",
+          registrationFee: "0",
+          currency: "AED",
+          startDate: new Date("2026-01-31"),
+          endDate: new Date("2026-02-27"),
+        },
+      }),
+    ).rejects.toThrow();
+    for (const sql of ["DELETE FROM memberships WHERE id = $1", "DELETE FROM membership_plans WHERE id = $1"])
+      await expect(
+        asApp({ "app.all_branches": "on" }, sql, [sql.includes("plans") ? plan.id : m.id]),
+      ).rejects.toThrow();
+  });
 });

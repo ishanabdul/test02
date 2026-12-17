@@ -140,6 +140,16 @@ export class EnrolmentsService {
         throw Problems.conflict("ENROLMENT_ENDED", "This enrolment has already ended");
       if (endDate < dateOnly(e.startDate)!)
         throw Problems.validation([{ path: "endDate", message: "Must not be before the start date" }]);
+      // OD-040: memberships are not ended silently (money may be involved); staff cancel them first.
+      const running = await tx.membership.findFirst({
+        where: { enrolmentId: id, status: { not: "cancelled" }, endDate: { gt: toDate(endDate) } },
+      });
+      if (running)
+        throw Problems.conflict(
+          "MEMBERSHIP_RUNNING",
+          "A membership on this enrolment runs past this date",
+          `Cancel or shorten the membership "${running.planName}" first.`,
+        );
       const after = await tx.enrolment.update({
         where: { id },
         data: {
