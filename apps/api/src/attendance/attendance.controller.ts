@@ -136,7 +136,7 @@ export class AttendanceController {
     @Meta() meta: RequestMeta,
   ) {
     const reviewId = parse(Uuid, id);
-    const { action, reason } = parse(ResolveReviewBody, body);
-    return this.attendance.resolveReview(access, reviewId, action, reason, meta);
+    const { action, reason, currentVersion } = parse(ResolveReviewBody, body);
+    return this.attendance.resolveReview(access, reviewId, action, reason, currentVersion, meta);
   }
 }

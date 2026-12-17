@@ -152,8 +152,22 @@ describe("offline attendance (ATT-007, ATT-008, OD-042)", () => {
       reasonCode: "CHANGED_ELSEWHERE",
     });
     expect((await w.coach.get("/attendance/sync-reviews")).status).toBe(403);
+    // Applying against a version the manager did not see is refused, so a newer mark is never overwritten.
+    expect(
+      (
+        await manager.post(`/attendance/sync-reviews/${item.id}/resolve`, {
+          action: "apply",
+          reason: "Coach confirmed",
+          currentVersion: item.currentVersion - 1,
+        })
+      ).status,
+    ).toBe(412);
     await manager
-      .post(`/attendance/sync-reviews/${item.id}/resolve`, { action: "apply", reason: "Coach confirmed" })
+      .post(`/attendance/sync-reviews/${item.id}/resolve`, {
+        action: "apply",
+        reason: "Coach confirmed",
+        currentVersion: item.currentVersion,
+      })
       .expect(200);
     const rec = await h.owner.attendance.findFirstOrThrow({
       where: { sessionId: today.id },
@@ -174,8 +188,13 @@ describe("offline attendance (ATT-007, ATT-008, OD-042)", () => {
       (await other.get("/attendance/sync-reviews").expect(200)).body.data.map((r: { id: string }) => r.id),
     ).not.toContain(item.id);
     expect(
-      (await other.post(`/attendance/sync-reviews/${item.id}/resolve`, { action: "apply", reason: "x x x" }))
-        .status,
+      (
+        await other.post(`/attendance/sync-reviews/${item.id}/resolve`, {
+          action: "apply",
+          reason: "x x x",
+          currentVersion: 1,
+        })
+      ).status,
     ).toBe(404);
   });
 
@@ -247,6 +266,99 @@ describe("offline attendance (ATT-007, ATT-008, OD-042)", () => {
       "rejected:NOT_FOUND",
     ]);
     expect(await h.owner.attendance.count({ where: { sessionId: foreign.id } })).toBe(0);
+  });
+
+  it("a second tap sent while the first was on its way is not held as someone else's change", async () => {
+    const w = await world();
+    const today = await w.session(dubaiDate(), 12);
+    await sync(w.coach, mark(today.id, w.student.id, "present"));
+    // The device still had no version for this student when the coach tapped again.
+    expect((await sync(w.coach, mark(today.id, w.student.id, "late"))).body.results[0].result).toBe(
+      "applied",
+    );
+    expect((await h.owner.attendance.findFirstOrThrow({ where: { sessionId: today.id } })).status).toBe(
+      "late",
+    );
+  });
+
+  it("a review shows the mark as it is now and applies only against it, and only for a student on the register", async () => {
+    const w = await world();
+    const yesterday = await w.session(dubaiDate(-1), 13);
+    await sync(w.coach, mark(yesterday.id, w.student.id, "present"));
+    const manager = await loginAs(h, [{ role: "branch_manager", branchId: w.branch.id }]);
+    const find = async () =>
+      (await manager.get("/attendance/sync-reviews").expect(200)).body.data.find(
+        (r: { sessionId: string }) => r.sessionId === yesterday.id,
+      );
+    const held = await find();
+    expect(held).toMatchObject({ reasonCode: "REGISTER_CLOSED", currentStatus: null, currentVersion: null });
+
+    // Reception records "excused" afterwards; the review now shows it.
+    const reception = await loginAs(h, [{ role: "receptionist", branchId: w.branch.id }]);
+    expect((await sync(reception, mark(yesterday.id, w.student.id, "excused"))).body.results[0].result).toBe(
+      "applied",
+    );
+    const now = await find();
+    expect(now).toMatchObject({ currentStatus: "excused", currentVersion: 1 });
+    // Applying with what the manager saw before is refused.
+    expect(
+      (
+        await manager.post(`/attendance/sync-reviews/${held.id}/resolve`, {
+          action: "apply",
+          reason: "Coach confirmed",
+          currentVersion: null,
+        })
+      ).status,
+    ).toBe(412);
+    expect(
+      (
+        await manager.post(`/attendance/sync-reviews/${held.id}/resolve`, {
+          action: "apply",
+          reason: "Coach confirmed",
+        })
+      ).status,
+    ).toBe(400);
+    expect((await h.owner.attendance.findFirstOrThrow({ where: { sessionId: yesterday.id } })).status).toBe(
+      "excused",
+    );
+
+    // A held mark for a student who has since left the class is not applied.
+    const before = await w.session(dubaiDate(-2), 14);
+    await sync(w.coach, mark(before.id, w.student.id, "present"));
+    const left = (await manager.get("/attendance/sync-reviews").expect(200)).body.data.find(
+      (r: { sessionId: string }) => r.sessionId === before.id,
+    );
+    await h.owner.classMember.updateMany({
+      where: { classId: w.cls.id, studentId: w.student.id },
+      data: { leftOn: new Date(dubaiDate(-3)), leftReason: "Moved" },
+    });
+    const res = await manager.post(`/attendance/sync-reviews/${left.id}/resolve`, {
+      action: "apply",
+      reason: "Coach confirmed",
+      currentVersion: null,
+    });
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe("NOT_ON_REGISTER");
+  });
+
+  it("an applied review is linked to the student's place in the class", async () => {
+    const w = await world();
+    const yesterday = await w.session(dubaiDate(-1), 15);
+    await sync(w.coach, mark(yesterday.id, w.student.id, "late"));
+    const manager = await loginAs(h, [{ role: "branch_manager", branchId: w.branch.id }]);
+    const item = (await manager.get("/attendance/sync-reviews").expect(200)).body.data.find(
+      (r: { sessionId: string }) => r.sessionId === yesterday.id,
+    );
+    await manager
+      .post(`/attendance/sync-reviews/${item.id}/resolve`, {
+        action: "apply",
+        reason: "Coach confirmed",
+        currentVersion: null,
+      })
+      .expect(200);
+    const rec = await h.owner.attendance.findFirstOrThrow({ where: { sessionId: yesterday.id } });
+    expect(rec).toMatchObject({ status: "late", isMakeup: false });
+    expect(rec.classMemberId).not.toBeNull();
   });
 
   it("sync history cannot be rewritten", async () => {

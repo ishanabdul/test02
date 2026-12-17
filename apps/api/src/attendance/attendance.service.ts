@@ -528,7 +528,10 @@ export class AttendanceService {
         await store("unchanged", null, existing.id);
         return { clientUuid: mark.clientUuid, result: "unchanged" as const, reasonCode: null };
       }
-      if (mark.baseVersion !== existing.version) return review("CHANGED_ELSEWHERE");
+      // The same person's own later change (e.g. a second tap while the first was sending) is not a clash (OD-042).
+      const ownEarlierChange =
+        existing.updatedBy === access.userId && new Date(mark.recordedAtDevice) >= existing.updatedAt;
+      if (mark.baseVersion !== existing.version && !ownEarlierChange) return review("CHANGED_ELSEWHERE");
       if (!windowOpen) return review("CORRECTION_REQUIRED");
       await this.change(tx, access, existing, mark.status, existing.note, "edit", null);
       await store("applied", null, existing.id);
@@ -561,11 +564,19 @@ export class AttendanceService {
         include: {
           student: { select: { firstName: true, lastName: true, studentNo: true } },
           session: { include: { class: { select: { name: true } } } },
-          attendance: { select: { status: true, version: true } },
         },
         orderBy: { receivedAt: status === "open" ? "asc" : "desc" },
         take: 200,
       });
+      // The record as it is now, by session and student: a held mark may predate the record.
+      const current = await tx.attendance.findMany({
+        where: {
+          sessionId: { in: [...new Set(rows.map((r) => r.sessionId))] },
+          studentId: { in: [...new Set(rows.map((r) => r.studentId))] },
+        },
+        select: { sessionId: true, studentId: true, status: true, version: true },
+      });
+      const now = new Map(current.map((a) => [`${a.sessionId}/${a.studentId}`, a]));
       const users = await tx.user.findMany({
         where: { id: { in: [...new Set(rows.flatMap((r) => [r.userId, r.resolvedBy ?? r.userId]))] } },
         select: { id: true, fullName: true },
@@ -582,7 +593,8 @@ export class AttendanceService {
           studentName: `${r.student.firstName} ${r.student.lastName}`,
           studentNo: r.student.studentNo,
           proposedStatus: r.status,
-          currentStatus: r.attendance?.status ?? null,
+          currentStatus: now.get(`${r.sessionId}/${r.studentId}`)?.status ?? null,
+          currentVersion: now.get(`${r.sessionId}/${r.studentId}`)?.version ?? null,
           reasonCode: r.reasonCode,
           recordedBy: userName.get(r.userId) ?? null,
           recordedAtDevice: r.recordedAtDevice.toISOString(),
@@ -602,6 +614,7 @@ export class AttendanceService {
     id: string,
     action: "apply" | "dismiss",
     reason: string,
+    currentVersion: number | null | undefined,
     meta: RequestMeta,
   ) {
     return this.prisma.scoped(access, async (tx) => {
@@ -623,19 +636,37 @@ export class AttendanceService {
         const existing = await tx.attendance.findUnique({
           where: { sessionId_studentId: { sessionId: fresh.sessionId, studentId: fresh.studentId } },
         });
+        // Never overwrite a mark the reviewer has not seen.
+        if (currentVersion === undefined)
+          throw Problems.validation([{ path: "currentVersion", message: "Required when applying" }]);
+        if ((existing?.version ?? null) !== currentVersion) throw Problems.stale();
+        const s = await tx.classSession.findUniqueOrThrow({ where: { id: fresh.sessionId } });
+        if (s.status === "cancelled")
+          throw Problems.conflict("SESSION_CANCELLED", "This session was cancelled");
         if (existing) {
           if (existing.status !== fresh.status)
             await this.change(tx, access, existing, fresh.status, existing.note, "correction", reason);
           attendanceId = existing.id;
         } else {
-          const s = await tx.classSession.findUniqueOrThrow({ where: { id: fresh.sessionId } });
-          if (s.status === "cancelled")
-            throw Problems.conflict("SESSION_CANCELLED", "This session was cancelled");
+          const member = await tx.classMember.findFirst({
+            where: {
+              classId: s.classId,
+              studentId: fresh.studentId,
+              joinedOn: { lte: s.localDate },
+              OR: [{ leftOn: null }, { leftOn: { gte: s.localDate } }],
+            },
+          });
+          if (!member)
+            throw Problems.conflict(
+              "NOT_ON_REGISTER",
+              "This student is no longer on the register for that day",
+            );
           const a = await tx.attendance.create({
             data: {
               branchId: fresh.branchId,
               sessionId: fresh.sessionId,
               studentId: fresh.studentId,
+              classMemberId: member.id,
               status: fresh.status,
               recordedBy: fresh.userId,
               updatedBy: access.userId,

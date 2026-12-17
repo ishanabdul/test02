@@ -58,4 +58,6 @@ export const SyncReviewsQuery = z.object({
 export const ResolveReviewBody = z.strictObject({
   action: z.enum(["apply", "dismiss"]),
   reason: Reason,
+  /** The attendance record's version the reviewer saw (null when there was none). Required to apply. */
+  currentVersion: z.number().int().min(1).nullable().optional(),
 });

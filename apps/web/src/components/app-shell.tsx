@@ -1,9 +1,9 @@
 "use client";
 import type { Permission } from "@redbelt/shared";
-import { ErrorState, Icon, type IconName, ToastProvider } from "@redbelt/ui";
+import { ErrorState, Icon, type IconName, Modal, ToastProvider } from "@redbelt/ui";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { type ReactNode, useCallback } from "react";
+import { type ReactNode, useCallback, useState } from "react";
 import { api, setCsrfToken } from "@/lib/api";
 import { offlineStore } from "@/lib/offline-store";
 import { initials } from "@/lib/format";
@@ -119,7 +119,19 @@ function Shell({ children }: { children: ReactNode }) {
         : `${me.branchScope.length} branches`;
   const scopeDetail = me.branchScope === "all" ? `${branches.filter((b) => b.isActive).length} active` : "";
 
+  const [unsent, setUnsent] = useState(0);
+
+  /** Unsent offline marks would be lost on sign-out, so ask first. */
   async function signOut() {
+    const waiting = (await offlineStore.queue()).filter(
+      (m) => m.state === "saved" || m.state === "syncing",
+    ).length;
+    if (waiting) setUnsent(waiting);
+    else await signOutNow();
+  }
+
+  async function signOutNow() {
+    setUnsent(0);
     try {
       await api("/auth/logout", { method: "POST", quiet401: true });
     } catch {
@@ -205,6 +217,27 @@ function Shell({ children }: { children: ReactNode }) {
             </Link>
           ))}
       </nav>
+      <Modal
+        open={unsent > 0}
+        onClose={() => setUnsent(0)}
+        title="Attendance not sent yet"
+        footer={
+          <>
+            <button type="button" className="btn btn--danger" onClick={() => void signOutNow()}>
+              Sign out and delete them
+            </button>
+            <Link className="btn btn--primary" href="/offline" prefetch={false} onClick={() => setUnsent(0)}>
+              Open offline registers
+            </Link>
+          </>
+        }
+      >
+        <p>
+          {unsent} attendance {unsent === 1 ? "mark is" : "marks are"} saved on this device and not sent yet.
+          Signing out deletes {unsent === 1 ? "it" : "them"}. Open the offline registers to send{" "}
+          {unsent === 1 ? "it" : "them"} first.
+        </p>
+      </Modal>
     </div>
   );
 }

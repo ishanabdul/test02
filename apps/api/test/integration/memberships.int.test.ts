@@ -340,6 +340,57 @@ describe("membership lifecycle (MEM-003, OD-039, OD-040)", () => {
       .expect(201);
   });
 
+  it("a renewed membership cannot be paused; a resume never runs past an ended enrolment", async () => {
+    const w = await world();
+    const p = await plan(w.branch.id);
+    const m = (
+      await owner
+        .post(`/enrolments/${w.enrolment.id}/memberships`, { planId: p.id, startDate: "2027-01-01" })
+        .expect(201)
+    ).body as M;
+    const next = (await owner.post(`/memberships/${m.id}/renew`, {}, ifMatch(m.version)).expect(201))
+      .body as M;
+    const refused = await owner.post(
+      `/memberships/${m.id}/pause`,
+      { from: "2027-01-10", reason: "Travel" },
+      ifMatch(m.version),
+    );
+    expect(refused.status).toBe(409);
+    expect(refused.body.code).toBe("ALREADY_RENEWED");
+
+    // Paused, then the enrolment ends on the original end date; resuming would run past it.
+    await owner
+      .post(
+        `/memberships/${next.id}/cancel`,
+        { lastDay: "2027-01-31", reason: "Not needed" },
+        ifMatch(next.version),
+      )
+      .expect(200);
+    const paused = (
+      await owner
+        .post(`/memberships/${m.id}/pause`, { from: "2027-01-10", reason: "Travel" }, ifMatch(m.version))
+        .expect(200)
+    ).body as M;
+    await owner
+      .post(
+        `/enrolments/${w.enrolment.id}/end`,
+        { endDate: "2027-01-31", reason: "Leaving" },
+        ifMatch(w.enrolment.version),
+      )
+      .expect(200);
+    const resume = await owner.post(
+      `/memberships/${m.id}/resume`,
+      { on: "2027-01-20" },
+      ifMatch(paused.version),
+    );
+    expect(resume.status).toBe(409);
+    expect(resume.body.code).toBe("ENROLMENT_ENDED");
+    // It can still be cancelled.
+    await owner
+      .post(`/memberships/${m.id}/cancel`, { lastDay: "2027-01-09", reason: "Left" }, ifMatch(paused.version))
+      .expect(200);
+  });
+
   it("other branches cannot see or change memberships; the database keeps history", async () => {
     const w = await world();
     const [other] = await makeBranches(h, 1);

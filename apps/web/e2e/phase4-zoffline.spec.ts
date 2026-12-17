@@ -103,3 +103,36 @@ test("the offline screen fits a phone", async () => {
   await expectNoHorizontalOverflow(page);
   await page.setViewportSize({ width: 1280, height: 800 });
 });
+
+test("signing out warns before deleting marks that were not sent", async () => {
+  await page.goto("/");
+  const put = (state: string | null) =>
+    page.evaluate(
+      (st) =>
+        new Promise<void>((resolve, reject) => {
+          const open = indexedDB.open("rb-offline");
+          open.onerror = () => reject(open.error);
+          open.onsuccess = () => {
+            const tx = open.result.transaction("queue", "readwrite");
+            const q = tx.objectStore("queue");
+            if (st) q.put({ clientUuid: "e2e-unsent", state: st, status: "present", recordedAtDevice: "" });
+            else q.delete("e2e-unsent");
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          };
+        }),
+      state,
+    );
+  await put("saved");
+  await page.getByRole("button", { name: "Sign out" }).first().click();
+  const d = page.getByRole("dialog", { name: "Attendance not sent yet" });
+  await expect(d).toContainText("1 attendance mark is saved on this device");
+  await expect(d.getByRole("link", { name: "Open offline registers" })).toBeVisible();
+  await axe();
+  await d.getByRole("button", { name: "Close" }).click();
+  await expect(d).toBeHidden();
+  await expect(
+    page.getByRole("heading", { level: 1, name: /^Good (morning|afternoon|evening),/ }),
+  ).toBeVisible();
+  await put(null);
+});

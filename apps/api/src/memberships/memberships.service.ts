@@ -322,6 +322,16 @@ export class MembershipsService {
     return this.change(access, id, version, async (tx, m, today) => {
       if (m.status !== "active")
         throw Problems.conflict("MEMBERSHIP_NOT_ACTIVE", "Only an active membership can be paused");
+      // Its renewal starts the day after it ends, so a pause could never be resumed (OD-039).
+      const renewal = await tx.membership.findFirst({
+        where: { renewedFromId: id, status: { not: "cancelled" } },
+      });
+      if (renewal)
+        throw Problems.conflict(
+          "ALREADY_RENEWED",
+          "This membership has already been renewed",
+          "Cancel the renewal first, or pause the renewal once it starts.",
+        );
       if (body.from < dateOnly(m.startDate)! || body.from > dateOnly(m.endDate)!)
         throw Problems.validation([{ path: "from", message: "Choose a date within the membership" }]);
       const after = await this.update(tx, access, id, { status: "paused", pausedFrom: toDate(body.from) });
@@ -350,6 +360,15 @@ export class MembershipsService {
       const from = dateOnly(m.pausedFrom)!;
       if (on <= from) throw Problems.validation([{ path: "on", message: "Must be after the pause started" }]);
       const endDate = plusDays(dateOnly(m.endDate)!, daysBetween(from, on));
+      // The enrolment may have ended while this was paused: never run past it (OD-040).
+      await tx.$queryRaw`SELECT id FROM enrolments WHERE id = ${m.enrolmentId}::uuid FOR UPDATE`;
+      const e = await tx.enrolment.findUnique({ where: { id: m.enrolmentId } });
+      if (e && e.status !== "active" && e.endDate && endDate > dateOnly(e.endDate)!)
+        throw Problems.conflict(
+          "ENROLMENT_ENDED",
+          `The enrolment ended on ${dateOnly(e.endDate)}`,
+          "Resuming would run the membership past it. Cancel the membership instead.",
+        );
       await this.noOverlap(tx, m, dateOnly(m.startDate)!, endDate);
       const after = await this.update(tx, access, id, {
         status: "active",
@@ -432,6 +451,8 @@ export class MembershipsService {
         where: { renewedFromId: id, status: { not: "cancelled" } },
       });
       if (already) throw Problems.conflict("ALREADY_RENEWED", "This membership has already been renewed");
+      // Locked like `sell`, so ending the enrolment at the same moment cannot slip past its check.
+      await tx.$queryRaw`SELECT id FROM enrolments WHERE id = ${m.enrolmentId}::uuid FOR UPDATE`;
       const e = await tx.enrolment.findUnique({ where: { id: m.enrolmentId } });
       if (!e || e.status !== "active") throw Problems.conflict("ENROLMENT_ENDED", "The enrolment has ended");
       const start = plusDays(dateOnly(m.endDate)!, 1);

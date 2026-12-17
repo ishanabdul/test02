@@ -54,6 +54,7 @@ export default function OfflineRegistersPage() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [otherUser, setOtherUser] = useState<{ name: string; count: number } | null>(null);
   const syncing = useRef(false);
 
   const reload = useCallback(async () => {
@@ -73,9 +74,18 @@ export default function OfflineRegistersPage() {
       setAuth("signed-in");
       const stored = await offlineStore.getPack();
       if (stored && stored.userId !== me.data.user.id) {
-        // Another person signed in on this device: never show or send the previous person's data.
+        // Another person signed in on this device: never show or send the previous person's data,
+        // and never delete their unsent marks without asking.
+        const theirs = (await offlineStore.queue()).filter(
+          (m) => m.state === "saved" || m.state === "syncing",
+        );
+        if (theirs.length) {
+          setOtherUser({ name: stored.userName, count: theirs.length });
+          return;
+        }
         await offlineStore.clear();
       }
+      setOtherUser(null);
       const waiting = (await offlineStore.queue()).filter(
         (m) => m.state === "saved" || m.state === "syncing",
       );
@@ -217,7 +227,7 @@ export default function OfflineRegistersPage() {
             offline.
           </Alert>
         ) : null}
-        {review.length ? (
+        {review.length && !otherUser ? (
           <Alert
             tone="warning"
             title={`${review.length} ${review.length === 1 ? "mark was" : "marks were"} not applied`}
@@ -226,7 +236,25 @@ export default function OfflineRegistersPage() {
           </Alert>
         ) : null}
 
-        {session ? (
+        {otherUser ? (
+          <Alert tone="warning" title={`${otherUser.name} has marks on this device that are not sent`}>
+            {otherUser.count} attendance {otherUser.count === 1 ? "mark was" : "marks were"} saved here by{" "}
+            {otherUser.name}. Ask them to sign in on this device to send{" "}
+            {otherUser.count === 1 ? "it" : "them"}, or delete {otherUser.count === 1 ? "it" : "them"} to use
+            offline registers yourself.{" "}
+            <button
+              type="button"
+              className="btn btn--danger btn--sm"
+              onClick={async () => {
+                await offlineStore.clear();
+                setOtherUser(null);
+                await syncAndRefresh();
+              }}
+            >
+              Delete their marks
+            </button>
+          </Alert>
+        ) : session ? (
           <Register
             session={session}
             queue={queue}
@@ -298,7 +326,7 @@ export default function OfflineRegistersPage() {
         )}
 
         <div className="row" style={{ flexWrap: "wrap" }}>
-          {online && auth === "signed-in" ? (
+          {online && auth === "signed-in" && !otherUser ? (
             <button
               type="button"
               className="btn btn--primary"

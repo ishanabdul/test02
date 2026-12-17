@@ -22,7 +22,7 @@ _Last updated: 2026-12-17 (Phase 4 built: memberships, dashboard v1 and offline 
 | UI kit | `packages/ui` | Design tokens/components from `design/`, Modal (native dialog), Field, states, toasts, icons |
 | Shared package | `packages/shared` | Permission catalogue, role templates, money helpers |
 | Database | `database/schema.prisma`, `database/migrations` | 8 migrations: identity/audit, RLS and grants, students, catalogue, classes and sessions (exclusion constraints), enrolment and attendance, memberships, offline attendance sync |
-| Tests | `apps/api/test`, `packages/shared/test`, `apps/web/e2e` | 139 unit + 222 integration (real PostgreSQL 16) + 38 e2e (Playwright, real API + database, incl. axe WCAG 2.2 AA scans) |
+| Tests | `apps/api/test`, `packages/shared/test`, `apps/web/e2e` | 139 unit + 226 integration (real PostgreSQL 16) + 39 e2e (Playwright, real API + database, incl. axe WCAG 2.2 AA scans) |
 | API description | `docs/api/openapi.json` | OpenAPI 3.1 generated from routes + zod schemas (`pnpm openapi`); a unit test fails when stale; served at `/api/docs` outside production |
 | Logging | `apps/api/src/common/logger.ts` | pino JSON; redacts passwords, tokens, cookies, IBAN, Emirates ID, medical fields; request log without query/headers/body; `LOG_LEVEL` |
 | CI | `.github/workflows/ci.yml` | Lint, format, design-asset check, build, typecheck, unit, drift check, integration, audit; web e2e job; DB spike |

@@ -15,14 +15,18 @@
   marks made without a connection are saved on the device and sent when it returns. The server checks
   everything again; a mark that clashes with someone else's change or comes after the day is held for a
   manager under "Attendance to review" instead of overwriting (OD-042). Only attendance works offline.
+- **Code review fixes** (before release): a renewed membership cannot be paused; a resume never runs past
+  an ended enrolment; renewal locks the enrolment like a sale; applying a held mark checks the mark the
+  manager saw and that the student is still on the register; a coach's quick second tap is not held as a
+  clash; sign-out warns before deleting unsent marks, and a second person on the device never wipes them.
 
 ### Tests executed (local container, PostgreSQL 16, Node 22, Chromium)
 | Suite | Command | Result |
 |---|---|---|
 | Lint / typecheck / format | `pnpm lint`, `pnpm typecheck`, `pnpm format:check` | Clean |
 | Unit | `pnpm test` | **139 passed** (shared 12, api 127) |
-| Integration (real Postgres) | `pnpm test:integration` | **222 passed** (13 files) |
-| E2E (real API + database, Playwright) | `pnpm test:e2e` | **38 passed** (incl. going offline, reload served by the service worker, reconnect and send) |
+| Integration (real Postgres) | `pnpm test:integration` | **226 passed** (13 files) |
+| E2E (real API + database, Playwright) | `pnpm test:e2e` | **39 passed** (incl. going offline, reload served by the service worker, reconnect and send) |
 | Schema drift | `pnpm --filter @redbelt/api run db:drift` | No difference (checked after each migration) |
 
 ## 2026-12-14 — Phase 4: students, catalogue, classes, enrolment and attendance (not deployed)

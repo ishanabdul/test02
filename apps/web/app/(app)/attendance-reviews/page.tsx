@@ -19,6 +19,7 @@ interface Review {
   studentNo: string;
   proposedStatus: string;
   currentStatus: string | null;
+  currentVersion: number | null;
   reasonCode: string | null;
   recordedBy: string | null;
   recordedAtDevice: string;
@@ -184,7 +185,7 @@ function DecideDialog({
         void f.run(async () => {
           await api(`/attendance/sync-reviews/${item.id}/resolve`, {
             method: "POST",
-            body: { action, reason: reason.trim() },
+            body: { action, reason: reason.trim(), currentVersion: item.currentVersion },
           });
           onDone(action === "apply" ? "Mark applied" : "Mark dismissed");
         });
