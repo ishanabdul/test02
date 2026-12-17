@@ -50,7 +50,7 @@ CREATE TABLE "memberships" (
     "updated_by" UUID,
     CONSTRAINT "memberships_pkey" PRIMARY KEY ("id")
 );
-CREATE UNIQUE INDEX "memberships_renewed_from_id_key" ON "memberships"("renewed_from_id");
+CREATE INDEX "memberships_renewed_from_id_idx" ON "memberships"("renewed_from_id");
 CREATE INDEX "memberships_student_id_idx" ON "memberships"("student_id");
 CREATE INDEX "memberships_enrolment_id_idx" ON "memberships"("enrolment_id");
 CREATE INDEX "memberships_branch_id_end_date_idx" ON "memberships"("branch_id", "end_date");
@@ -108,6 +108,8 @@ ALTER TABLE memberships
   ADD CONSTRAINT memberships_no_overlap EXCLUDE USING gist (
     enrolment_id WITH =, daterange(start_date, end_date + 1) WITH &&
   );
+-- At most one renewal that still stands per membership (a cancelled renewal can be replaced).
+CREATE UNIQUE INDEX memberships_one_renewal ON memberships (renewed_from_id) WHERE status <> 'cancelled';
 ALTER TABLE membership_events
   ADD CONSTRAINT membership_events_kind_valid CHECK (kind IN ('sold', 'paused', 'resumed', 'cancelled', 'renewed')),
   ADD CONSTRAINT membership_events_reason CHECK (

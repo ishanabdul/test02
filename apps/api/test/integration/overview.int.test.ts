@@ -99,3 +99,84 @@ describe("GET /overview (one request for the home page)", () => {
     expect(await h.owner.employeeBranchAssignment.count({ where: { branchId: b!.id } })).toBe(1);
   });
 });
+
+describe("GET /dashboard (RPT-001 v1)", () => {
+  /** A branch with one active student, one current and one ending membership, and a session today. */
+  async function branchWithActivity() {
+    const [b] = await makeBranches(h, 1);
+    const act = await h.owner.activity.create({ data: { name: `Dash ${Date.now()}${Math.random()}` } });
+    const prog = await h.owner.programme.create({ data: { branchId: b!.id, activityId: act.id, name: "P" } });
+    const cls = await h.owner.class.create({
+      data: { branchId: b!.id, programmeId: prog.id, name: "C", capacity: 5 },
+    });
+    const st = await h.owner.student.create({
+      data: { registeredBranchId: b!.id, firstName: "Dash", lastName: "Board" },
+    });
+    const en = await h.owner.enrolment.create({
+      data: { branchId: b!.id, studentId: st.id, programmeId: prog.id, startDate: new Date("2026-01-01") },
+    });
+    const plan = await h.owner.membershipPlan.create({
+      data: { branchId: b!.id, name: "M", durationMonths: 1, price: "1", currency: "AED" },
+    });
+    // Branch-local today for the default Asia/Dubai time zone.
+    const today = new Date(Date.now() + 4 * 3600_000).toISOString().slice(0, 10);
+    const day = (n: number) => new Date(Date.parse(`${today}T00:00:00Z`) + n * 86_400_000);
+    await h.owner.membership.create({
+      data: {
+        branchId: b!.id,
+        studentId: st.id,
+        enrolmentId: en.id,
+        planId: plan.id,
+        planName: "M",
+        durationMonths: 1,
+        price: "1",
+        registrationFee: "0",
+        currency: "AED",
+        startDate: day(-20),
+        endDate: day(5),
+      },
+    });
+    const ses = await h.owner.classSession.create({
+      data: {
+        branchId: b!.id,
+        classId: cls.id,
+        localDate: day(0),
+        startsAt: new Date(`${today}T23:00:00Z`),
+        endsAt: new Date(`${today}T23:30:00Z`),
+        status: "held",
+      },
+    });
+    await h.owner.attendance.create({
+      data: { branchId: b!.id, sessionId: ses.id, studentId: st.id, status: "late" },
+    });
+    return { branch: b!, student: st };
+  }
+
+  it("counts each block within the caller's branches only", async () => {
+    const mine = await branchWithActivity();
+    const other = await branchWithActivity();
+    const manager = await loginAs(h, [{ role: "branch_manager", branchId: mine.branch.id }]);
+    const d = (await manager.get("/dashboard").expect(200)).body;
+    expect(d.students).toEqual({ active: 1, newLast30Days: 1 });
+    expect(d.today).toEqual({ sessions: 1, cancelled: 0, registersTaken: 1 });
+    expect(d.attendance7Days).toEqual({ present: 0, late: 1, absent: 0, excused: 0 });
+    expect(d.memberships.current).toBe(1);
+    expect(d.memberships.endingSoon.map((m: { studentId: string }) => m.studentId)).toEqual([
+      mine.student.id,
+    ]);
+    expect((await manager.get(`/dashboard?branchId=${other.branch.id}`)).status).toBe(403);
+
+    const owner = await loginAs(h, [{ role: "owner", branchId: null }]);
+    const both = (await owner.get(`/dashboard?branchId=${mine.branch.id},${other.branch.id}`).expect(200))
+      .body;
+    expect(both.students.active).toBe(2);
+    expect(both.memberships.endingSoon).toHaveLength(2);
+  });
+
+  it("blocks the caller has no permission for are null", async () => {
+    const b = await branchWithActivity();
+    const coach = await loginAs(h, [{ role: "coach", branchId: b.branch.id }]);
+    const d = (await coach.get("/dashboard").expect(200)).body;
+    expect(d).toEqual({ students: null, today: null, attendance7Days: null, memberships: null });
+  });
+});

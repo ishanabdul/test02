@@ -454,3 +454,9 @@ dialog::backdrop {
   margin: var(--space-1) 0 0;
   padding-inline-start: var(--space-5);
 }
+
+/* Dashboard key figures: as many columns as tiles the user may see (1–4). */
+.stats--1 { --stat-cols: 1; }
+.stats--2 { --stat-cols: 2; }
+.stats--3 { --stat-cols: 3; }
+@media (max-width: 767px) { .stats--3 { --stat-cols: 2; } .stats--1, .stats--2 { --stat-cols: 1; } }

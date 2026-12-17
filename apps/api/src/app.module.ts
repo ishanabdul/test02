@@ -25,6 +25,7 @@ import { ENV, type Env } from "./config/env.js";
 import { PrismaService } from "./database/prisma.service.js";
 import { HealthController } from "./health/health.controller.js";
 import { OverviewController } from "./overview/overview.controller.js";
+import { DashboardService } from "./overview/dashboard.service.js";
 import { OverviewService } from "./overview/overview.service.js";
 import { StaffController } from "./staff/staff.controller.js";
 import { StaffService } from "./staff/staff.service.js";
@@ -75,6 +76,7 @@ export class AppModule {
         StaffService,
         UsersService,
         OverviewService,
+        DashboardService,
         StudentsService,
         CatalogueService,
         ClassesService,

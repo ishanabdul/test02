@@ -2,6 +2,7 @@
 import { Alert, Badge, EmptyState, ErrorState, Icon, SkeletonRows } from "@redbelt/ui";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { DashboardStats } from "@/components/dashboard-stats";
 import { api, errorMessage } from "@/lib/api";
 import { formatDateTime, humanAction, plural } from "@/lib/format";
 import { useSession } from "@/lib/session";
@@ -69,6 +70,8 @@ export default function OverviewPage() {
           )}
         </p>
       </header>
+
+      <DashboardStats />
 
       {noManager.length ? (
         <section className="overview__attention" aria-label="Needs attention">

@@ -113,9 +113,22 @@ test("a membership is sold, paused, resumed and renewed, and a renewal is cancel
   await axe();
 });
 
+test("the overview shows key figures for the owner's branches", async () => {
+  await page.goto("/");
+  const figures = page.getByRole("region", { name: "Key figures" });
+  await expect(figures.getByText("Active students")).toBeVisible();
+  await expect(figures.getByText("Sessions today")).toBeVisible();
+  await expect(figures.getByText("Attendance, last 7 days")).toBeVisible();
+  await expect(figures.getByText("Current memberships")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Memberships ending in the next 14 days" }),
+  ).toBeVisible();
+  await axe();
+});
+
 test("membership screens fit a phone", async () => {
   await page.setViewportSize({ width: 375, height: 800 });
-  for (const path of ["/membership-plans", studentUrl]) {
+  for (const path of ["/", "/membership-plans", studentUrl]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expectNoHorizontalOverflow(page);

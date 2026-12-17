@@ -64,7 +64,7 @@ const eventDto = (e: MembershipEvent) => ({
 });
 
 const membershipDto = (
-  m: Membership & { events?: MembershipEvent[]; renewedBy?: { id: string } | null },
+  m: Membership & { events?: MembershipEvent[]; renewals?: { id: string; status: string }[] },
   today: string,
 ) => ({
   id: m.id,
@@ -85,7 +85,8 @@ const membershipDto = (
   cancelledOn: dateOnly(m.cancelledOn),
   cancelReason: m.cancelReason,
   renewedFromId: m.renewedFromId,
-  renewedById: m.renewedBy?.id ?? null,
+  // The renewal that still stands (a cancelled renewal can be replaced).
+  renewedById: m.renewals?.find((r) => r.status !== "cancelled")?.id ?? null,
   version: m.version,
   ...(m.events ? { events: m.events.map(eventDto) } : {}),
 });
@@ -243,7 +244,10 @@ export class MembershipsService {
       const today = await branchToday(tx, s.registeredBranchId);
       const rows = await tx.membership.findMany({
         where: { studentId },
-        include: { events: { orderBy: { createdAt: "asc" } }, renewedBy: { select: { id: true } } },
+        include: {
+          events: { orderBy: { createdAt: "asc" } },
+          renewals: { select: { id: true, status: true } },
+        },
         orderBy: [{ startDate: "desc" }, { createdAt: "desc" }],
       });
       return { data: rows.map((m) => membershipDto(m, today)) };
@@ -266,10 +270,10 @@ export class MembershipsService {
                 },
               }
             : {}),
-          ...(q.notRenewed === "true" ? { renewedBy: { is: null } } : {}),
+          ...(q.notRenewed === "true" ? { renewals: { none: { status: { not: "cancelled" } } } } : {}),
         },
         include: {
-          renewedBy: { select: { id: true } },
+          renewals: { select: { id: true, status: true } },
           student: { select: { firstName: true, lastName: true, studentNo: true } },
         },
         orderBy: [{ endDate: "asc" }, { createdAt: "asc" }],
@@ -424,7 +428,9 @@ export class MembershipsService {
           "Resume this membership before renewing it",
           "Its end date is not known while it is paused.",
         );
-      const already = await tx.membership.findUnique({ where: { renewedFromId: id } });
+      const already = await tx.membership.findFirst({
+        where: { renewedFromId: id, status: { not: "cancelled" } },
+      });
       if (already) throw Problems.conflict("ALREADY_RENEWED", "This membership has already been renewed");
       const e = await tx.enrolment.findUnique({ where: { id: m.enrolmentId } });
       if (!e || e.status !== "active") throw Problems.conflict("ENROLMENT_ENDED", "The enrolment has ended");

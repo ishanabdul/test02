@@ -253,6 +253,23 @@ describe("membership lifecycle (MEM-003, OD-039, OD-040)", () => {
     const all = (await owner.get(`/memberships?branchId=${w.branch.id}&endingTo=2027-12-31`).expect(200)).body
       .data;
     expect(all.map((x: { id: string }) => x.id)).toEqual([m.id, next.id]);
+
+    // A cancelled renewal can be replaced by a new one.
+    await owner
+      .post(
+        `/memberships/${next.id}/cancel`,
+        { lastDay: "2027-01-31", reason: "Wrong plan" },
+        ifMatch(next.version),
+      )
+      .expect(200);
+    const again = (await owner.post(`/memberships/${m.id}/renew`, {}, ifMatch(m.version)).expect(201))
+      .body as M;
+    expect(again.startDate).toBe("2027-02-01");
+    const [latest] = (await owner.get(`/students/${w.student.id}/memberships`).expect(200)).body
+      .data as (M & {
+      renewedById: string | null;
+    })[];
+    expect(latest!.id).toBe(again.id);
   });
 
   it("cancel ends it on the last day with a reason; a cancelled membership cannot change; enrolment end waits", async () => {

@@ -483,3 +483,21 @@ export interface MembershipInfo {
   studentName?: string;
   studentNo?: string;
 }
+
+export interface Dashboard {
+  students: { active: number; newLast30Days: number } | null;
+  today: { sessions: number; cancelled: number; registersTaken: number } | null;
+  attendance7Days: { present: number; late: number; absent: number; excused: number } | null;
+  memberships: {
+    current: number;
+    paused: number;
+    endingSoon: {
+      id: string;
+      studentId: string;
+      studentName: string;
+      planName: string;
+      branchId: string;
+      endDate: string;
+    }[];
+  } | null;
+}

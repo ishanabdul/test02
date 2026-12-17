@@ -778,7 +778,7 @@ model Membership {
   pausedFrom      DateTime? @map("paused_from") @db.Date
   cancelledOn     DateTime? @map("cancelled_on") @db.Date
   cancelReason    String?   @map("cancel_reason")
-  renewedFromId   String?   @unique @map("renewed_from_id") @db.Uuid
+  renewedFromId   String?   @map("renewed_from_id") @db.Uuid
   version         Int       @default(1)
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   createdBy       String?   @map("created_by") @db.Uuid
@@ -789,12 +789,13 @@ model Membership {
   student     Student           @relation(fields: [studentId], references: [id], onDelete: Restrict)
   plan        MembershipPlan    @relation(fields: [planId], references: [id], onDelete: Restrict)
   renewedFrom Membership?       @relation("MembershipRenewal", fields: [renewedFromId], references: [id], onDelete: Restrict)
-  renewedBy   Membership?       @relation("MembershipRenewal")
+  renewals    Membership[]      @relation("MembershipRenewal")
   events      MembershipEvent[]
 
   @@index([studentId])
   @@index([enrolmentId])
   @@index([branchId, endDate])
+  @@index([renewedFromId])
   @@map("memberships")
 }
 

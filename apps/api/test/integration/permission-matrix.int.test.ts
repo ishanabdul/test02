@@ -586,6 +586,7 @@ const routes: Route[] = [
     path: () => `/students/${ids.student}/attendance?from=2026-01-01&to=2026-12-31`,
     crossBranch: 404,
   },
+  { method: "get", path: () => `/dashboard?branchId=${ids.branch}`, crossBranch: 403 },
   // Membership plans and memberships.
   { method: "get", path: () => "/membership-plans", crossBranch: "n/a" },
   {
@@ -699,6 +700,9 @@ describe("permission matrix", () => {
     expect(memberships.body.data.map((x: { id: string }) => x.id)).not.toContain(ids.membership);
     const plans = await elsewhere.get("/membership-plans?status=all").expect(200);
     expect(plans.body.data.map((x: { id: string }) => x.id)).not.toContain(ids.plan);
+    const dash = await elsewhere.get("/dashboard").expect(200);
+    expect(dash.body.memberships.endingSoon).toEqual([]);
+    expect(dash.body.students.active).toBe(0);
     const overview = await elsewhere.get("/overview").expect(200);
     expect(overview.body.activeBranches.map((b: { id: string }) => b.id)).not.toContain(ids.branch);
   });
