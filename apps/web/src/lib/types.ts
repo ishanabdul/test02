@@ -433,3 +433,53 @@ export interface Register {
     canAddMakeup: boolean;
   };
 }
+
+export interface MembershipPlan {
+  id: string;
+  branchId: string | null;
+  programmeId: string | null;
+  programmeName: string | null;
+  name: string;
+  durationMonths: number;
+  /** Decimal strings, never JS numbers. */
+  price: string;
+  registrationFee: string;
+  currency: string;
+  isActive: boolean;
+  version: number;
+}
+
+export type MembershipState = "upcoming" | "current" | "paused" | "ended" | "cancelled";
+
+export interface MembershipInfo {
+  id: string;
+  branchId: string;
+  studentId: string;
+  enrolmentId: string;
+  planId: string;
+  planName: string;
+  durationMonths: number;
+  price: string;
+  registrationFee: string;
+  currency: string;
+  startDate: string;
+  endDate: string;
+  status: "active" | "paused" | "cancelled";
+  state: MembershipState;
+  pausedFrom: string | null;
+  cancelledOn: string | null;
+  cancelReason: string | null;
+  renewedFromId: string | null;
+  renewedById: string | null;
+  version: number;
+  events?: {
+    id: string;
+    kind: string;
+    from: string | null;
+    to: string | null;
+    reason: string | null;
+    at: string;
+  }[];
+  studentName?: string;
+  studentNo?: string;
+}

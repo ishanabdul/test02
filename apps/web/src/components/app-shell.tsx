@@ -65,6 +65,13 @@ const NAV: { group: string; items: NavItem[] }[] = [
         icon: "sliders-horizontal",
         permission: "programme.read",
       },
+      {
+        href: "/membership-plans",
+        label: "Membership plans",
+        short: "Plans",
+        icon: "wallet",
+        permission: "fee.read",
+      },
       { href: "/users", label: "Users", short: "Users", icon: "users", permission: "security.users.manage" },
       {
         href: "/roles",

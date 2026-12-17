@@ -10,6 +10,7 @@ import type { EmergencyContact, GuardianInfo, GuardianLink, Medical, StudentDeta
 import { useApi } from "@/lib/use-api";
 import { FormDrawer, ReasonDialog, useSubmit } from "@/components/form-drawer";
 import { StudentEnrolments } from "@/components/student-enrolments";
+import { StudentMemberships } from "@/components/student-memberships";
 import { StudentRanks } from "@/components/student-ranks";
 
 const PHONE = /^\+[1-9][0-9]{6,14}$/;
@@ -333,6 +334,12 @@ export default function StudentProfilePage() {
           </section>
 
           <StudentEnrolments
+            studentId={s.id}
+            branchId={s.registeredBranchId}
+            studentActive={s.status === "active"}
+          />
+
+          <StudentMemberships
             studentId={s.id}
             branchId={s.registeredBranchId}
             studentActive={s.status === "active"}

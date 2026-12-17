@@ -95,3 +95,14 @@ export function formatDay(iso: string): string {
     timeZone: "UTC",
   }).format(new Date(`${iso}T00:00:00Z`));
 }
+
+/** "AED 1,250.00" from a decimal string. String-based on purpose: money never becomes a JS number. */
+export function formatMoney(amount: string, currency: string): string {
+  const [whole = "0", frac] = amount.split(".");
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return `${currency} ${frac !== undefined ? `${grouped}.${frac}` : grouped}`;
+}
+
+export function monthsText(n: number): string {
+  return n === 1 ? "1 month" : n === 12 ? "12 months (1 year)" : `${n} months`;
+}
