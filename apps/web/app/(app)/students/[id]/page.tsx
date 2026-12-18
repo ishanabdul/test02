@@ -10,6 +10,7 @@ import type { EmergencyContact, GuardianInfo, GuardianLink, Medical, StudentDeta
 import { useApi } from "@/lib/use-api";
 import { FormDrawer, ReasonDialog, useSubmit } from "@/components/form-drawer";
 import { StudentEnrolments } from "@/components/student-enrolments";
+import { StudentAccount } from "@/components/student-account";
 import { StudentMemberships } from "@/components/student-memberships";
 import { StudentRanks } from "@/components/student-ranks";
 
@@ -344,6 +345,8 @@ export default function StudentProfilePage() {
             branchId={s.registeredBranchId}
             studentActive={s.status === "active"}
           />
+
+          <StudentAccount studentId={s.id} branchId={s.registeredBranchId} />
 
           <StudentRanks
             studentId={s.id}

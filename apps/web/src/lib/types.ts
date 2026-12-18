@@ -505,4 +505,143 @@ export interface Dashboard {
       endDate: string;
     }[];
   } | null;
+  money: { currency: string; invoicedThisMonth: string; receivedThisMonth: string; owedNow: string }[] | null;
+}
+
+// ---- Finance (Phase 5). Amounts are decimal strings, never JS numbers. ----
+
+export type InvoiceState = "unpaid" | "part_paid" | "overdue" | "paid" | "void";
+export type PaymentMethod = "cash" | "card" | "bank_transfer" | "cheque";
+
+export interface FinanceSettings {
+  vatRegistered: boolean;
+  vatRate: string;
+  pricesIncludeVat: boolean;
+  taxRegistrationNo: string | null;
+  invoiceDueDays: number;
+  maxDiscountPercent: string;
+  version: number;
+}
+
+export interface Account {
+  id: string;
+  code: string;
+  name: string;
+  type: "asset" | "liability" | "equity" | "income" | "expense";
+  systemKey: string | null;
+  isActive: boolean;
+  version: number;
+}
+
+export interface InvoiceSummary {
+  id: string;
+  branchId: string;
+  number: string;
+  studentId: string;
+  membershipId: string | null;
+  issueDate: string;
+  dueDate: string;
+  currency: string;
+  subtotal: string;
+  discountTotal: string;
+  taxTotal: string;
+  total: string;
+  isTaxInvoice: boolean;
+  status: "issued" | "void";
+  paid: string;
+  balance: string;
+  state: InvoiceState;
+  version: number;
+  studentName?: string;
+  studentNo?: string;
+}
+
+export interface InvoiceDetail extends InvoiceSummary {
+  branchName: string;
+  studentName: string;
+  studentNo: string;
+  note: string | null;
+  discountReason: string | null;
+  taxRegistrationNo: string | null;
+  voidReason: string | null;
+  lines: {
+    position: number;
+    kind: string;
+    description: string;
+    quantity: number;
+    unitPrice: string;
+    discount: string;
+    netAmount: string;
+    taxRate: string;
+    taxAmount: string;
+    total: string;
+  }[];
+  payments: { paymentId: string; receiptNo: string; method: PaymentMethod; amount: string; on: string }[];
+}
+
+export interface PaymentInfo {
+  id: string;
+  branchId: string;
+  receiptNo: string;
+  studentId: string;
+  receivedOn: string;
+  amount: string;
+  currency: string;
+  method: PaymentMethod;
+  reference: string | null;
+  note: string | null;
+  createdAt: string;
+  applied?: string;
+  refunded?: string;
+  refundable?: string;
+  credit?: string;
+  allocations?: { invoiceId: string; invoiceNumber: string; amount: string }[];
+  studentName?: string;
+  studentNo?: string;
+}
+
+export interface RefundInfo {
+  id: string;
+  branchId: string;
+  refundNo: string;
+  paymentId: string;
+  receiptNo: string;
+  studentId: string;
+  amount: string;
+  currency: string;
+  method: PaymentMethod;
+  reason: string;
+  status: "requested" | "approved" | "rejected";
+  requestedBy: string;
+  requestedByName: string | null;
+  requestedAt: string;
+  decidedByName: string | null;
+  decidedAt: string | null;
+  decisionNote: string | null;
+  paidOn: string | null;
+  version: number;
+}
+
+export interface StudentAccount {
+  totals: { currency: string; owed: string; credit: string }[];
+  invoices: InvoiceSummary[];
+  payments: PaymentInfo[];
+  refunds: RefundInfo[];
+}
+
+export interface ExpenseInfo {
+  id: string;
+  branchId: string;
+  expenseNo: string;
+  spentOn: string;
+  accountId: string;
+  accountName: string;
+  amount: string;
+  currency: string;
+  method: PaymentMethod;
+  supplier: string | null;
+  description: string;
+  status: "recorded" | "void";
+  voidReason: string | null;
+  version: number;
 }

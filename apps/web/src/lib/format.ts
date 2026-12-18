@@ -106,3 +106,26 @@ export function formatMoney(amount: string, currency: string): string {
 export function monthsText(n: number): string {
   return n === 1 ? "1 month" : n === 12 ? "12 months (1 year)" : `${n} months`;
 }
+
+export const METHOD_LABEL: Record<string, string> = {
+  cash: "Cash",
+  card: "Card",
+  bank_transfer: "Bank transfer",
+  cheque: "Cheque",
+};
+
+export const INVOICE_STATE: Record<
+  string,
+  { label: string; tone?: "success" | "warning" | "danger" | "info" }
+> = {
+  unpaid: { label: "Unpaid", tone: "info" },
+  part_paid: { label: "Part paid", tone: "warning" },
+  overdue: { label: "Overdue", tone: "danger" },
+  paid: { label: "Paid", tone: "success" },
+  void: { label: "Void" },
+};
+
+/** A new random key for one payment attempt (kept across retries of the same attempt). */
+export function newIdempotencyKey(): string {
+  return crypto.randomUUID();
+}

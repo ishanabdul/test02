@@ -2,7 +2,7 @@
 import { EmptyState, ErrorState, Icon } from "@redbelt/ui";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { formatDate, plural } from "@/lib/format";
+import { formatDate, formatMoney, plural } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import type { Dashboard } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
@@ -71,7 +71,7 @@ export function DashboardStats() {
         note={d.memberships.paused ? `${d.memberships.paused} paused` : "None paused"}
       />,
     );
-  if (!tiles.length) return null;
+  if (!tiles.length && !d.money?.length) return null;
 
   return (
     <>
@@ -82,6 +82,30 @@ export function DashboardStats() {
       >
         {tiles}
       </section>
+      {d.money?.map((m) => (
+        <section
+          key={m.currency}
+          className="stats stats--3"
+          aria-label={d.money!.length > 1 ? `Money in ${m.currency}` : "Money"}
+          style={{ marginBlockEnd: 24 }}
+        >
+          <Stat
+            label="Invoiced this month"
+            value={formatMoney(m.invoicedThisMonth, m.currency)}
+            note="Cancelled invoices left out"
+          />
+          <Stat
+            label="Received this month"
+            value={formatMoney(m.receivedThisMonth, m.currency)}
+            note="Payments taken, all methods"
+          />
+          <Stat
+            label="Owed now"
+            value={formatMoney(m.owedNow, m.currency)}
+            note={<Link href="/finance">See who owes</Link>}
+          />
+        </section>
+      ))}
       {d.memberships ? <EndingSoon items={d.memberships.endingSoon} /> : null}
     </>
   );

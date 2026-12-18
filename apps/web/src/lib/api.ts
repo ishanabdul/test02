@@ -63,6 +63,8 @@ interface Options {
   version?: number;
   /** Do not broadcast a 401 (used by the session probe and login). */
   quiet401?: boolean;
+  /** Sent as Idempotency-Key, so a retried payment is recorded once. */
+  idempotencyKey?: string;
 }
 
 export async function api<T>(path: string, opts: Options = {}): Promise<ApiResult<T>> {
@@ -71,6 +73,7 @@ export async function api<T>(path: string, opts: Options = {}): Promise<ApiResul
   if (opts.body !== undefined) headers["Content-Type"] = "application/json";
   if (method !== "GET" && csrfToken) headers["X-CSRF-Token"] = csrfToken;
   if (opts.version !== undefined) headers["If-Match"] = `"${opts.version}"`;
+  if (opts.idempotencyKey) headers["Idempotency-Key"] = opts.idempotencyKey;
 
   let res: Response;
   try {

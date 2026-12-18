@@ -71,6 +71,19 @@ const NAV: { group: string; items: NavItem[] }[] = [
     ],
   },
   {
+    group: "Finance",
+    items: [
+      { href: "/finance", label: "Finance", short: "Finance", icon: "banknote", permission: "finance.read" },
+      {
+        href: "/finance/settings",
+        label: "Finance settings",
+        short: "Settings",
+        icon: "settings",
+        permission: "finance.coa.manage",
+      },
+    ],
+  },
+  {
     group: "Administration",
     items: [
       {
@@ -108,8 +121,12 @@ function Shell({ children }: { children: ReactNode }) {
     ...g,
     items: g.items.filter((i) => [i.permission].flat().some((p) => can(p))),
   })).filter((g) => g.items.length);
-  const isActive = (href: string) =>
+  const allHrefs = NAV.flatMap((g) => g.items.map((i) => i.href));
+  const matches = (href: string) =>
     href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+  // The most specific menu item wins, so /finance/settings does not also light up /finance.
+  const isActive = (href: string) =>
+    matches(href) && !allHrefs.some((h) => h.length > href.length && h.startsWith(href) && matches(h));
 
   const scopeLabel =
     me.branchScope === "all"
