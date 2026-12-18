@@ -8,6 +8,8 @@ import { expectNoHorizontalOverflow, OWNER_PASSWORD, ownerSeed, signIn, watchCon
  * earlier specs rather than only empty states.
  */
 test.describe.configure({ mode: "serial" });
+// 21 screens, each loaded and scanned: well past the default 30-second limit per test.
+test.setTimeout(180_000);
 
 const PAGES = [
   "/",

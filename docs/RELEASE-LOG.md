@@ -1,5 +1,12 @@
 # Release Log
 
+## 2026-12-18 — Phase 12: user manual and handover (not deployed)
+
+- The user manual now explains every module, with 14 new screenshots: students, classes and attendance
+  (also offline), memberships, finance, payroll, bookings, stock, messages, import.
+- docs/HANDOVER.md lists what exists, the test evidence, the decisions Red Belt still has to make, and the
+  steps that need the owner's approval (merge, hosting, real data, real messages and payments, go-live).
+
 ## 2026-12-18 — Phase 11: deployment package (not deployed)
 
 - Everything needed to run the system on a server is in `infrastructure/`: one container image, a

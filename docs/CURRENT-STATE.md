@@ -18,7 +18,7 @@ _Last updated: 2026-12-18 (Phases 6–10 built and checked; defaults OD-044..047
 | 9 | Data migration | **Built** (OD-047): student and guardian CSV import with row checks, preview, approval, undo. Real Red Belt files not yet received |
 | 10 | QA and security | **Done for the build** (2026-12-18): full regression (unit, integration, e2e), `/security-review` with no high-confidence findings, dependency audit clean, axe WCAG 2.2 AA sweep of every main screen on desktop and phone. Open: ZAP scan on staging, load test, UAT with Red Belt staff, manual screen-reader pass |
 | 11 | Deployment | **Package ready, not deployed** (hosting OD-017 open): container image, single-server setup with HTTPS, migrations job, first-owner step, nightly backup and checked restore, runbooks (`infrastructure/README.md`). Verified in a test environment 2026-12-18 |
-| 12 | Handover | Not started |
+| 12 | Handover | **Done for the build** (2026-12-18): user manual updated for every module with new screenshots (`e2e/phase999-manual-shots.spec.ts` retakes them), `docs/HANDOVER.md` (what exists, evidence, decisions Red Belt must make, steps needing approval) |
 
 ## What exists
 

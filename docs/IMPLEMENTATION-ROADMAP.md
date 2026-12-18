@@ -95,6 +95,8 @@ Progress (2026-12-18): ☑ container image and single-server setup (`infrastruct
 ☑ backup/restore scripts, tested · ☑ runbooks · ☐ choose hosting (OD-017, owner) · ☐ staging site, ZAP scan,
 timed restore test · ☐ CI image build and registry · ☐ production go-live (owner approval).
 ## Phase 12 — Handover
+Progress (2026-12-18): ☑ user manual covers every module, with screenshots · ☑ docs/HANDOVER.md · ☐ training
+sessions with Red Belt staff · ☐ sign-off after UAT and go-live (owner).
 
 ## Resume instructions
 Open `CLAUDE.md` → `docs/CURRENT-STATE.md` → this file; continue from the first ☐/◐ item of the
