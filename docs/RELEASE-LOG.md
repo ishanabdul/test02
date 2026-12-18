@@ -1,5 +1,26 @@
 # Release Log
 
+## 2026-12-18 — Phase 5: finance for the demo (not deployed)
+
+- **Built with adjustable settings** (owner decision OD-043): Red Belt's finance rules are not confirmed
+  yet, so each one is a setting or a safe default, listed in OPEN-DECISIONS (OD-008..013, OD-023 stay open).
+- **Class-count plans**: a plan can include a number of classes (e.g. 8 a month); the profile shows
+  "X of N classes used". Nothing blocks attendance when all are used.
+- **Invoices** from the student's profile for a membership (with its registration fee) or other items;
+  optional discount with a reason (above the discount limit needs a fee manager); VAT when switched on;
+  printable invoice page; void an unpaid invoice (by reversal).
+- **Payments** by cash, card, bank transfer or cheque; the oldest invoice is paid first and any extra is
+  kept as credit; a repeated submission never charges twice. **Refunds** need a second person to approve.
+- **Expenses**, the **Finance** page (money received, owed with ageing, income less expenses, invoices,
+  payments, refunds, expenses) and **Finance settings** (VAT, days to pay, discount limit, accounts, months).
+  The Overview shows invoiced and received this month and owed now.
+- Every amount is posted to a double-entry ledger that always balances and cannot be edited; closed
+  months take no new entries.
+- **Code review fixes** (before release): zero invoices refused; duplicate or backdated payment choices
+  handled; long lists and ageing totals no longer cut off; "this month" follows each branch's time zone;
+  refunds give back their VAT share; no posting before a closed month; class counts moved to their own
+  migration.
+
 ## 2026-12-17 — Phase 4: memberships, dashboard v1, offline attendance (not deployed)
 
 - **Memberships**: plans per branch or for the whole organisation (length in months, price and

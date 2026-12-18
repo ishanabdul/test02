@@ -57,6 +57,11 @@ programmes, ranks · ☑ facilities, classes, schedules, sessions, conflict dete
 ## Phase 5 — Finance (gate G3; requires accountant sign-off on OD-008–013, OD-023)
 CoA, periods, ledger, invoices, receipts, allocation, credit notes, refunds (maker–checker), expenses,
 suppliers/AP, bank/cash, reconciliation, financial reports, Excel export.
+Progress (2026-12-18, OD-043: built for a demo with adjustable settings; accountant sign-off still needed):
+☑ class-count plans · ☑ CoA · ☑ periods (close/reopen, no posting before a closed month) · ☑ ledger ·
+☑ invoices (discounts, VAT setting, print) · ☑ receipts with allocation and credit · ☑ refunds (second approver) ·
+☑ expenses · ☑ overview, ageing, trial balance (API) · ☐ credit notes · ☐ suppliers/AP · ☐ reconciliation ·
+☐ P&L/balance sheet screens · ☐ Excel export.
 
 ## Phase 6 — Staff & payroll
 Employees, coaches, assignments, qualifications, availability, leave, compensation, payroll workflow,

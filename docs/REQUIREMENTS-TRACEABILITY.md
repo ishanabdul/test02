@@ -53,7 +53,7 @@ Status: `Designed` (documented, not built) · `Prototyped` (static screen) · `I
 | ATT-006 | Attendance reports and history. | — | GET /students/:id/attendance | attendance.int | Partial: per-student history; reports later |
 | ATT-007 | PWA offline attendance: view cached schedules/class lists, record offl | DATABASE §3.6, ARCHITECTURE §6 | attendance.service (offline-pack, sync, sync-reviews); migration 20261217000200; /offline page, public/sw.js, src/lib/offline-store.ts; /attendance-reviews | attendance-sync.int, permission-matrix.int, e2e phase4-zoffline | Implemented |
 | ATT-008 | Offline mode excludes all financial, refund, payroll and approval acti | DATABASE §3.6, ARCHITECTURE §6 | sw.js caches only /offline and static files, never API responses; offline pack holds attendance only; sign-out clears the device store | e2e phase4-zoffline, attendance-sync.int | Implemented |
-| MEM-001 | Membership plans (monthly, quarterly, annual, as configured), registra | DATABASE §3.7 | apps/api/src/memberships (plans per branch or organisation-wide, price and registration fee as NUMERIC with currency); /membership-plans | memberships.int, permission-matrix.int, rls.int, e2e phase4-zmemberships | Implemented (no pricing rules, OD-008..010) |
+| MEM-001 | Membership plans (monthly, quarterly, annual, as configured), registra | DATABASE §3.7 | apps/api/src/memberships (plans per branch or organisation-wide, price and registration fee as NUMERIC with currency); /membership-plans | memberships.int, permission-matrix.int, rls.int, e2e phase4-zmemberships | Implemented (class-count plans; invoiced from Phase 5) |
 | MEM-002 | Discounts, sibling discounts, promotions — rules Open (OD-009). | DATABASE §3.7 | — | — | Designed |
 | MEM-003 | Pause, suspension, renewal, expiry, cancellation lifecycle. | DATABASE §3.7 | memberships.service: sell, pause, resume, cancel, renew; append-only membership_events; overlap exclusion constraint (OD-039, OD-040) | memberships.int, e2e phase4-zmemberships | Implemented (expiry is by end date; suspension = pause) |
 | MEM-004 | Refund rules — Open (OD-010). | DATABASE §3.7 | — | — | Designed |
@@ -63,22 +63,22 @@ Status: `Designed` (documented, not built) · `Prototyped` (static screen) · `I
 | CRM-002 | Trial classes, follow-ups, reminders, lead history. | DATABASE §3.8 | — | — | Designed |
 | CRM-003 | Convert enquiry to student + guardian + enrolment without retyping. | DATABASE §3.8 | — | — | Designed |
 | CRM-004 | Lost-lead reasons and conversion reports. | DATABASE §3.8 | — | — | Designed |
-| FIN-001 | Configurable chart of accounts. | DATABASE §3.9, redbelt-finance | — | — | Designed |
-| FIN-002 | Double-entry journals; posted journals must balance. | DATABASE §3.9, redbelt-finance | — | — | Designed |
-| FIN-003 | Transactional posting. | DATABASE §3.9, redbelt-finance | — | — | Designed |
-| FIN-004 | Posted transactions immutable; corrections by reversal/adjustment. | DATABASE §3.9, redbelt-finance | — | — | Designed |
-| FIN-005 | Student invoices, receipts, payment allocation, credit notes. | DATABASE §3.9, redbelt-finance | — | — | Prototyped |
-| FIN-006 | Refunds with authorisation. | DATABASE §3.9, redbelt-finance | — | — | Designed |
-| FIN-007 | Expenses, suppliers, accounts payable. | DATABASE §3.9, redbelt-finance | — | — | Designed |
-| FIN-008 | Bank and cash accounts; cash reconciliation. | DATABASE §3.9, redbelt-finance | — | — | Designed |
-| FIN-009 | Accounting periods; closed periods protected. | DATABASE §3.9, redbelt-finance | — | — | Designed |
-| FIN-010 | Branch accounting dimension on every ledger line. | DATABASE §3.9, redbelt-finance | — | — | Designed |
-| FIN-011 | Trial balance, P&L, balance sheet, cash flow; reconcile to ledger. | DATABASE §3.9, redbelt-finance | — | — | Designed |
-| FIN-012 | Duplicate payment prevention. | DATABASE §3.9, redbelt-finance | — | — | Designed |
-| FIN-013 | Every financial action auditable; original references retained. | DATABASE §3.9, redbelt-finance | — | — | Designed |
+| FIN-001 | Configurable chart of accounts. | DATABASE §3.9, redbelt-finance | apps/api/src/finance/finance.service.ts (accounts; system accounts cannot be switched off); /finance/settings | finance.int, permission-matrix.int, e2e phase5-finance | Implemented |
+| FIN-002 | Double-entry journals; posted journals must balance. | DATABASE §3.9, redbelt-finance | apps/api/src/finance/ledger.ts post(); deferred balance triggers in migration 20261218000100 | finance.int (every journal balances) | Implemented |
+| FIN-003 | Transactional posting. | DATABASE §3.9, redbelt-finance | apps/api/src/finance/billing.service.ts (posting in the same transaction as the document) | finance.int | Implemented |
+| FIN-004 | Posted transactions immutable; corrections by reversal/adjustment. | DATABASE §3.9, redbelt-finance | apps/api/src/finance/ledger.ts reverse(); guard triggers, forbid_update/forbid_delete | finance.int (database refuses changes) | Implemented |
+| FIN-005 | Student invoices, receipts, payment allocation, credit notes. | DATABASE §3.9, redbelt-finance | apps/api/src/finance/billing.service.ts invoices, receipts, allocation, credit; /students/{id} account card, /invoices/{id} | finance.int, permission-matrix.int, e2e phase5-finance | Implemented (no credit notes yet) |
+| FIN-006 | Refunds with authorisation. | DATABASE §3.9, redbelt-finance | apps/api/src/finance/billing.service.ts requestRefund/decideRefund (second approver); /finance refunds tab | finance.int, permission-matrix.int, e2e phase5-finance | Implemented |
+| FIN-007 | Expenses, suppliers, accounts payable. | DATABASE §3.9, redbelt-finance | apps/api/src/finance/billing.service.ts expenses; /finance expenses tab | finance.int, permission-matrix.int, e2e phase5-finance | Partial (no suppliers or payables) |
+| FIN-008 | Bank and cash accounts; cash reconciliation. | DATABASE §3.9, redbelt-finance | Cash, card, bank transfer and cheque accounts in the chart | finance.int | Partial (no reconciliation) |
+| FIN-009 | Accounting periods; closed periods protected. | DATABASE §3.9, redbelt-finance | apps/api/src/finance/finance.service.ts setPeriod; journal_entries_guard (migrations 20261218000100, 20261218000200) | finance.int | Implemented |
+| FIN-010 | Branch accounting dimension on every ledger line. | DATABASE §3.9, redbelt-finance | journal_lines.branch_id on every line | finance.int, rls.int | Implemented |
+| FIN-011 | Trial balance, P&L, balance sheet, cash flow; reconcile to ledger. | DATABASE §3.9, redbelt-finance | apps/api/src/finance/finance.service.ts summary, trialBalance, receivables; /finance overview | finance.int, e2e phase5-finance | Partial (no P&L/balance sheet/cash flow screens) |
+| FIN-012 | Duplicate payment prevention. | DATABASE §3.9, redbelt-finance | Idempotency-Key on POST /students/{id}/payments (unique key) | finance.int | Implemented |
+| FIN-013 | Every financial action auditable; original references retained. | DATABASE §3.9, redbelt-finance | audit log on every finance action; numbered documents kept | finance.int | Implemented |
 | FIN-014 | Controlled Excel import/export of financial data. | DATABASE §3.9, redbelt-finance | — | — | Designed |
 | FIN-015 | Provider-neutral accounting software export adapter. | DATABASE §3.9, redbelt-finance | — | — | Designed |
-| FIN-016 | VAT handling — Open (OD-011). | DATABASE §3.9, redbelt-finance | — | — | Designed |
+| FIN-016 | VAT handling — Open (OD-011). | DATABASE §3.9, redbelt-finance | finance_settings VAT registered/rate/inclusive/TRN; tax invoice when on (OD-043) | finance.int, e2e phase5-finance | Implemented as a setting (OD-011 open) |
 | PGW-001 | Provider-independent interface: initiate, status, refund. | ARCHITECTURE §7 | — | — | Designed |
 | PGW-002 | Webhooks with signature verification, idempotency, replay protection. | ARCHITECTURE §7 | — | — | Designed |
 | PGW-003 | Payment success only from verified server-side confirmation, never bro | ARCHITECTURE §7 | — | — | Designed |
