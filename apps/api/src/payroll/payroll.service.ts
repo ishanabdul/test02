@@ -123,6 +123,16 @@ export class PayrollService {
     return this.prisma.scoped(access, async (tx) => {
       await this.employee(tx, employeeId);
       // A new rate replaces the current one of the same kind from its first day.
+      const later = await tx.compensation.findFirst({
+        where: { employeeId, kind: body.kind, endsOn: { gte: toDate(body.startsOn) } },
+        orderBy: { startsOn: "desc" },
+      });
+      if (later)
+        throw Problems.conflict(
+          "RATE_OVERLAPS",
+          `A ${body.kind.replace("_", " ")} rate already covers ${body.startsOn}`,
+          "Choose a first day after the last day of the existing rate.",
+        );
       const current = await tx.compensation.findFirst({
         where: { employeeId, kind: body.kind, endsOn: null },
       });
@@ -203,7 +213,15 @@ export class PayrollService {
         orderBy: [{ startsOn: "desc" }],
         take: 200,
       });
-      return { data: rows.map(leaveDto) };
+      // The reason can be medical: only HR (sensitive) and the person who asked see it.
+      return {
+        data: rows.map((l) => {
+          const d = leaveDto(l);
+          return access.can("hr.sensitive.read", l.branchId) || l.requestedBy === access.userId
+            ? d
+            : { ...d, reason: null };
+        }),
+      };
     });
   }
 
@@ -374,6 +392,16 @@ export class PayrollService {
           "RUN_EXISTS",
           `There is already a ${body.currency} payroll for ${body.month}`,
         );
+      // Serialise starts for the same month so two at once get a clear answer, not a 500.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`payroll:${month}:${body.currency}`}))`;
+      const again = await tx.payrollRun.findFirst({
+        where: { month: toDate(month), currency: body.currency, status: { not: "cancelled" } },
+      });
+      if (again)
+        throw Problems.conflict(
+          "RUN_EXISTS",
+          `There is already a ${body.currency} payroll for ${body.month}`,
+        );
       const run = await tx.payrollRun.create({
         data: {
           month: toDate(month),
@@ -465,6 +493,8 @@ export class PayrollService {
     return this.prisma.scoped(access, async (tx) => {
       const line = await tx.payrollLine.findUnique({ where: { id: lineId } });
       if (!line) throw Problems.notFound("Payroll line");
+      // Lock the run so a removal never races a submit or approval.
+      await tx.$queryRaw`SELECT id FROM payroll_runs WHERE id = ${line.runId}::uuid FOR UPDATE`;
       const run = await tx.payrollRun.findUniqueOrThrow({ where: { id: line.runId } });
       if (run.status !== "draft")
         throw Problems.conflict("NOT_DRAFT", "Lines can only be removed from a draft payroll");
@@ -593,7 +623,10 @@ export class PayrollService {
         const today = await branchToday(tx, b.branchId);
         if (body.paidOn > today)
           throw Problems.validation([{ path: "paidOn", message: "Must not be in the future" }]);
-        if (!b.total.gt(0)) continue;
+        if (b.total.isZero()) continue;
+        // A branch whose lines net below zero (e.g. a deduction charged there) reduces what is paid out,
+        // so the payments always add up to the run's net pay and clear salaries payable.
+        const amount = b.total.abs();
         const journalId = await post(tx, access, {
           branchId: b.branchId,
           date: body.paidOn,
@@ -601,10 +634,15 @@ export class PayrollService {
           sourceType: "payroll_payment",
           sourceId: id,
           memo: `Salaries paid ${month.slice(0, 7)}`,
-          lines: [
-            { accountId: acc.salaries_payable, debit: b.total },
-            { accountId: acc[body.method], credit: b.total },
-          ],
+          lines: b.total.gt(0)
+            ? [
+                { accountId: acc.salaries_payable, debit: amount },
+                { accountId: acc[body.method], credit: amount },
+              ]
+            : [
+                { accountId: acc[body.method], debit: amount },
+                { accountId: acc.salaries_payable, credit: amount },
+              ],
         });
         await tx.payrollPosting.create({
           data: {
@@ -696,13 +734,13 @@ export class PayrollService {
         OR: [{ endDate: null }, { endDate: { gte: toDate(month) } }],
       },
     });
-    const taught = await tx.$queryRaw<{ employee_id: string; branch_id: string; n: number }[]>`
-      SELECT sc.employee_id, s.branch_id, count(DISTINCT s.id)::int AS n
+    const taught = await tx.$queryRaw<{ employee_id: string; branch_id: string; day: Date; n: number }[]>`
+      SELECT sc.employee_id, s.branch_id, s.local_date AS day, count(DISTINCT s.id)::int AS n
       FROM session_coaches sc JOIN class_sessions s ON s.id = sc.session_id
       WHERE s.status = 'held' AND sc.removed_at IS NULL
         AND s.local_date BETWEEN ${toDate(month)}::date AND ${toDate(end)}::date
         AND sc.employee_id = ANY(${people}::uuid[])
-      GROUP BY sc.employee_id, s.branch_id`;
+      GROUP BY sc.employee_id, s.branch_id, s.local_date`;
     const leave = await tx.leaveRequest.findMany({
       where: {
         employeeId: { in: people },
@@ -735,10 +773,14 @@ export class PayrollService {
         assignments: [...days].map(([branchId, d]) => ({ branchId, days: d })),
         classesTaught: taught
           .filter((t) => t.employee_id === employeeId)
-          .map((t) => ({ branchId: t.branch_id, count: t.n })),
-        unpaidLeaveDays: leave
+          .map((t) => ({ branchId: t.branch_id, date: dateOnly(t.day)!, count: t.n })),
+        unpaidLeaveDates: leave
           .filter((l) => l.employeeId === employeeId)
-          .reduce((a, l) => a + coveredDays(month, dateOnly(l.startsOn)!, dateOnly(l.endsOn)), 0),
+          .flatMap((l) => {
+            const out: string[] = [];
+            for (let d = dateOnly(l.startsOn)!; d <= dateOnly(l.endsOn)!; d = addDays(d, 1)) out.push(d);
+            return out;
+          }),
       });
       for (const l of lines)
         rows.push({

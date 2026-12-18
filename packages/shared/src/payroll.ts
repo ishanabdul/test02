@@ -5,7 +5,8 @@ import { type DecimalValue, MoneyDecimal, minorUnits } from "./money.js";
  * Rules that Red Belt has not confirmed are defaults recorded in OPEN-DECISIONS (OD-044):
  *  - a monthly salary is paid in full for a full month; a part month (joined or left during it)
  *    and unpaid leave are deducted by calendar day: salary / days in month x days;
- *  - per-class pay counts held sessions the employee coached, per branch;
+ *  - per-class pay counts held sessions the employee coached, per branch, on days the rate covers;
+ *  - unpaid leave is taken off at the monthly rate that covers each leave day, once per day;
  *  - a monthly salary is split across the branches the employee worked at in the month, by the
  *    number of days assigned to each (equal days give an equal split);
  *  - every line is rounded half-up to the currency's minor unit; the last branch share takes the
@@ -37,10 +38,10 @@ export interface PayInput {
   compensations: Compensation[];
   /** Assignment days per branch within the month (for splitting a monthly salary). */
   assignments: BranchDays[];
-  /** Held sessions coached, per branch. */
-  classesTaught: { branchId: string; count: number }[];
-  /** Unpaid leave days within the month, with the branch they are charged to. */
-  unpaidLeaveDays: number;
+  /** Held sessions coached, per branch and day (ISO date). */
+  classesTaught: { branchId: string; date: string; count: number }[];
+  /** Days of approved unpaid leave (ISO dates; outside the month is ignored). */
+  unpaidLeaveDates: string[];
 }
 
 export interface PayLine {
@@ -117,28 +118,35 @@ export function calculatePay(input: PayInput): PayLine[] {
           rate: s.amount.toFixed(minorUnits(currency)),
           amount: s.amount.toFixed(minorUnits(currency)),
         });
-      if (input.unpaidLeaveDays > 0) {
+      const leave = input.unpaidLeaveDates.filter(
+        (d) => d.slice(0, 7) === month.slice(0, 7) && d >= c.from && (c.to === null || d <= c.to),
+      ).length;
+      if (leave > 0) {
         const perDay = full.div(n);
-        const cut = round(perDay.times(Math.min(input.unpaidLeaveDays, days)), currency).negated();
+        const cut = round(perDay.times(leave), currency).negated();
         for (const s of splitByWeight(cut, weights, currency))
           lines.push({
             kind: "unpaid_leave",
             branchId: s.branchId,
-            description: `Unpaid leave, ${input.unpaidLeaveDays} day${input.unpaidLeaveDays === 1 ? "" : "s"}`,
-            quantity: String(input.unpaidLeaveDays),
+            description: `Unpaid leave, ${leave} day${leave === 1 ? "" : "s"}`,
+            quantity: String(leave),
             rate: round(perDay, currency).negated().toFixed(minorUnits(currency)),
             amount: s.amount.toFixed(minorUnits(currency)),
           });
       }
     } else if (c.kind === "per_class") {
-      for (const t of [...input.classesTaught].sort((a, b) => a.branchId.localeCompare(b.branchId))) {
-        if (t.count <= 0) continue;
-        const amount = round(D(c.amount).times(t.count), currency);
+      const counts = new Map<string, number>();
+      for (const t of input.classesTaught)
+        if (t.date >= c.from && (c.to === null || t.date <= c.to) && t.date.slice(0, 7) === month.slice(0, 7))
+          counts.set(t.branchId, (counts.get(t.branchId) ?? 0) + t.count);
+      for (const [branchId, count] of [...counts].sort((a, b) => a[0].localeCompare(b[0]))) {
+        if (count <= 0) continue;
+        const amount = round(D(c.amount).times(count), currency);
         lines.push({
           kind: "per_class",
-          branchId: t.branchId,
-          description: `Classes taught: ${t.count}`,
-          quantity: String(t.count),
+          branchId,
+          description: `Classes taught: ${count}`,
+          quantity: String(count),
           rate: D(c.amount).toFixed(minorUnits(currency)),
           amount: amount.toFixed(minorUnits(currency)),
         });

@@ -21,7 +21,7 @@ describe("payroll calculation (OD-044 defaults)", () => {
       compensations: [{ kind: "monthly", amount: "6000", currency: "AED", from: "2025-01-01", to: null }],
       assignments: [{ branchId: A, days: 30 }],
       classesTaught: [],
-      unpaidLeaveDays: 0,
+      unpaidLeaveDates: [],
     });
     expect(lines).toEqual([
       {
@@ -46,7 +46,7 @@ describe("payroll calculation (OD-044 defaults)", () => {
         { branchId: A + "x", days: 0 },
       ],
       classesTaught: [],
-      unpaidLeaveDays: 0,
+      unpaidLeaveDates: [],
     });
     // 1000 / 30 x 20 = 666.67; half is 333.335 -> 333.34, and the last branch takes the rest.
     expect(lines.map((l) => [l.branchId, l.amount])).toEqual([
@@ -67,16 +67,43 @@ describe("payroll calculation (OD-044 defaults)", () => {
       ],
       assignments: [{ branchId: A, days: 30 }],
       classesTaught: [
-        { branchId: B, count: 3 },
-        { branchId: A, count: 4 },
+        { branchId: B, date: "2026-11-03", count: 3 },
+        { branchId: A, date: "2026-11-04", count: 4 },
       ],
-      unpaidLeaveDays: 2,
+      unpaidLeaveDates: ["2026-11-09", "2026-11-10", "2026-12-01"],
     });
     expect(lines.map((l) => [l.kind, l.branchId, l.amount])).toEqual([
       ["salary", A, "3000.00"],
       ["unpaid_leave", A, "-200.00"],
       ["per_class", A, "302.00"],
       ["per_class", B, "226.50"],
+    ]);
+  });
+
+  it("a rate change mid-month pays each class and deducts each leave day once, at the rate of that day", () => {
+    const lines = calculatePay({
+      month: "2026-10-01",
+      currency: "AED",
+      compensations: [
+        { kind: "monthly", amount: "3100", currency: "AED", from: "2025-01-01", to: "2026-10-15" },
+        { kind: "monthly", amount: "6200", currency: "AED", from: "2026-10-16", to: null },
+        { kind: "per_class", amount: "100", currency: "AED", from: "2025-01-01", to: "2026-10-14" },
+        { kind: "per_class", amount: "120", currency: "AED", from: "2026-10-15", to: null },
+      ],
+      assignments: [{ branchId: A, days: 31 }],
+      classesTaught: [
+        { branchId: A, date: "2026-10-02", count: 2 },
+        { branchId: A, date: "2026-10-20", count: 3 },
+      ],
+      unpaidLeaveDates: ["2026-10-03", "2026-10-20"],
+    });
+    expect(lines.map((l) => [l.kind, l.amount])).toEqual([
+      ["salary", "1500.00"],
+      ["unpaid_leave", "-100.00"],
+      ["salary", "3200.00"],
+      ["unpaid_leave", "-200.00"],
+      ["per_class", "200.00"],
+      ["per_class", "360.00"],
     ]);
   });
 

@@ -96,6 +96,19 @@ describe("pay rates and leave (PAY-001, HR-004)", () => {
     await expect(
       h.owner.compensation.update({ where: { id: r1.id }, data: { amount: "1" } }),
     ).rejects.toThrow(/cannot change/);
+    // A rate already ended in the future still blocks an overlapping new one, with a clear answer.
+    const cur = list[0] as { id: string; version: number };
+    await owner
+      .post(`/compensations/${cur.id}/end`, { endsOn: "2027-03-31" }, ifMatch(cur.version))
+      .expect(200);
+    const overlap = await owner.post(`/employees/${e.id}/compensations`, {
+      kind: "monthly",
+      amount: "7000",
+      currency: "AED",
+      startsOn: "2027-01-01",
+    });
+    expect(overlap.status).toBe(409);
+    expect(overlap.body.code).toBe("RATE_OVERLAPS");
     // Branch staff and a branch-scoped HR user cannot see pay.
     const manager = await loginAs(h, [{ role: "branch_manager", branchId: b!.id }]);
     expect((await manager.get(`/employees/${e.id}/compensations`)).status).toBe(403);
@@ -269,5 +282,45 @@ describe("payroll runs (PAY-002..006)", () => {
     }
     await owner.post(`/payroll-runs/${run.id}/cancel`, {}, ifMatch(run.version)).expect(200);
     await owner.post("/payroll-runs", { month: "2026-09", currency: "AED" }).expect(201);
+  });
+
+  it("paying a run with a branch below zero pays out exactly the net and clears what is owed", async () => {
+    const [a, b] = await makeBranches(h, 2);
+    const e = await staffAt(a!.id);
+    await owner
+      .post(`/employees/${e.id}/compensations`, {
+        kind: "monthly",
+        amount: "1000",
+        currency: "SAR",
+        startsOn: "2025-01-01",
+      })
+      .expect(201);
+    let r = (await owner.post("/payroll-runs", { month: "2026-08", currency: "SAR" }).expect(201))
+      .body as Run;
+    r = (
+      await owner
+        .post(
+          `/payroll-runs/${r.id}/lines`,
+          { employeeId: e.id, branchId: b!.id, kind: "deduction", description: "Uniform", rate: "200" },
+          ifMatch(r.version),
+        )
+        .expect(200)
+    ).body;
+    r = (await owner.post(`/payroll-runs/${r.id}/submit`, {}, ifMatch(r.version)).expect(200)).body;
+    r = (await approver.post(`/payroll-runs/${r.id}/approve`, {}, ifMatch(r.version)).expect(200)).body;
+    r = (await approver.post(`/payroll-runs/${r.id}/finalise`, {}, ifMatch(r.version)).expect(200)).body;
+    r = (
+      await approver
+        .post(`/payroll-runs/${r.id}/pay`, { paidOn: "2026-09-01", method: "cash" }, ifMatch(r.version))
+        .expect(200)
+    ).body;
+    const [bal] = await h.owner.$queryRaw<{ payable: string; cash: string }[]>`
+      SELECT
+        coalesce(sum(l.credit - l.debit) FILTER (WHERE ac.system_key = 'salaries_payable'), 0)::text AS payable,
+        coalesce(sum(l.credit - l.debit) FILTER (WHERE ac.system_key = 'cash'), 0)::text AS cash
+      FROM journal_lines l JOIN journal_entries j ON j.id = l.entry_id JOIN accounts ac ON ac.id = l.account_id
+      WHERE j.source_id = ${r.id}::uuid`;
+    expect(Number(bal!.payable)).toBe(0);
+    expect(Number(bal!.cash)).toBe(Number(r.net));
   });
 });
