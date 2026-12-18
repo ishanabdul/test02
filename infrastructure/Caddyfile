@@ -1,0 +1,7 @@
+# Public entry point. Caddy gets and renews the HTTPS certificate for SITE_ADDRESS automatically,
+# and sets X-Forwarded-For to the real client address (the API trusts exactly one hop behind it).
+{$SITE_ADDRESS} {
+	encode gzip
+	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	reverse_proxy web:3000
+}

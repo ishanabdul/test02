@@ -1,5 +1,14 @@
 # Release Log
 
+## 2026-12-18 — Phase 11: deployment package (not deployed)
+
+- Everything needed to run the system on a server is in `infrastructure/`: one container image, a
+  ready setup with the database, the app and automatic HTTPS, and a step-by-step guide.
+- Nightly backup script (checked copies, 14 days kept) and a restore script that only restores into a
+  new copy, never over the live data. Both were tested.
+- Runbooks: restore, roll back an update, change passwords, what to do when something is wrong.
+- Tested in a test environment only. No server, domain or hosting has been bought (OD-017).
+
 ## 2026-12-18 — Phase 10: quality, security and accessibility checks (not deployed)
 
 - Every automated test was run: 150 unit, 338 integration (real database) and 63 browser tests. All passed.

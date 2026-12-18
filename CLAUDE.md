@@ -32,7 +32,7 @@ constraints/RLS/triggers) · Redis + BullMQ for jobs · S3-compatible private st
 ```
 apps/web (Next.js + e2e/)  apps/api (NestJS + test/)  packages/{ui,shared}
 database/{schema.prisma,migrations,spikes}  design/  docs/  scripts/  .github/workflows/
-(planned: packages/{validation,configuration}, infrastructure/; tests live next to each app/package)
+infrastructure/ (image, compose, backups, runbooks)  (planned: packages/{validation,configuration}; tests live next to each app/package)
 ```
 
 ## Workflow

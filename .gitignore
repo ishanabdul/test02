@@ -45,3 +45,7 @@ apps/web/test-results/
 apps/web/playwright-report/
 *.tsbuildinfo
 apps/web/e2e/.state/
+
+# Deployment
+infrastructure/backups/
+infrastructure/backup.log

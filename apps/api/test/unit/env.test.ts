@@ -19,4 +19,8 @@ describe("environment", () => {
     );
     expect(() => loadEnv({ ...base, PAYMENT_WEBHOOK_SECRET: "short-secret" })).not.toThrow(/short-secret/);
   });
+
+  it("treats an empty webhook secret as not set (compose passes blank values)", () => {
+    expect(loadEnv({ ...base, PAYMENT_WEBHOOK_SECRET: "" }).PAYMENT_WEBHOOK_SECRET).toBeUndefined();
+  });
 });

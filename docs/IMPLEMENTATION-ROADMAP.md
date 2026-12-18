@@ -91,6 +91,9 @@ whole branch (no high-confidence findings) · ☑ `pnpm audit --prod` clean · �
 main screen, desktop and phone (fixed: scrollable tables now keyboard focusable) · ☐ OWASP ZAP baseline on
 staging (needs hosting, OD-017) · ☐ load test · ☐ UAT with Red Belt staff · ☐ manual screen-reader pass.
 ## Phase 11 — Deployment (gate G6)
+Progress (2026-12-18): ☑ container image and single-server setup (`infrastructure/`), tested locally ·
+☑ backup/restore scripts, tested · ☑ runbooks · ☐ choose hosting (OD-017, owner) · ☐ staging site, ZAP scan,
+timed restore test · ☐ CI image build and registry · ☐ production go-live (owner approval).
 ## Phase 12 — Handover
 
 ## Resume instructions

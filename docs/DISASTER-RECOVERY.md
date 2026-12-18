@@ -29,6 +29,8 @@ against ransomware/accidental deletion).
 Quarterly: restore latest PITR into staging, run integrity checks (ledger balanced, row counts, trial
 balance equals pre-restore report), record duration against RTO in RELEASE-LOG.
 
-## 4. Runbooks (Phase 11)
+## 4. Runbooks (Phase 11, written 2026-12-18)
 `infrastructure/runbooks/`: restore-database.md, rollback-release.md, rotate-secrets.md,
-incident-response.md, contact list.
+incident-response.md (contact list to fill in before go-live). For the single-server setup,
+`infrastructure/backup.sh` (nightly `pg_dump`, checked, 14 days kept) and `infrastructure/restore.sh`
+(restores into a new database only, then checks the ledger balances) were tested on 2026-12-18.

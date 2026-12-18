@@ -17,7 +17,7 @@ const EnvSchema = z.object({
    */
   PAYMENT_PROVIDER: z.enum(["sandbox", "off"]).default("sandbox"),
   /** Secret that signs provider webhooks. Required for any real provider; the sandbox makes one up if unset. */
-  PAYMENT_WEBHOOK_SECRET: z.string().min(32).optional(),
+  PAYMENT_WEBHOOK_SECRET: z.preprocess((v) => (v === "" ? undefined : v), z.string().min(32).optional()),
   /**
    * Message provider. Only "log" exists until WhatsApp/email providers are chosen (OD-022): messages are
    * written to the message log and sent to no one.

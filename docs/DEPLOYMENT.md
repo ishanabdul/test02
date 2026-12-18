@@ -2,6 +2,11 @@
 
 _Status: evaluation — no infrastructure has been provisioned and no paid commitment made._
 
+**Deployment package (Phase 11, 2026-12-18):** `infrastructure/` holds one container image
+(`Dockerfile`), a single-server setup (`compose.yaml`: PostgreSQL 16, migrate job, API, web, Caddy for
+HTTPS), backup and restore scripts, and runbooks. Step-by-step guide: `infrastructure/README.md`. It was
+built and run in a test environment only (all services healthy, HTTPS sign-in, backup and restore).
+
 ## 1. Environments
 | Env | Purpose | Data | Access |
 |---|---|---|---|
