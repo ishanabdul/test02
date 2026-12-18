@@ -36,6 +36,7 @@ const planDto = (p: MembershipPlan & { programme?: { name: string } | null }) =>
   programmeName: p.programme?.name ?? null,
   name: p.name,
   durationMonths: p.durationMonths,
+  classCount: p.classCount,
   price: amount(p.price, p.currency),
   registrationFee: amount(p.registrationFee, p.currency),
   currency: p.currency,
@@ -66,6 +67,7 @@ const eventDto = (e: MembershipEvent) => ({
 const membershipDto = (
   m: Membership & { events?: MembershipEvent[]; renewals?: { id: string; status: string }[] },
   today: string,
+  classesUsed?: number,
 ) => ({
   id: m.id,
   branchId: m.branchId,
@@ -74,6 +76,8 @@ const membershipDto = (
   planId: m.planId,
   planName: m.planName,
   durationMonths: m.durationMonths,
+  classCount: m.classCount,
+  ...(classesUsed !== undefined ? { classesUsed } : {}),
   price: amount(m.price, m.currency),
   registrationFee: amount(m.registrationFee, m.currency),
   currency: m.currency,
@@ -90,6 +94,25 @@ const membershipDto = (
   version: m.version,
   ...(m.events ? { events: m.events.map(eventDto) } : {}),
 });
+
+/**
+ * Classes attended (present or late) in each membership's dates, in classes of its enrolment's
+ * programme (OD-041). Counted, not stored, so corrections are always reflected.
+ */
+async function classesUsed(tx: Tx, rows: { id: string }[]) {
+  if (!rows.length) return new Map<string, number>();
+  const ids = rows.map((r) => r.id);
+  const counts = await tx.$queryRaw<{ id: string; n: number }[]>`
+    SELECT m.id, count(a.id)::int AS n
+    FROM memberships m
+    JOIN enrolments e ON e.id = m.enrolment_id
+    JOIN attendance a ON a.student_id = m.student_id AND a.status IN ('present', 'late')
+    JOIN class_sessions s ON s.id = a.session_id
+    JOIN classes c ON c.id = s.class_id AND c.programme_id = e.programme_id
+    WHERE m.id = ANY(${ids}::uuid[]) AND s.local_date BETWEEN m.start_date AND m.end_date
+    GROUP BY m.id`;
+  return new Map(counts.map((c) => [c.id, c.n]));
+}
 
 const plusDays = (iso: string, n: number) => {
   const d = toDate(iso);
@@ -250,7 +273,8 @@ export class MembershipsService {
         },
         orderBy: [{ startDate: "desc" }, { createdAt: "desc" }],
       });
-      return { data: rows.map((m) => membershipDto(m, today)) };
+      const used = await classesUsed(tx, rows);
+      return { data: rows.map((m) => membershipDto(m, today, used.get(m.id) ?? 0)) };
     });
   }
 
@@ -281,9 +305,10 @@ export class MembershipsService {
       });
       const todayByBranch = new Map<string, string>();
       for (const b of new Set(rows.map((r) => r.branchId))) todayByBranch.set(b, await branchToday(tx, b));
+      const used = await classesUsed(tx, rows);
       return {
         data: rows.map((m) => ({
-          ...membershipDto(m, todayByBranch.get(m.branchId)!),
+          ...membershipDto(m, todayByBranch.get(m.branchId)!, used.get(m.id) ?? 0),
           studentName: `${m.student.firstName} ${m.student.lastName}`,
           studentNo: m.student.studentNo,
         })),
@@ -510,6 +535,7 @@ export class MembershipsService {
         planId: plan.id,
         planName: plan.name,
         durationMonths: plan.durationMonths,
+        classCount: plan.classCount,
         price: plan.price,
         registrationFee: renewedFromId ? 0 : plan.registrationFee,
         currency: plan.currency,

@@ -441,6 +441,8 @@ export interface MembershipPlan {
   programmeName: string | null;
   name: string;
   durationMonths: number;
+  /** Classes included in the period; null = unlimited. */
+  classCount: number | null;
   /** Decimal strings, never JS numbers. */
   price: string;
   registrationFee: string;
@@ -459,6 +461,9 @@ export interface MembershipInfo {
   planId: string;
   planName: string;
   durationMonths: number;
+  classCount: number | null;
+  /** Classes attended (present or late) within its dates. */
+  classesUsed?: number;
   price: string;
   registrationFee: string;
   currency: string;

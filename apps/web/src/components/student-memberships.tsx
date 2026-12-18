@@ -89,6 +89,12 @@ export function StudentMemberships({
                     {formatDate(m.startDate)} to {formatDate(m.endDate)}
                     {m.pausedFrom ? ` · paused since ${formatDate(m.pausedFrom)}` : ""}
                   </div>
+                  {m.classCount ? (
+                    <div className="cell-sub">
+                      {m.classesUsed ?? 0} of {m.classCount} classes used
+                      {(m.classesUsed ?? 0) >= m.classCount ? " · all used" : ""}
+                    </div>
+                  ) : null}
                   <div className="cell-sub">
                     {formatMoney(m.price, m.currency)}
                     {m.registrationFee !== "0" && !/^0\.0+$/.test(m.registrationFee)

@@ -17,6 +17,8 @@ const Currency = z
     }
   }, "This currency is not supported");
 const Months = z.number().int().min(1, "At least 1 month").max(36, "At most 36 months");
+/** Classes included in the period; null = unlimited (OD-041). */
+const ClassCount = z.number().int().min(1, "At least 1 class").max(500, "At most 500 classes").nullable();
 
 const decimals = (v: string) => v.split(".")[1]?.length ?? 0;
 /** An amount may not carry more decimal places than its currency has: nothing is rounded here (OD-012). */
@@ -48,6 +50,7 @@ export const CreatePlanBody = z
     programmeId: Uuid.nullish().transform((v) => v ?? null),
     name: Name,
     durationMonths: Months,
+    classCount: ClassCount.default(null),
     price: Amount,
     registrationFee: Amount.default("0"),
     currency: Currency,
@@ -67,6 +70,7 @@ export const UpdatePlanBody = z
   .strictObject({
     name: Name.optional(),
     durationMonths: Months.optional(),
+    classCount: ClassCount.optional(),
     price: Amount.optional(),
     registrationFee: Amount.optional(),
     isActive: z.boolean().optional(),

@@ -196,6 +196,70 @@ describe("membership lifecycle (MEM-003, OD-039, OD-040)", () => {
       .expect(201);
   });
 
+  it("a class-count plan counts the classes attended in its dates (OD-041)", async () => {
+    const w = await world();
+    const p = await plan(w.branch.id, { classCount: 8 });
+    expect((p as unknown as { classCount: number }).classCount).toBe(8);
+    expect(
+      (
+        await owner.post("/membership-plans", {
+          branchId: w.branch.id,
+          name: `Bad ${uniq()}`,
+          durationMonths: 1,
+          classCount: 0,
+          price: "1.00",
+          currency: "AED",
+        })
+      ).status,
+    ).toBe(400);
+    const m = (
+      await owner
+        .post(`/enrolments/${w.enrolment.id}/memberships`, { planId: p.id, startDate: "2026-03-01" })
+        .expect(201)
+    ).body as M & { classCount: number };
+    expect(m.classCount).toBe(8);
+    const cls = await h.owner.class.create({
+      data: { branchId: w.branch.id, programmeId: w.programme.id, name: `C ${uniq()}`, capacity: 10 },
+    });
+    const member = await h.owner.classMember.create({
+      data: {
+        branchId: w.branch.id,
+        classId: cls.id,
+        studentId: w.student.id,
+        enrolmentId: w.enrolment.id,
+        joinedOn: new Date("2026-03-01"),
+      },
+    });
+    const at = async (day: string, status: string) => {
+      const ses = await h.owner.classSession.create({
+        data: {
+          branchId: w.branch.id,
+          classId: cls.id,
+          localDate: new Date(day),
+          startsAt: new Date(`${day}T10:00:00Z`),
+          endsAt: new Date(`${day}T11:00:00Z`),
+        },
+      });
+      await h.owner.attendance.create({
+        data: {
+          branchId: w.branch.id,
+          sessionId: ses.id,
+          studentId: w.student.id,
+          classMemberId: member.id,
+          status,
+        },
+      });
+    };
+    await at("2026-03-02", "present");
+    await at("2026-03-03", "late");
+    await at("2026-03-04", "absent"); // not counted
+    await at("2026-04-02", "present"); // after the membership ended
+    const [row] = (await owner.get(`/students/${w.student.id}/memberships`).expect(200)).body.data as (M & {
+      classesUsed: number;
+    })[];
+    expect(row).toMatchObject({ classCount: 8, classesUsed: 2 });
+  });
+
   it("pause then resume adds the paused days to the end date, and both stay in history", async () => {
     const w = await world();
     const p = await plan(w.branch.id, { durationMonths: 3 });

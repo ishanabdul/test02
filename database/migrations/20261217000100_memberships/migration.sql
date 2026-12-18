@@ -1,6 +1,7 @@
 -- Phase 4: membership plans and the membership lifecycle (MEM-001, MEM-003).
 -- No invoicing, discounts, proration or refunds here: those wait for finance (Phase 5) and
--- OD-008..OD-012. Decisions with defaults: OD-039 (pauses), OD-040 (cancel and renew), OD-041 (plans).
+-- OD-008..OD-012. Decisions: OD-039 (pauses), OD-040 (cancel and renew), OD-041 (plans; class_count
+-- NULL = unlimited classes in the period, otherwise a number of classes to use within it).
 
 CREATE TABLE "membership_plans" (
     "id" UUID NOT NULL DEFAULT gen_random_uuid(),
@@ -8,6 +9,7 @@ CREATE TABLE "membership_plans" (
     "programme_id" UUID,
     "name" TEXT NOT NULL,
     "duration_months" INTEGER NOT NULL,
+    "class_count" INTEGER,
     "price" DECIMAL(14,3) NOT NULL,
     "registration_fee" DECIMAL(14,3) NOT NULL DEFAULT 0,
     "currency" CHAR(3) NOT NULL,
@@ -33,6 +35,7 @@ CREATE TABLE "memberships" (
     "plan_id" UUID NOT NULL,
     "plan_name" TEXT NOT NULL,
     "duration_months" INTEGER NOT NULL,
+    "class_count" INTEGER,
     "price" DECIMAL(14,3) NOT NULL,
     "registration_fee" DECIMAL(14,3) NOT NULL,
     "currency" CHAR(3) NOT NULL,
@@ -86,6 +89,7 @@ ALTER TABLE "membership_events" ADD CONSTRAINT "membership_events_membership_id_
 ALTER TABLE membership_plans
   ADD CONSTRAINT membership_plans_name_present CHECK (length(btrim(name)) > 0),
   ADD CONSTRAINT membership_plans_duration CHECK (duration_months BETWEEN 1 AND 36),
+  ADD CONSTRAINT membership_plans_class_count CHECK (class_count IS NULL OR class_count BETWEEN 1 AND 500),
   ADD CONSTRAINT membership_plans_amounts CHECK (price >= 0 AND registration_fee >= 0),
   ADD CONSTRAINT membership_plans_currency CHECK (currency ~ '^[A-Z]{3}$'),
   -- A plan for one programme belongs to that programme's branch.
@@ -93,6 +97,7 @@ ALTER TABLE membership_plans
 ALTER TABLE memberships
   ADD CONSTRAINT memberships_status_valid CHECK (status IN ('active', 'paused', 'cancelled')),
   ADD CONSTRAINT memberships_amounts CHECK (price >= 0 AND registration_fee >= 0),
+  ADD CONSTRAINT memberships_class_count CHECK (class_count IS NULL OR class_count BETWEEN 1 AND 500),
   ADD CONSTRAINT memberships_currency CHECK (currency ~ '^[A-Z]{3}$'),
   -- end_date is the last day covered. A membership cancelled before it began ends the day before.
   ADD CONSTRAINT memberships_dates CHECK (end_date >= start_date - 1),
@@ -119,10 +124,10 @@ ALTER TABLE membership_events
 -- Who bought what, for how much and from when never changes after the sale.
 CREATE FUNCTION memberships_guard() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-  IF (NEW.branch_id, NEW.student_id, NEW.enrolment_id, NEW.plan_id, NEW.plan_name, NEW.duration_months,
+  IF (NEW.branch_id, NEW.student_id, NEW.enrolment_id, NEW.plan_id, NEW.plan_name, NEW.duration_months, NEW.class_count,
       NEW.price, NEW.registration_fee, NEW.currency, NEW.start_date, NEW.renewed_from_id)
      IS DISTINCT FROM
-     (OLD.branch_id, OLD.student_id, OLD.enrolment_id, OLD.plan_id, OLD.plan_name, OLD.duration_months,
+     (OLD.branch_id, OLD.student_id, OLD.enrolment_id, OLD.plan_id, OLD.plan_name, OLD.duration_months, OLD.class_count,
       OLD.price, OLD.registration_fee, OLD.currency, OLD.start_date, OLD.renewed_from_id) THEN
     RAISE EXCEPTION 'membership sale details cannot change' USING ERRCODE = 'check_violation';
   END IF;

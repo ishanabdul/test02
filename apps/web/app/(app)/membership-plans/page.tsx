@@ -90,7 +90,12 @@ export default function MembershipPlansPage() {
                         <div className="cell-sub">{p.programmeName ?? "Any programme"}</div>
                       </td>
                       <td>{p.branchId ? branchName(p.branchId) : "All branches"}</td>
-                      <td className="nowrap">{monthsText(p.durationMonths)}</td>
+                      <td className="nowrap">
+                        {monthsText(p.durationMonths)}
+                        <div className="cell-sub">
+                          {p.classCount ? `${p.classCount} classes` : "Unlimited classes"}
+                        </div>
+                      </td>
                       <td className="num nowrap">{formatMoney(p.price, p.currency)}</td>
                       <td className="num nowrap hide-mobile">{formatMoney(p.registrationFee, p.currency)}</td>
                       <td>
@@ -151,6 +156,7 @@ function PlanDialog({
     programmeId: plan?.programmeId ?? "",
     name: plan?.name ?? "",
     durationMonths: String(plan?.durationMonths ?? 1),
+    classCount: plan?.classCount ? String(plan.classCount) : "",
     price: plan?.price ?? "",
     registrationFee: plan?.registrationFee ?? "0.00",
     currency: plan?.currency ?? "AED",
@@ -175,6 +181,9 @@ function PlanDialog({
         if (v.name.trim().length < 2) errs.name = "Enter a name of at least 2 characters.";
         if (!Number.isInteger(months) || months < 1 || months > 36)
           errs.durationMonths = "Enter 1 to 36 months.";
+        const classes = v.classCount.trim() ? Number(v.classCount) : null;
+        if (classes !== null && (!Number.isInteger(classes) || classes < 1 || classes > 500))
+          errs.classCount = "Enter 1 to 500 classes, or leave empty for unlimited.";
         if (!AMOUNT.test(v.price.trim())) errs.price = "Enter an amount such as 350.00.";
         if (!AMOUNT.test(v.registrationFee.trim()))
           errs.registrationFee = "Enter an amount such as 100.00, or 0.";
@@ -185,6 +194,7 @@ function PlanDialog({
         const common = {
           name: v.name.trim(),
           durationMonths: months,
+          classCount: classes,
           price: v.price.trim(),
           registrationFee: v.registrationFee.trim(),
         };
@@ -277,6 +287,24 @@ function PlanDialog({
               max={36}
               value={v.durationMonths}
               onChange={(e) => set({ durationMonths: e.target.value })}
+            />
+          )}
+        </Field>
+        <Field
+          label="Classes included"
+          optional
+          help="Leave empty for unlimited classes in the period."
+          error={f.errors.classCount}
+        >
+          {(p) => (
+            <input
+              {...p}
+              className="input"
+              type="number"
+              min={1}
+              max={500}
+              value={v.classCount}
+              onChange={(e) => set({ classCount: e.target.value })}
             />
           )}
         </Field>

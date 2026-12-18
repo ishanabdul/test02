@@ -745,6 +745,8 @@ model MembershipPlan {
   programmeId     String?  @map("programme_id") @db.Uuid
   name            String
   durationMonths  Int      @map("duration_months")
+  /// Classes included in the period; null = unlimited (OD-041).
+  classCount      Int?     @map("class_count")
   price           Decimal  @db.Decimal(14, 3)
   registrationFee Decimal  @default(0) @map("registration_fee") @db.Decimal(14, 3)
   currency        String   @db.Char(3)
@@ -772,6 +774,7 @@ model Membership {
   planId          String    @map("plan_id") @db.Uuid
   planName        String    @map("plan_name")
   durationMonths  Int       @map("duration_months")
+  classCount      Int?      @map("class_count")
   price           Decimal   @db.Decimal(14, 3)
   registrationFee Decimal   @map("registration_fee") @db.Decimal(14, 3)
   currency        String    @db.Char(3)

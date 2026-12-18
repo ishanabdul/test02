@@ -7522,6 +7522,19 @@
                     "minimum": 1,
                     "maximum": 36
                   },
+                  "classCount": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "price": {
                     "type": "string",
                     "pattern": "^\\d{1,10}(\\.\\d{1,3})?$"
@@ -7653,6 +7666,18 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 36
+                  },
+                  "classCount": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "price": {
                     "type": "string",
