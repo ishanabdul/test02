@@ -14,9 +14,11 @@ import {
 import { useSession } from "@/lib/session";
 import type {
   FinanceSettings,
+  InventoryItem,
   MembershipInfo,
   PaymentInfo,
   PaymentMethod,
+  StockRow,
   StudentAccount as Account,
 } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
@@ -28,6 +30,7 @@ const METHODS: PaymentMethod[] = ["cash", "card", "bank_transfer", "cheque"];
 type Dialog =
   | { kind: "pay" }
   | { kind: "items" }
+  | { kind: "sale" }
   | { kind: "membership"; m: MembershipInfo }
   | { kind: "refund"; p: PaymentInfo };
 
@@ -70,6 +73,15 @@ export function StudentAccount({ studentId, branchId }: { studentId: string; bra
             onClick={() => setDialog({ kind: "items" })}
           >
             <Icon name="file-text" /> New invoice
+          </button>
+        ) : null}
+        {can("invoice.write", branchId) && can("inventory.write", branchId) ? (
+          <button
+            type="button"
+            className="btn btn--ghost btn--sm"
+            onClick={() => setDialog({ kind: "sale" })}
+          >
+            <Icon name="package" /> Sell from stock
           </button>
         ) : null}
         {can("payment.write", branchId) ? (
@@ -245,6 +257,9 @@ export function StudentAccount({ studentId, branchId }: { studentId: string; bra
       ) : null}
       {dialog?.kind === "items" ? (
         <ItemsDialog studentId={studentId} onClose={() => setDialog(null)} onDone={done} />
+      ) : null}
+      {dialog?.kind === "sale" ? (
+        <SaleDialog studentId={studentId} branchId={branchId} onClose={() => setDialog(null)} onDone={done} />
       ) : null}
       {dialog?.kind === "membership" ? (
         <MembershipInvoiceDialog
@@ -616,6 +631,86 @@ function RefundDialog({
           />
         )}
       </Field>
+    </FormDrawer>
+  );
+}
+
+/** Sell items from the home branch's stock: one invoice, stock taken out at average cost (INV-004). */
+function SaleDialog({
+  studentId,
+  branchId,
+  onClose,
+  onDone,
+}: {
+  studentId: string;
+  branchId: string;
+  onClose: () => void;
+  onDone: (msg: string) => void;
+}) {
+  const stock = useApi<{ data: StockRow[] }>(`/inventory/stock?branchId=${branchId}`);
+  const items = useApi<{ data: InventoryItem[] }>("/inventory/items");
+  const [itemId, setItemId] = useState("");
+  const [quantity, setQuantity] = useState("1");
+  const f = useSubmit();
+  const available = (stock.data?.data ?? []).filter((r) => r.onHand > 0);
+  const chosen = available.find((r) => r.itemId === itemId) ?? available[0];
+  const price = (items.data?.data ?? []).find((i) => i.id === chosen?.itemId)?.salePrice ?? null;
+  return (
+    <FormDrawer
+      title="Sell from stock"
+      action="Sell and invoice"
+      busy={f.busy}
+      failure={f.failure}
+      onClose={onClose}
+      onSubmit={() => {
+        if (!chosen) return f.setErrors({ itemId: "There is nothing in stock to sell." });
+        const q = Number(quantity);
+        if (!Number.isInteger(q) || q < 1) return f.setErrors({ quantity: "At least 1." });
+        if (q > chosen.onHand) return f.setErrors({ quantity: `Only ${chosen.onHand} in stock.` });
+        void f.run(async () => {
+          await api(`/students/${studentId}/sales`, {
+            method: "POST",
+            body: { lines: [{ itemId: chosen.itemId, quantity: q }] },
+          });
+          onDone("Sold and invoiced");
+        });
+      }}
+    >
+      <Field label="Item" error={f.errors.itemId ?? f.errors["lines.0.itemId"]}>
+        {(p) => (
+          <select
+            {...p}
+            className="select"
+            value={chosen?.itemId ?? ""}
+            onChange={(e) => setItemId(e.target.value)}
+          >
+            {available.map((r) => (
+              <option key={r.itemId} value={r.itemId}>
+                {r.name} ({r.onHand} in stock)
+              </option>
+            ))}
+          </select>
+        )}
+      </Field>
+      <Field label="Quantity" error={f.errors.quantity}>
+        {(p) => (
+          <input
+            {...p}
+            className="input"
+            inputMode="numeric"
+            value={quantity}
+            onChange={(e) => setQuantity(e.target.value)}
+          />
+        )}
+      </Field>
+      <p className="subtle">
+        {chosen && price
+          ? `Charged at ${formatMoney(price, chosen.currency)} each, plus VAT if your settings add it.`
+          : chosen
+            ? "This item has no selling price yet. Ask whoever manages the catalogue to set one."
+            : "Loading stock…"}
+      </p>
+      {f.errors["lines.0.unitPrice"] ? <p className="error">{f.errors["lines.0.unitPrice"]}</p> : null}
     </FormDrawer>
   );
 }

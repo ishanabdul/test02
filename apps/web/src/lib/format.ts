@@ -164,3 +164,46 @@ export function monthName(month: string): string {
     timeZone: "UTC",
   });
 }
+
+export const MOVE_KIND: Record<string, string> = {
+  receipt: "Received",
+  sale: "Sold",
+  issue: "Given out",
+  adjustment: "Count correction",
+  transfer_out: "Sent to another branch",
+  transfer_in: "Received from another branch",
+};
+
+/** Clock time (HH:MM) of an instant in a branch's time zone. */
+export function timeIn(iso: string, timeZone: string): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone,
+  }).format(new Date(iso));
+}
+
+/** The instant (ISO, UTC) of a local date and time in a branch's time zone. */
+export function zonedInstant(date: string, time: string, timeZone: string): string {
+  const guess = Date.parse(`${date}T${time}:00Z`);
+  const offsetAt = (ms: number) => {
+    const p = Object.fromEntries(
+      new Intl.DateTimeFormat("en-GB", {
+        timeZone,
+        hourCycle: "h23",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      })
+        .formatToParts(new Date(ms))
+        .map((x) => [x.type, x.value]),
+    );
+    return Date.UTC(+p.year!, +p.month! - 1, +p.day!, +p.hour!, +p.minute!, +p.second!) - ms;
+  };
+  const first = guess - offsetAt(guess);
+  return new Date(guess - offsetAt(first)).toISOString();
+}

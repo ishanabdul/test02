@@ -54,6 +54,8 @@ model Branch {
   leaveRequests       LeaveRequest[]
   payrollLines        PayrollLine[]
   payrollPostings     PayrollPosting[]
+  facilityBookings    FacilityBooking[]
+  stockMovements      StockMovement[]
 
   @@map("branches")
 }
@@ -164,6 +166,7 @@ model Employee {
   compensations   Compensation[]
   leaveRequests   LeaveRequest[]
   payrollLines    PayrollLine[]
+  bookings        FacilityBooking[]
 
   @@map("employees")
 }
@@ -256,6 +259,7 @@ model Student {
   invoices            Invoice[]
   payments            Payment[]
   refunds             Refund[]
+  stockMovements      StockMovement[]
 
   @@index([registeredBranchId])
   @@index([lastName, firstName])
@@ -492,9 +496,10 @@ model Facility {
   updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
   updatedBy String?  @map("updated_by") @db.Uuid
 
-  branch   Branch         @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  branch   Branch            @relation(fields: [branchId], references: [id], onDelete: Restrict)
   classes  Class[]
   sessions ClassSession[]
+  bookings FacilityBooking[]
 
   @@unique([branchId, name])
   @@unique([id, branchId])
@@ -946,6 +951,7 @@ model JournalEntry {
   expenses        Expense[]           @relation("ExpenseJournal")
   expenseVoids    Expense[]           @relation("ExpenseVoidJournal")
   payrollPostings PayrollPosting[]
+  stockMovements  StockMovement[]
 
   @@index([branchId, postingDate])
   @@index([sourceType, sourceId], map: "journal_entries_source_idx")
@@ -1010,13 +1016,14 @@ model Invoice {
   createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   createdBy          String?   @map("created_by") @db.Uuid
 
-  branch       Branch              @relation(fields: [branchId], references: [id], onDelete: Restrict)
-  student      Student             @relation(fields: [studentId], references: [id], onDelete: Restrict)
-  membership   Membership?         @relation(fields: [membershipId], references: [id], onDelete: Restrict)
-  journalEntry JournalEntry?       @relation("InvoiceJournal", fields: [journalEntryId], references: [id], onDelete: Restrict)
-  voidJournal  JournalEntry?       @relation("InvoiceVoidJournal", fields: [voidJournalEntryId], references: [id], onDelete: Restrict)
-  lines        InvoiceLine[]
-  allocations  PaymentAllocation[]
+  branch         Branch              @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  student        Student             @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  membership     Membership?         @relation(fields: [membershipId], references: [id], onDelete: Restrict)
+  journalEntry   JournalEntry?       @relation("InvoiceJournal", fields: [journalEntryId], references: [id], onDelete: Restrict)
+  voidJournal    JournalEntry?       @relation("InvoiceVoidJournal", fields: [voidJournalEntryId], references: [id], onDelete: Restrict)
+  lines          InvoiceLine[]
+  allocations    PaymentAllocation[]
+  stockMovements StockMovement[]
 
   @@unique([id, branchId])
   @@index([studentId])
@@ -1266,4 +1273,103 @@ model PayrollPosting {
 
   @@unique([runId, branchId, kind], map: "payroll_postings_unique")
   @@map("payroll_postings")
+}
+
+/// Phase 7 facility bookings (FAC-001..004). Never overlap another booking or a class (trigger).
+model FacilityBooking {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId      String   @map("branch_id") @db.Uuid
+  facilityId    String   @map("facility_id") @db.Uuid
+  startsAt      DateTime @map("starts_at") @db.Timestamptz(6)
+  endsAt        DateTime @map("ends_at") @db.Timestamptz(6)
+  kind          String
+  title         String
+  customerName  String?  @map("customer_name")
+  customerPhone String?  @map("customer_phone")
+  employeeId    String?  @map("employee_id") @db.Uuid
+  price         Decimal  @default(0) @db.Decimal(14, 3)
+  currency      String   @db.Char(3)
+  status        String   @default("booked")
+  cancelReason  String?  @map("cancel_reason")
+  note          String?
+  version       Int      @default(1)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy     String?  @map("created_by") @db.Uuid
+  updatedAt     DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy     String?  @map("updated_by") @db.Uuid
+
+  branch   Branch    @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  facility Facility  @relation(fields: [facilityId, branchId], references: [id, branchId], onDelete: Restrict, map: "facility_bookings_facility_id_branch_id_fkey")
+  employee Employee? @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+
+  @@index([branchId, startsAt])
+  @@map("facility_bookings")
+}
+
+model InventoryItem {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sku          String   @unique
+  name         String
+  category     String?
+  unit         String   @default("each")
+  salePrice    Decimal? @map("sale_price") @db.Decimal(14, 3)
+  currency     String   @db.Char(3)
+  reorderLevel Int      @default(0) @map("reorder_level")
+  isActive     Boolean  @default(true) @map("is_active")
+  version      Int      @default(1)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy    String?  @map("created_by") @db.Uuid
+  updatedAt    DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy    String?  @map("updated_by") @db.Uuid
+
+  movements StockMovement[]
+
+  @@map("inventory_items")
+}
+
+model Supplier {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String   @unique
+  phone     String?
+  email     String?
+  isActive  Boolean  @default(true) @map("is_active")
+  version   Int      @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy String?  @map("created_by") @db.Uuid
+
+  movements StockMovement[]
+
+  @@map("suppliers")
+}
+
+/// Append-only stock ledger per branch (INV-003). Stock never goes below zero (trigger).
+model StockMovement {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId       String   @map("branch_id") @db.Uuid
+  itemId         String   @map("item_id") @db.Uuid
+  kind           String
+  quantity       Int
+  unitCost       Decimal  @map("unit_cost") @db.Decimal(14, 4)
+  value          Decimal  @db.Decimal(14, 3)
+  currency       String   @db.Char(3)
+  supplierId     String?  @map("supplier_id") @db.Uuid
+  studentId      String?  @map("student_id") @db.Uuid
+  invoiceId      String?  @map("invoice_id") @db.Uuid
+  transferId     String?  @map("transfer_id") @db.Uuid
+  reference      String?
+  reason         String?
+  movedOn        DateTime @map("moved_on") @db.Date
+  journalEntryId String?  @map("journal_entry_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy      String?  @map("created_by") @db.Uuid
+
+  branch       Branch        @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  item         InventoryItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  supplier     Supplier?     @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  student      Student?      @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  invoice      Invoice?      @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  journalEntry JournalEntry? @relation(fields: [journalEntryId], references: [id], onDelete: Restrict)
+
+  @@index([branchId, itemId, createdAt], map: "stock_movements_branch_item_idx")
+  @@map("stock_movements")
 }

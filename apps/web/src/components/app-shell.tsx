@@ -70,6 +70,14 @@ const NAV: { group: string; items: NavItem[] }[] = [
         permission: "attendance.correct",
       },
       { href: "/staff", label: "Staff", short: "Staff", icon: "id-card", permission: "employee.read" },
+      {
+        href: "/bookings",
+        label: "Bookings",
+        short: "Bookings",
+        icon: "calendar-days",
+        permission: "facility.read",
+      },
+      { href: "/inventory", label: "Stock", short: "Stock", icon: "package", permission: "inventory.read" },
     ],
   },
   {

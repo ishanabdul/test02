@@ -25,7 +25,12 @@ export type SystemAccount =
   | "other_income"
   | "refunds"
   | "salaries"
-  | "salaries_payable";
+  | "salaries_payable"
+  | "inventory"
+  | "interbranch"
+  | "sales_income"
+  | "cogs"
+  | "stock_writeoff";
 
 export type PaymentMethod = "cash" | "card" | "bank_transfer" | "cheque";
 

@@ -47,7 +47,7 @@ _Last updated: 2026-12-18 (Phase 5 finance built for a demo with adjustable sett
 | Partially implemented | Auth (no MFA, OD-018; no email password reset, needs email provider OD-022) |
 | Awaiting external provider | Payment gateway, WhatsApp Business API, email, hosting, breached-password API (OD-030) |
 | Awaiting business approval | All OPEN-DECISIONS items, Phase 3 defaults OD-025…OD-030 approved 2026-12-12 |
-| Not implemented | MFA, email password reset, response schemas in OpenAPI, proration (OD-008), automatic discounts, credit notes, payment gateway, deferred revenue (OD-023), Phase 6 onward |
+| Not implemented | MFA, email password reset, response schemas in OpenAPI, proration (OD-008), automatic discounts, credit notes, payment gateway, deferred revenue (OD-023), commission pay (OD-016), WPS (OD-014), booking invoices (OD-045), purchase orders, Phase 8 onward |
 
 ## Known blockers
 
@@ -68,5 +68,5 @@ _Last updated: 2026-12-18 (Phase 5 finance built for a demo with adjustable sett
 5. Web: `pnpm --filter @redbelt/api dev` (port 4000) and `pnpm --filter @redbelt/web dev` (port 3000).
    E2E: `E2E_ADMIN_DATABASE_URL=postgresql://postgres@127.0.0.1:55433 pnpm test:e2e` (recreates the local
    `rb_e2e` database; builds with the e2e API URL; needs the API built).
-6. Next work: owner review of Phase 4 and the Phase 5 finance demo; confirm the finance settings with Red Belt (OD-008..013, OD-023); then Phase 6 (HR). Work is on branch `claude/dazzling-hawking-vwma8g`; ask before opening a PR or merging.
+6. Phases 6 (staff pay, leave, payroll) and 7 (facility bookings, stock) are built for the demo with defaults (OD-044, OD-045). Next work: Phase 8 integrations (test adapters only), then 9..12. Work is on branch `claude/dazzling-hawking-vwma8g`; ask before opening a PR or merging.
    Deployment note: read DEPLOYMENT §5a/5b (client IP behind the Next.js proxy; `API_URL` is build-time).

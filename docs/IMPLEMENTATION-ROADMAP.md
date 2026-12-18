@@ -66,8 +66,15 @@ Progress (2026-12-18, OD-043: built for a demo with adjustable settings; account
 ## Phase 6 — Staff & payroll
 Employees, coaches, assignments, qualifications, availability, leave, compensation, payroll workflow,
 payslips, allocations, journal integration.
+Progress (2026-12-18, defaults OD-044): ☑ pay rates (monthly, per class, hourly by hand) · ☑ leave with second approver ·
+☑ payroll runs draft → review → approved → finalised → paid, four-eyes · ☑ branch split · ☑ journals · ☑ payslips ·
+☐ commission (OD-016) · ☐ WPS file, gratuity (OD-014) · ☐ timesheets.
 
 ## Phase 7 — Facilities & inventory
+Progress (2026-12-18, defaults OD-045): ☑ bookings (internal/outside hire, no clashes with bookings or classes,
+cancel with reason) · ☑ item catalogue and suppliers (API) · ☑ receipts, give-outs, counts, branch transfers ·
+☑ weighted average valuation, posted to the ledger · ☑ student sales on an invoice with cost of sales ·
+☐ purchase orders · ☐ booking invoices · ☐ supplier screens.
 ## Phase 8 — Integrations (payment gateway, WhatsApp, email, accounting export) — providers per OD-021/022
 ## Phase 9 — Data migration (gate G4)
 ## Phase 10 — QA: regression, security, performance, accessibility, UAT (gate G5)

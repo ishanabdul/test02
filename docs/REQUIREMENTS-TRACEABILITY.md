@@ -86,23 +86,23 @@ Status: `Designed` (documented, not built) · `Prototyped` (static screen) · `I
 | HR-001 | Employee and coach profiles, employment info, status, emergency contac | DATABASE §3.10 | — | — | Designed |
 | HR-002 | Branch assignments (multi-branch), activities and qualifications. | DATABASE §3.10 | — | — | Designed |
 | HR-003 | Availability and class allocations. | DATABASE §3.10 | — | — | Designed |
-| HR-004 | Leave and staff attendance. | DATABASE §3.10 | — | — | Designed |
+| HR-004 | Leave and staff attendance. | DATABASE §3.10 | apps/api/src/payroll/payroll.service.ts leave requests (second person approves); /staff/{id} leave card | payroll.int, permission-matrix.int, e2e phase6-payroll | Implemented (leave only; no staff clock-in) |
 | HR-005 | Sensitive HR information restricted. | DATABASE §3.10 | — | — | Designed |
-| PAY-001 | Compensation: fixed monthly, hourly, per-class, commission, allowances | DATABASE §3.11, redbelt-payroll | — | — | Designed |
-| PAY-002 | Workflow Draft → Review → Approval → Finalisation → Payslip. | DATABASE §3.11, redbelt-payroll | — | — | Designed |
-| PAY-003 | Finalised payroll immutable. | DATABASE §3.11, redbelt-payroll | — | — | Designed |
-| PAY-004 | Payslips, salary history, payroll reports. | DATABASE §3.11, redbelt-payroll | — | — | Designed |
-| PAY-005 | Payroll cost allocated to branches. | DATABASE §3.11, redbelt-payroll | — | — | Designed |
-| PAY-006 | Journal integration. | DATABASE §3.11, redbelt-payroll | — | — | Designed |
+| PAY-001 | Compensation: fixed monthly, hourly, per-class, commission, allowances | DATABASE §3.11, redbelt-payroll | packages/shared/src/payroll.ts; apps/api/src/payroll/payroll.service.ts pay rates; /staff/{id} pay card | payroll.test (unit), payroll.int, e2e phase6-payroll | Implemented (no commission rules, OD-016) |
+| PAY-002 | Workflow Draft → Review → Approval → Finalisation → Payslip. | DATABASE §3.11, redbelt-payroll | apps/api/src/payroll/payroll.service.ts transitions + payroll_runs status trigger; /payroll/{id} | payroll.int, e2e phase6-payroll | Implemented |
+| PAY-003 | Finalised payroll immutable. | DATABASE §3.11, redbelt-payroll | payroll_lines/payroll_runs triggers (migration 20261218000300) | payroll.int | Implemented |
+| PAY-004 | Payslips, salary history, payroll reports. | DATABASE §3.11, redbelt-payroll | /payroll/{id}/payslips/{employeeId}; pay rate history on /staff/{id} | payroll.int, e2e phase6-payroll | Implemented (no payroll reports export) |
+| PAY-005 | Payroll cost allocated to branches. | DATABASE §3.11, redbelt-payroll | splitByWeight in packages/shared/src/payroll.ts | payroll.test (unit), payroll.int | Implemented (by days assigned, OD-044) |
+| PAY-006 | Journal integration. | DATABASE §3.11, redbelt-payroll | apps/api/src/payroll/payroll.service.ts finalise (salaries / salaries payable) and pay | payroll.int | Implemented |
 | PAY-007 | WPS / statutory compliance — requires adviser confirmation (OD-014). | DATABASE §3.11, redbelt-payroll | — | — | Designed |
-| FAC-001 | Facilities/courts per branch; bookable slots. | DATABASE §3.12 | — | — | Designed |
-| FAC-002 | Internal and authorised external bookings, pricing, cancellations. | DATABASE §3.12 | — | — | Designed |
-| FAC-003 | Coach/referee allocation to bookings. | DATABASE §3.12 | — | — | Designed |
-| FAC-004 | Conflict prevention (no overlapping bookings). | DATABASE §3.12 | — | — | Designed |
-| INV-001 | Items, categories, suppliers. | DATABASE §3.13 | — | — | Designed |
-| INV-002 | Purchases, receipts, issues, adjustments, transfers between branches. | DATABASE §3.13 | — | — | Designed |
-| INV-003 | Branch-level stock from an append-only movement ledger. | DATABASE §3.13 | — | — | Designed |
-| INV-004 | Reorder levels; valuation (method Open OD-013). | DATABASE §3.13 | — | — | Designed |
+| FAC-001 | Facilities/courts per branch; bookable slots. | DATABASE §3.12 | facilities (Phase 4) + apps/api/src/facilities/bookings.service.ts; /bookings | facilities-inventory.int, e2e phase7 | Implemented |
+| FAC-002 | Internal and authorised external bookings, pricing, cancellations. | DATABASE §3.12 | bookings.service.ts create/update/cancel (price recorded, not invoiced, OD-045) | facilities-inventory.int, permission-matrix.int, e2e phase7 | Implemented (no invoicing of bookings, OD-045) |
+| FAC-003 | Coach/referee allocation to bookings. | DATABASE §3.12 | bookings.service.ts checkCoach (branch-local day) | facilities-inventory.int | Implemented (API only) |
+| FAC-004 | Conflict prevention (no overlapping bookings). | DATABASE §3.12 | facility_bookings gist exclusion + class-session triggers (migration 20261218000400) | facilities-inventory.int, e2e phase7 | Implemented |
+| INV-001 | Items, categories, suppliers. | DATABASE §3.13 | apps/api/src/inventory/inventory.service.ts catalogue; /inventory | facilities-inventory.int, e2e phase7 | Implemented (suppliers via API only) |
+| INV-002 | Purchases, receipts, issues, adjustments, transfers between branches. | DATABASE §3.13 | inventory.service.ts receive/adjust/transfer/sell, posted to the ledger | facilities-inventory.int, permission-matrix.int, e2e phase7 | Implemented (no purchase orders) |
+| INV-003 | Branch-level stock from an append-only movement ledger. | DATABASE §3.13 | stock_movements (append-only, never negative) | facilities-inventory.int | Implemented |
+| INV-004 | Reorder levels; valuation (method Open OD-013). | DATABASE §3.13 | weighted average cost in inventory.service.ts costOut; Low badge on /inventory | facilities-inventory.int, e2e phase7 | Implemented (weighted average default, OD-013) |
 | NTF-001 | Integration-ready WhatsApp (official API) and email services with temp | ARCHITECTURE §7 | — | — | Designed |
 | NTF-002 | Fee reminders, admission follow-ups, class, attendance, booking, payme | ARCHITECTURE §7 | — | — | Designed |
 | NTF-003 | Opt-in/out and send log; no real sends without approval. | ARCHITECTURE §7 | — | — | Designed |

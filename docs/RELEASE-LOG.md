@@ -1,5 +1,26 @@
 # Release Log
 
+## 2026-12-18 — Phase 7: facility bookings and stock (not deployed)
+
+- **Bookings** page: book a hall or mat for the academy or an outside hire, by branch and day. A facility
+  can't be double-booked or booked while a class uses it (and a class can't be put over a booking).
+  Cancelled bookings stay on record with the reason. The price is recorded only (OD-045).
+- **Stock** page: item catalogue (organisation-wide), stock per branch with average cost and value, a Low
+  badge at the reorder level, receive stock, give out or correct a count (reason required), move stock
+  between branches, and the latest movements.
+- **Sell from stock** on a student's account: one invoice at the student's home branch; stock goes out at
+  average cost and the cost of sale is posted. Stock can never go below zero.
+- Code review fixes: a coach's assignment is checked on the branch's own calendar day; an outside booking
+  can't lose its customer name.
+
+## 2026-12-18 — Phase 6: staff pay, leave and payroll (not deployed)
+
+- Pay rates on each staff profile (monthly salary, per class taught, hourly), with history.
+- Leave requests approved by a second person; unpaid leave comes off pay.
+- Monthly payroll: worked out automatically, adjusted by hand, sent for approval, approved by a different
+  person, finalised into the books split by branch, then marked paid. Payslips per person.
+- Rules used are defaults, listed in OPEN-DECISIONS OD-044. No WPS file or gratuity yet (OD-014).
+
 ## 2026-12-18 — Phase 5: finance for the demo (not deployed)
 
 - **Built with adjustable settings** (owner decision OD-043): Red Belt's finance rules are not confirmed

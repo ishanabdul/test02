@@ -15,6 +15,8 @@ import { FinanceController } from "../../src/finance/finance.controller.js";
 import { MembershipsController } from "../../src/memberships/memberships.controller.js";
 import { OverviewController } from "../../src/overview/overview.controller.js";
 import { PayrollController } from "../../src/payroll/payroll.controller.js";
+import { BookingsController } from "../../src/facilities/bookings.controller.js";
+import { InventoryController } from "../../src/inventory/inventory.controller.js";
 import { StaffController } from "../../src/staff/staff.controller.js";
 import { StudentsController } from "../../src/students/students.controller.js";
 import { UsersController } from "../../src/users/users.controller.js";
@@ -307,6 +309,44 @@ beforeAll(async () => {
       },
     })
   ).id;
+  // Facilities and inventory fixtures.
+  ids.booking = (
+    await h.owner.facilityBooking.create({
+      data: {
+        branchId: target!.id,
+        facilityId: ids.facility!,
+        startsAt: new Date("2031-05-01T10:00:00Z"),
+        endsAt: new Date("2031-05-01T11:00:00Z"),
+        kind: "internal",
+        title: "Matrix booking",
+        price: "0",
+        currency: target!.currency,
+      },
+    })
+  ).id;
+  ids.item = (
+    await h.owner.inventoryItem.create({
+      data: { sku: `MX-${randomUUID().slice(0, 8)}`, name: "Matrix gi", currency: target!.currency },
+    })
+  ).id;
+  ids.supplier = (
+    await h.owner.supplier.create({ data: { name: `Matrix supplier ${randomUUID().slice(0, 8)}` } })
+  ).id;
+  ids.stockMove = (
+    await h.owner.stockMovement.create({
+      data: {
+        branchId: target!.id,
+        itemId: ids.item,
+        kind: "receipt",
+        quantity: 5,
+        unitCost: "1",
+        value: "5",
+        currency: target!.currency,
+        movedOn: new Date("2026-01-01"),
+      },
+    })
+  ).id;
+  ids.otherBranch = other!.id;
   nobody = await login(h, await makeUser(h, []));
   elsewhere = await loginAs(h, [{ role: "owner", branchId: other!.id }]);
 });
@@ -954,6 +994,89 @@ const routes: Route[] = [
     crossBranch: 403,
   },
   { method: "get", path: () => `/payroll-runs/${ids.run}/payslips/${ids.employee}`, crossBranch: 403 },
+  // Facilities bookings
+  {
+    method: "get",
+    path: () => `/bookings?branchId=${ids.branch}&from=2031-05-01&to=2031-05-01`,
+    crossBranch: 403,
+  },
+  {
+    method: "post",
+    path: () => "/bookings",
+    body: () => ({
+      facilityId: ids.facility,
+      startsAt: "2031-05-02T10:00:00Z",
+      endsAt: "2031-05-02T11:00:00Z",
+      kind: "internal",
+      title: "matrix",
+    }),
+    crossBranch: 404,
+  },
+  {
+    method: "patch",
+    path: () => `/bookings/${ids.booking}`,
+    body: () => ({ title: "matrix" }),
+    crossBranch: 404,
+  },
+  {
+    method: "post",
+    path: () => `/bookings/${ids.booking}/cancel`,
+    body: () => ({ reason: "matrix" }),
+    crossBranch: 404,
+  },
+  // Inventory
+  { method: "get", path: () => "/inventory/items", crossBranch: "n/a" },
+  {
+    method: "post",
+    path: () => "/inventory/items",
+    body: () => ({ sku: `MX-${randomUUID().slice(0, 8)}`, name: "matrix", currency: "AED" }),
+    crossBranch: 403,
+  },
+  {
+    method: "patch",
+    path: () => `/inventory/items/${ids.item}`,
+    body: () => ({ name: "matrix" }),
+    crossBranch: 403,
+  },
+  { method: "get", path: () => "/inventory/suppliers", crossBranch: "n/a" },
+  {
+    method: "post",
+    path: () => "/inventory/suppliers",
+    body: () => ({ name: `matrix ${randomUUID().slice(0, 8)}` }),
+    crossBranch: 403,
+  },
+  {
+    method: "patch",
+    path: () => `/inventory/suppliers/${ids.supplier}`,
+    body: () => ({ name: "matrix" }),
+    crossBranch: 403,
+  },
+  { method: "get", path: () => `/inventory/stock?branchId=${ids.branch}`, crossBranch: 403 },
+  { method: "get", path: () => `/inventory/movements?branchId=${ids.branch}`, crossBranch: 403 },
+  {
+    method: "post",
+    path: () => "/inventory/receipts",
+    body: () => ({ branchId: ids.branch, itemId: ids.item, quantity: 1, unitCost: "1.00", method: "cash" }),
+    crossBranch: 404,
+  },
+  {
+    method: "post",
+    path: () => "/inventory/adjustments",
+    body: () => ({ branchId: ids.branch, itemId: ids.item, kind: "issue", quantity: 1, reason: "matrix" }),
+    crossBranch: 404,
+  },
+  {
+    method: "post",
+    path: () => "/inventory/transfers",
+    body: () => ({ fromBranchId: ids.branch, toBranchId: ids.otherBranch, itemId: ids.item, quantity: 1 }),
+    crossBranch: 404,
+  },
+  {
+    method: "post",
+    path: () => `/students/${ids.student}/sales`,
+    body: () => ({ lines: [{ itemId: ids.item, quantity: 1 }] }),
+    crossBranch: 404,
+  },
 ];
 
 const call = (c: Client, r: Route) =>
@@ -1045,6 +1168,12 @@ describe("permission matrix", () => {
         path,
       ).not.toContain(id);
     }
+    const bookings = await elsewhere.get("/bookings?from=2031-05-01&to=2031-05-01&status=all").expect(200);
+    expect(bookings.body.data.map((x: { id: string }) => x.id)).not.toContain(ids.booking);
+    const stock = await elsewhere.get("/inventory/stock").expect(200);
+    expect(stock.body.data.map((x: { branchId: string }) => x.branchId)).not.toContain(ids.branch);
+    const moves = await elsewhere.get("/inventory/movements").expect(200);
+    expect(moves.body.data.map((x: { id: string }) => x.id)).not.toContain(ids.stockMove);
     const leave = await elsewhere.get("/leave").expect(200);
     expect(leave.body.data.map((x: { id: string }) => x.id)).not.toContain(ids.leave);
     const aging = await elsewhere.get("/finance/receivables").expect(200);
@@ -1078,6 +1207,8 @@ describe("permission matrix", () => {
       MembershipsController,
       FinanceController,
       PayrollController,
+      BookingsController,
+      InventoryController,
     ]
       .flatMap((c) =>
         Object.getOwnPropertyNames(c.prototype).map(

@@ -741,3 +741,77 @@ export interface Payslip {
   net: string;
   final: boolean;
 }
+
+export interface Booking {
+  id: string;
+  branchId: string;
+  facilityId: string;
+  facilityName: string | null;
+  startsAt: string;
+  endsAt: string;
+  kind: "internal" | "external";
+  title: string;
+  customerName: string | null;
+  customerPhone: string | null;
+  employeeId: string | null;
+  employeeName: string | null;
+  price: string;
+  currency: string;
+  status: "booked" | "cancelled";
+  cancelReason: string | null;
+  note: string | null;
+  version: number;
+}
+
+export interface InventoryItem {
+  id: string;
+  sku: string;
+  name: string;
+  category: string | null;
+  unit: string;
+  salePrice: string | null;
+  currency: string;
+  reorderLevel: number;
+  isActive: boolean;
+  version: number;
+}
+
+export interface Supplier {
+  id: string;
+  name: string;
+  phone: string | null;
+  email: string | null;
+  isActive: boolean;
+  version: number;
+}
+
+export interface StockRow {
+  branchId: string;
+  itemId: string;
+  sku: string;
+  name: string;
+  unit: string;
+  onHand: number;
+  value: string;
+  averageCost: string;
+  currency: string;
+  reorderLevel: number;
+  low: boolean;
+}
+
+export interface StockMove {
+  id: string;
+  branchId: string;
+  itemId: string;
+  itemName: string | null;
+  sku: string | null;
+  kind: "receipt" | "sale" | "issue" | "adjustment" | "transfer_out" | "transfer_in";
+  quantity: number;
+  unitCost: string;
+  value: string;
+  currency: string;
+  reference: string | null;
+  reason: string | null;
+  movedOn: string;
+  createdAt: string;
+}

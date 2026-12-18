@@ -37,8 +37,8 @@ import {
   branchSql,
 } from "./ledger.js";
 
-type RawLine = {
-  kind: "membership" | "registration" | "other";
+export type RawLine = {
+  kind: "membership" | "registration" | "other" | "product";
   description: string;
   quantity: number;
   unitPrice: string;
@@ -195,8 +195,11 @@ export class BillingService {
     });
   }
 
-  /** Compute VAT and totals, check the discount limit, post Dr receivable / Cr income and VAT. */
-  private async issue(
+  /**
+   * Compute VAT and totals, check the discount limit, post Dr receivable / Cr income and VAT.
+   * Also used inside other modules' transactions (stock sales).
+   */
+  async issue(
     tx: Tx,
     access: AccessContext,
     d: {
