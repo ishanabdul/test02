@@ -45,6 +45,12 @@ model Branch {
   facilities          Facility[]
   classes             Class[]
   membershipPlans     MembershipPlan[]
+  journalEntries      JournalEntry[]
+  journalLines        JournalLine[]
+  documentCounters    DocumentCounter[]
+  invoices            Invoice[]
+  payments            Payment[]
+  expenses            Expense[]
 
   @@map("branches")
 }
@@ -241,6 +247,9 @@ model Student {
   attendance          Attendance[]
   memberships         Membership[]
   attendanceSyncItems AttendanceSyncItem[]
+  invoices            Invoice[]
+  payments            Payment[]
+  refunds             Refund[]
 
   @@index([registeredBranchId])
   @@index([lastName, firstName])
@@ -797,6 +806,7 @@ model Membership {
   renewedFrom Membership?       @relation("MembershipRenewal", fields: [renewedFromId], references: [id], onDelete: Restrict)
   renewals    Membership[]      @relation("MembershipRenewal")
   events      MembershipEvent[]
+  invoices    Invoice[]
 
   @@index([studentId])
   @@index([enrolmentId])
@@ -850,4 +860,291 @@ model AttendanceSyncItem {
 
   @@index([branchId, result])
   @@map("attendance_sync_items")
+}
+
+// ---------------------------------------------------------------------------------------------
+// Finance (Phase 5). Rules that Red Belt has not confirmed are settings (OD-043).
+// ---------------------------------------------------------------------------------------------
+
+/// One row of finance settings (VAT, due days, discount limit).
+model FinanceSettings {
+  id                 Int      @id @default(1) @db.SmallInt
+  vatRegistered      Boolean  @default(false) @map("vat_registered")
+  vatRate            Decimal  @default(5) @map("vat_rate") @db.Decimal(5, 2)
+  pricesIncludeVat   Boolean  @default(true) @map("prices_include_vat")
+  taxRegistrationNo  String?  @map("tax_registration_no")
+  invoiceDueDays     Int      @default(7) @map("invoice_due_days")
+  maxDiscountPercent Decimal  @default(10) @map("max_discount_percent") @db.Decimal(5, 2)
+  version            Int      @default(1)
+  updatedAt          DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy          String?  @map("updated_by") @db.Uuid
+
+  @@map("finance_settings")
+}
+
+model Account {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code      String   @unique
+  name      String
+  type      String
+  systemKey String?  @unique @map("system_key")
+  isActive  Boolean  @default(true) @map("is_active")
+  version   Int      @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy String?  @map("created_by") @db.Uuid
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy String?  @map("updated_by") @db.Uuid
+
+  journalLines JournalLine[]
+  invoiceLines InvoiceLine[]
+  expenses     Expense[]
+
+  @@map("accounts")
+}
+
+model AccountingPeriod {
+  id       String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  startsOn DateTime  @unique @map("starts_on") @db.Date
+  endsOn   DateTime  @map("ends_on") @db.Date
+  status   String    @default("open")
+  closedBy String?   @map("closed_by") @db.Uuid
+  closedAt DateTime? @map("closed_at") @db.Timestamptz(6)
+  version  Int       @default(1)
+
+  @@map("accounting_periods")
+}
+
+model JournalEntry {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  number      BigInt    @unique @default(autoincrement())
+  branchId    String    @map("branch_id") @db.Uuid
+  postingDate DateTime  @map("posting_date") @db.Date
+  status      String    @default("draft")
+  sourceType  String    @map("source_type")
+  sourceId    String?   @map("source_id") @db.Uuid
+  reversesId  String?   @unique @map("reverses_id") @db.Uuid
+  memo        String
+  postedBy    String?   @map("posted_by") @db.Uuid
+  postedAt    DateTime? @map("posted_at") @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  branch       Branch              @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  reverses     JournalEntry?       @relation("JournalReversal", fields: [reversesId], references: [id], onDelete: Restrict)
+  reversedBy   JournalEntry?       @relation("JournalReversal")
+  lines        JournalLine[]
+  invoices     Invoice[]           @relation("InvoiceJournal")
+  invoiceVoids Invoice[]           @relation("InvoiceVoidJournal")
+  payments     Payment[]
+  allocations  PaymentAllocation[]
+  refunds      Refund[]
+  expenses     Expense[]           @relation("ExpenseJournal")
+  expenseVoids Expense[]           @relation("ExpenseVoidJournal")
+
+  @@index([branchId, postingDate])
+  @@index([sourceType, sourceId], map: "journal_entries_source_idx")
+  @@map("journal_entries")
+}
+
+model JournalLine {
+  id          String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  entryId     String  @map("entry_id") @db.Uuid
+  accountId   String  @map("account_id") @db.Uuid
+  branchId    String  @map("branch_id") @db.Uuid
+  debit       Decimal @default(0) @db.Decimal(14, 3)
+  credit      Decimal @default(0) @db.Decimal(14, 3)
+  currency    String  @db.Char(3)
+  description String?
+
+  entry   JournalEntry @relation(fields: [entryId], references: [id], onDelete: Restrict)
+  account Account      @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  branch  Branch       @relation(fields: [branchId], references: [id], onDelete: Restrict)
+
+  @@index([entryId])
+  @@index([accountId, branchId])
+  @@map("journal_lines")
+}
+
+model DocumentCounter {
+  branchId  String @map("branch_id") @db.Uuid
+  kind      String
+  year      Int
+  lastValue Int    @default(0) @map("last_value")
+
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Restrict)
+
+  @@id([branchId, kind, year])
+  @@map("document_counters")
+}
+
+model Invoice {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId           String    @map("branch_id") @db.Uuid
+  number             String    @unique
+  studentId          String    @map("student_id") @db.Uuid
+  membershipId       String?   @map("membership_id") @db.Uuid
+  issueDate          DateTime  @map("issue_date") @db.Date
+  dueDate            DateTime  @map("due_date") @db.Date
+  currency           String    @db.Char(3)
+  subtotal           Decimal   @db.Decimal(14, 3)
+  discountTotal      Decimal   @default(0) @map("discount_total") @db.Decimal(14, 3)
+  taxTotal           Decimal   @default(0) @map("tax_total") @db.Decimal(14, 3)
+  total              Decimal   @db.Decimal(14, 3)
+  isTaxInvoice       Boolean   @default(false) @map("is_tax_invoice")
+  taxRegistrationNo  String?   @map("tax_registration_no")
+  discountReason     String?   @map("discount_reason")
+  note               String?
+  status             String    @default("issued")
+  voidReason         String?   @map("void_reason")
+  voidedAt           DateTime? @map("voided_at") @db.Timestamptz(6)
+  voidedBy           String?   @map("voided_by") @db.Uuid
+  journalEntryId     String?   @map("journal_entry_id") @db.Uuid
+  voidJournalEntryId String?   @map("void_journal_entry_id") @db.Uuid
+  version            Int       @default(1)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy          String?   @map("created_by") @db.Uuid
+
+  branch       Branch              @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  student      Student             @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  membership   Membership?         @relation(fields: [membershipId], references: [id], onDelete: Restrict)
+  journalEntry JournalEntry?       @relation("InvoiceJournal", fields: [journalEntryId], references: [id], onDelete: Restrict)
+  voidJournal  JournalEntry?       @relation("InvoiceVoidJournal", fields: [voidJournalEntryId], references: [id], onDelete: Restrict)
+  lines        InvoiceLine[]
+  allocations  PaymentAllocation[]
+
+  @@unique([id, branchId])
+  @@index([studentId])
+  @@index([branchId, issueDate])
+  @@map("invoices")
+}
+
+model InvoiceLine {
+  id          String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  invoiceId   String  @map("invoice_id") @db.Uuid
+  branchId    String  @map("branch_id") @db.Uuid
+  position    Int
+  kind        String
+  description String
+  quantity    Int     @default(1)
+  unitPrice   Decimal @map("unit_price") @db.Decimal(14, 3)
+  discount    Decimal @default(0) @db.Decimal(14, 3)
+  netAmount   Decimal @map("net_amount") @db.Decimal(14, 3)
+  taxRate     Decimal @default(0) @map("tax_rate") @db.Decimal(5, 2)
+  taxAmount   Decimal @default(0) @map("tax_amount") @db.Decimal(14, 3)
+  total       Decimal @db.Decimal(14, 3)
+  accountId   String  @map("account_id") @db.Uuid
+
+  invoice Invoice @relation(fields: [invoiceId, branchId], references: [id, branchId], onDelete: Restrict, map: "invoice_lines_invoice_id_branch_id_fkey")
+  account Account @relation(fields: [accountId], references: [id], onDelete: Restrict)
+
+  @@unique([invoiceId, position])
+  @@map("invoice_lines")
+}
+
+model Payment {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId       String   @map("branch_id") @db.Uuid
+  receiptNo      String   @unique @map("receipt_no")
+  studentId      String   @map("student_id") @db.Uuid
+  receivedOn     DateTime @map("received_on") @db.Date
+  amount         Decimal  @db.Decimal(14, 3)
+  currency       String   @db.Char(3)
+  method         String
+  reference      String?
+  note           String?
+  idempotencyKey String   @unique @map("idempotency_key")
+  journalEntryId String?  @map("journal_entry_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy      String?  @map("created_by") @db.Uuid
+
+  branch       Branch              @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  student      Student             @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  journalEntry JournalEntry?       @relation(fields: [journalEntryId], references: [id], onDelete: Restrict)
+  allocations  PaymentAllocation[]
+  refunds      Refund[]
+
+  @@unique([id, branchId])
+  @@index([studentId])
+  @@index([branchId, receivedOn])
+  @@map("payments")
+}
+
+model PaymentAllocation {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  paymentId      String   @map("payment_id") @db.Uuid
+  invoiceId      String   @map("invoice_id") @db.Uuid
+  branchId       String   @map("branch_id") @db.Uuid
+  amount         Decimal  @db.Decimal(14, 3)
+  allocatedOn    DateTime @map("allocated_on") @db.Date
+  journalEntryId String?  @map("journal_entry_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy      String?  @map("created_by") @db.Uuid
+
+  payment      Payment       @relation(fields: [paymentId, branchId], references: [id, branchId], onDelete: Restrict, map: "payment_allocations_payment_id_branch_id_fkey")
+  invoice      Invoice       @relation(fields: [invoiceId, branchId], references: [id, branchId], onDelete: Restrict, map: "payment_allocations_invoice_id_branch_id_fkey")
+  journalEntry JournalEntry? @relation(fields: [journalEntryId], references: [id], onDelete: Restrict)
+
+  @@index([paymentId])
+  @@index([invoiceId])
+  @@map("payment_allocations")
+}
+
+model Refund {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId       String    @map("branch_id") @db.Uuid
+  refundNo       String    @unique @map("refund_no")
+  paymentId      String    @map("payment_id") @db.Uuid
+  studentId      String    @map("student_id") @db.Uuid
+  amount         Decimal   @db.Decimal(14, 3)
+  currency       String    @db.Char(3)
+  method         String
+  reason         String
+  status         String    @default("requested")
+  fromCredit     Decimal?  @map("from_credit") @db.Decimal(14, 3)
+  fromPaid       Decimal?  @map("from_paid") @db.Decimal(14, 3)
+  requestedBy    String    @map("requested_by") @db.Uuid
+  requestedAt    DateTime  @default(now()) @map("requested_at") @db.Timestamptz(6)
+  decidedBy      String?   @map("decided_by") @db.Uuid
+  decidedAt      DateTime? @map("decided_at") @db.Timestamptz(6)
+  decisionNote   String?   @map("decision_note")
+  paidOn         DateTime? @map("paid_on") @db.Date
+  journalEntryId String?   @map("journal_entry_id") @db.Uuid
+  version        Int       @default(1)
+
+  payment      Payment       @relation(fields: [paymentId, branchId], references: [id, branchId], onDelete: Restrict, map: "refunds_payment_id_branch_id_fkey")
+  student      Student       @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  journalEntry JournalEntry? @relation(fields: [journalEntryId], references: [id], onDelete: Restrict)
+
+  @@index([paymentId])
+  @@index([branchId, status])
+  @@map("refunds")
+}
+
+model Expense {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId           String    @map("branch_id") @db.Uuid
+  expenseNo          String    @unique @map("expense_no")
+  spentOn            DateTime  @map("spent_on") @db.Date
+  accountId          String    @map("account_id") @db.Uuid
+  amount             Decimal   @db.Decimal(14, 3)
+  currency           String    @db.Char(3)
+  method             String
+  supplier           String?
+  description        String
+  status             String    @default("recorded")
+  voidReason         String?   @map("void_reason")
+  voidedAt           DateTime? @map("voided_at") @db.Timestamptz(6)
+  voidedBy           String?   @map("voided_by") @db.Uuid
+  journalEntryId     String?   @map("journal_entry_id") @db.Uuid
+  voidJournalEntryId String?   @map("void_journal_entry_id") @db.Uuid
+  version            Int       @default(1)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy          String?   @map("created_by") @db.Uuid
+
+  branch       Branch        @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  account      Account       @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  journalEntry JournalEntry? @relation("ExpenseJournal", fields: [journalEntryId], references: [id], onDelete: Restrict)
+  voidJournal  JournalEntry? @relation("ExpenseVoidJournal", fields: [voidJournalEntryId], references: [id], onDelete: Restrict)
+
+  @@index([branchId, spentOn])
+  @@map("expenses")
 }

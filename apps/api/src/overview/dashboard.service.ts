@@ -4,6 +4,7 @@ import type { AccessContext, BranchSet } from "../access/access-context.js";
 import { Problems } from "../common/problem.js";
 import { dateOnly } from "../common/schemas.js";
 import { PrismaService } from "../database/prisma.service.js";
+import { FinanceService } from "../finance/finance.service.js";
 import { Prisma } from "../generated/prisma/client.js";
 
 export interface Dashboard {
@@ -26,6 +27,8 @@ export interface Dashboard {
       endDate: string;
     }[];
   } | null;
+  /** Money this month and owed now, per currency (finance.read). */
+  money: { currency: string; invoicedThisMonth: string; receivedThisMonth: string; owedNow: string }[] | null;
 }
 
 const ENDING_DAYS = 14;
@@ -33,11 +36,14 @@ const ENDING_DAYS = 14;
 /**
  * Dashboard v1 (RPT-001): operational counts in one request. Each block is computed only for the
  * branches where the caller holds that block's permission, and is null when they hold it nowhere.
- * Revenue waits for finance (Phase 5).
+ * Money comes from finance (Phase 5).
  */
 @Injectable()
 export class DashboardService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly finance: FinanceService,
+  ) {}
 
   async get(access: AccessContext, requested: string[] | undefined): Promise<Dashboard> {
     if (requested?.length && !requested.every((b) => access.can("branch.read", b)))
@@ -56,6 +62,7 @@ export class DashboardService {
     const classScope = scope("class.read");
     const attendanceScope = scope("attendance.read");
     const memberScope = scope("enrolment.read");
+    const moneyScope = scope("finance.read");
 
     return this.prisma.scoped(access, async (tx) => {
       let students: Dashboard["students"] = null;
@@ -145,7 +152,13 @@ export class DashboardService {
           })),
         };
       }
-      return { students, today, attendance7Days, memberships };
+      const r = await tx.$queryRaw<{ from: Date; to: Date }[]>`
+        SELECT date_trunc('month', current_date)::date AS from, current_date AS to`;
+      const money = await this.finance.dashboardBlock(tx, moneyScope, {
+        from: dateOnly(r[0]!.from)!,
+        to: dateOnly(r[0]!.to)!,
+      });
+      return { students, today, attendance7Days, memberships, money };
     });
   }
 }

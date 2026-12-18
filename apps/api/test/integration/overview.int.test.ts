@@ -177,6 +177,6 @@ describe("GET /dashboard (RPT-001 v1)", () => {
     const b = await branchWithActivity();
     const coach = await loginAs(h, [{ role: "coach", branchId: b.branch.id }]);
     const d = (await coach.get("/dashboard").expect(200)).body;
-    expect(d).toEqual({ students: null, today: null, attendance7Days: null, memberships: null });
+    expect(d).toEqual({ students: null, today: null, attendance7Days: null, memberships: null, money: null });
   });
 });

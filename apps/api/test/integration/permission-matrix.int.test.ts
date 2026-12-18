@@ -11,6 +11,7 @@ import { CatalogueController } from "../../src/catalogue/catalogue.controller.js
 import { AttendanceController } from "../../src/attendance/attendance.controller.js";
 import { ClassesController } from "../../src/classes/classes.controller.js";
 import { EnrolmentsController } from "../../src/enrolments/enrolments.controller.js";
+import { FinanceController } from "../../src/finance/finance.controller.js";
 import { MembershipsController } from "../../src/memberships/memberships.controller.js";
 import { OverviewController } from "../../src/overview/overview.controller.js";
 import { StaffController } from "../../src/staff/staff.controller.js";
@@ -199,6 +200,73 @@ beforeAll(async () => {
       },
     })
   ).id;
+  // Finance documents (inserted directly: the matrix only checks who may reach them).
+  ids.invoice = (
+    await h.owner.invoice.create({
+      data: {
+        branchId: target!.id,
+        number: `INV-MTX-${randomUUID().slice(0, 8)}`,
+        studentId: student.id,
+        issueDate: new Date("2026-01-01"),
+        dueDate: new Date("2026-01-08"),
+        currency: "AED",
+        subtotal: "100",
+        total: "100",
+      },
+    })
+  ).id;
+  ids.payment = (
+    await h.owner.payment.create({
+      data: {
+        branchId: target!.id,
+        receiptNo: `RCT-MTX-${randomUUID().slice(0, 8)}`,
+        studentId: student.id,
+        receivedOn: new Date("2026-01-02"),
+        amount: "50",
+        currency: "AED",
+        method: "cash",
+        idempotencyKey: randomUUID(),
+      },
+    })
+  ).id;
+  ids.refund = (
+    await h.owner.refund.create({
+      data: {
+        branchId: target!.id,
+        refundNo: `RFD-MTX-${randomUUID().slice(0, 8)}`,
+        paymentId: ids.payment,
+        studentId: student.id,
+        amount: "10",
+        currency: "AED",
+        method: "cash",
+        reason: "matrix",
+        requestedBy: u.id,
+      },
+    })
+  ).id;
+  const rent = await h.owner.account.findFirstOrThrow({ where: { code: "5000" } });
+  ids.account = rent.id;
+  ids.expense = (
+    await h.owner.expense.create({
+      data: {
+        branchId: target!.id,
+        expenseNo: `EXP-MTX-${randomUUID().slice(0, 8)}`,
+        spentOn: new Date("2026-01-03"),
+        accountId: rent.id,
+        amount: "20",
+        currency: "AED",
+        method: "cash",
+        description: "matrix",
+      },
+    })
+  ).id;
+  ids.period = (
+    await h.owner.accountingPeriod.upsert({
+      where: { startsOn: new Date("2024-01-01") },
+      create: { startsOn: new Date("2024-01-01"), endsOn: new Date("2024-01-31") },
+      update: {},
+    })
+  ).id;
   nobody = await login(h, await makeUser(h, []));
   elsewhere = await loginAs(h, [{ role: "owner", branchId: other!.id }]);
 });
@@ -211,6 +279,7 @@ interface Route {
   method: Method;
   path: () => string;
   body?: () => object;
+  headers?: () => Record<string, string>;
   crossBranch: 403 | 404 | "n/a";
 }
 
@@ -682,24 +751,109 @@ const routes: Route[] = [
     body: () => ({}),
     crossBranch: 404,
   },
+  // Finance (Phase 5).
+  { method: "get", path: () => "/finance/settings", crossBranch: "n/a" },
+  { method: "patch", path: () => "/finance/settings", body: () => ({ invoiceDueDays: 7 }), crossBranch: 403 },
+  { method: "get", path: () => "/accounts", crossBranch: "n/a" },
+  {
+    method: "post",
+    path: () => "/accounts",
+    body: () => ({ code: "5999", name: "Matrix", type: "expense" }),
+    crossBranch: 403,
+  },
+  {
+    method: "patch",
+    path: () => `/accounts/${ids.account}`,
+    body: () => ({ name: "Rent" }),
+    crossBranch: 403,
+  },
+  { method: "get", path: () => "/finance/periods", crossBranch: "n/a" },
+  { method: "post", path: () => `/finance/periods/${ids.period}/close`, crossBranch: 403 },
+  {
+    method: "post",
+    path: () => `/finance/periods/${ids.period}/reopen`,
+    body: () => ({ reason: "matrix" }),
+    crossBranch: 403,
+  },
+  { method: "get", path: () => "/invoices", crossBranch: "n/a" },
+  { method: "get", path: () => `/invoices/${ids.invoice}`, crossBranch: 404 },
+  { method: "post", path: () => `/memberships/${ids.membership}/invoice`, crossBranch: 404 },
+  {
+    method: "post",
+    path: () => `/students/${ids.student}/invoices`,
+    body: () => ({ lines: [{ description: "Matrix", unitPrice: "1" }] }),
+    crossBranch: 404,
+  },
+  {
+    method: "post",
+    path: () => `/invoices/${ids.invoice}/void`,
+    body: () => ({ reason: "matrix" }),
+    crossBranch: 404,
+  },
+  { method: "post", path: () => `/invoices/${ids.invoice}/apply-credit`, crossBranch: 404 },
+  { method: "get", path: () => "/payments", crossBranch: "n/a" },
+  { method: "get", path: () => `/payments/${ids.payment}`, crossBranch: 404 },
+  {
+    method: "post",
+    path: () => `/students/${ids.student}/payments`,
+    body: () => ({ amount: "1", method: "cash" }),
+    headers: () => ({ "Idempotency-Key": randomUUID() }),
+    crossBranch: 404,
+  },
+  { method: "get", path: () => `/students/${ids.student}/account`, crossBranch: 404 },
+  {
+    method: "post",
+    path: () => `/payments/${ids.payment}/refunds`,
+    body: () => ({ amount: "1", method: "cash", reason: "matrix" }),
+    crossBranch: 404,
+  },
+  { method: "get", path: () => "/refunds", crossBranch: "n/a" },
+  {
+    method: "post",
+    path: () => `/refunds/${ids.refund}/decide`,
+    body: () => ({ approve: false }),
+    crossBranch: 404,
+  },
+  { method: "get", path: () => "/expenses", crossBranch: "n/a" },
+  {
+    method: "post",
+    path: () => "/expenses",
+    body: () => ({
+      branchId: ids.branch,
+      spentOn: "2026-01-05",
+      accountId: ids.account,
+      amount: "1",
+      method: "cash",
+      description: "matrix",
+    }),
+    crossBranch: 404,
+  },
+  {
+    method: "post",
+    path: () => `/expenses/${ids.expense}/void`,
+    body: () => ({ reason: "matrix" }),
+    crossBranch: 404,
+  },
+  { method: "get", path: () => "/finance/summary?from=2026-01-01&to=2026-01-31", crossBranch: "n/a" },
+  { method: "get", path: () => "/finance/trial-balance?asOf=2026-01-31", crossBranch: "n/a" },
+  { method: "get", path: () => "/finance/receivables", crossBranch: "n/a" },
 ];
 
 const call = (c: Client, r: Route) =>
   r.method === "get"
     ? c.get(r.path())
-    : c[r.method](
-        r.path(),
-        r.body?.() ?? {},
-        r.method === "patch" ||
-          r.method === "put" ||
-          r
-            .path()
-            .match(
-              /(deactivate|activate|end|withdraw|reactivate|consent|remove|close|reopen|cancel|reschedule|leave|correct|pause|resume|renew)$/,
-            )
+    : c[r.method](r.path(), r.body?.() ?? {}, {
+        ...(r.method === "patch" ||
+        r.method === "put" ||
+        r
+          .path()
+          .match(
+            /(deactivate|activate|end|withdraw|reactivate|consent|remove|close|reopen|cancel|reschedule|leave|correct|pause|resume|renew|void)$/,
+          )
           ? ifMatch
-          : {},
-      );
+          : {}),
+        ...(r.headers?.() ?? {}),
+      });
 
 describe("permission matrix", () => {
   it.each(
@@ -762,6 +916,20 @@ describe("permission matrix", () => {
       })
       .expect(200);
     expect(synced.body.results[0]).toMatchObject({ result: "rejected", reasonCode: "NOT_FOUND" });
+    for (const [path, id] of [
+      ["/invoices", ids.invoice],
+      ["/payments", ids.payment],
+      ["/refunds", ids.refund],
+      ["/expenses", ids.expense],
+    ] as const) {
+      const list = await elsewhere.get(path).expect(200);
+      expect(
+        list.body.data.map((x: { id: string }) => x.id),
+        path,
+      ).not.toContain(id);
+    }
+    const aging = await elsewhere.get("/finance/receivables").expect(200);
+    expect(aging.body.data.map((x: { invoiceId: string }) => x.invoiceId)).not.toContain(ids.invoice);
     const dash = await elsewhere.get("/dashboard").expect(200);
     expect(dash.body.memberships.endingSoon).toEqual([]);
     expect(dash.body.students.active).toBe(0);
@@ -789,6 +957,7 @@ describe("permission matrix", () => {
       EnrolmentsController,
       AttendanceController,
       MembershipsController,
+      FinanceController,
     ]
       .flatMap((c) =>
         Object.getOwnPropertyNames(c.prototype).map(
