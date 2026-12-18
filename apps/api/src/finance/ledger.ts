@@ -23,7 +23,9 @@ export type SystemAccount =
   | "membership_income"
   | "registration_income"
   | "other_income"
-  | "refunds";
+  | "refunds"
+  | "salaries"
+  | "salaries_payable";
 
 export type PaymentMethod = "cash" | "card" | "bank_transfer" | "cheque";
 

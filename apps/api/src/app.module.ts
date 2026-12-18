@@ -10,6 +10,8 @@ import { AttendanceController } from "./attendance/attendance.controller.js";
 import { AttendanceService } from "./attendance/attendance.service.js";
 import { BillingService } from "./finance/billing.service.js";
 import { FinanceController } from "./finance/finance.controller.js";
+import { PayrollController } from "./payroll/payroll.controller.js";
+import { PayrollService } from "./payroll/payroll.service.js";
 import { FinanceService } from "./finance/finance.service.js";
 import { MembershipsController } from "./memberships/memberships.controller.js";
 import { MembershipsService } from "./memberships/memberships.service.js";
@@ -53,6 +55,7 @@ export const CONTROLLERS = [
   AttendanceController,
   MembershipsController,
   FinanceController,
+  PayrollController,
 ] as const;
 
 @Module({})
@@ -89,6 +92,7 @@ export class AppModule {
         MembershipsService,
         BillingService,
         FinanceService,
+        PayrollService,
         { provide: APP_GUARD, useClass: ThrottlerGuard },
         { provide: APP_GUARD, useClass: AuthGuard },
         { provide: APP_FILTER, useClass: ProblemFilter },

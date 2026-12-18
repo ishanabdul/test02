@@ -51,6 +51,9 @@ model Branch {
   invoices            Invoice[]
   payments            Payment[]
   expenses            Expense[]
+  leaveRequests       LeaveRequest[]
+  payrollLines        PayrollLine[]
+  payrollPostings     PayrollPosting[]
 
   @@map("branches")
 }
@@ -158,6 +161,9 @@ model Employee {
   assignments     EmployeeBranchAssignment[]
   classCoaching   ClassCoach[]
   sessionCoaching SessionCoach[]
+  compensations   Compensation[]
+  leaveRequests   LeaveRequest[]
+  payrollLines    PayrollLine[]
 
   @@map("employees")
 }
@@ -928,17 +934,18 @@ model JournalEntry {
   postedAt    DateTime? @map("posted_at") @db.Timestamptz(6)
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  branch       Branch              @relation(fields: [branchId], references: [id], onDelete: Restrict)
-  reverses     JournalEntry?       @relation("JournalReversal", fields: [reversesId], references: [id], onDelete: Restrict)
-  reversedBy   JournalEntry?       @relation("JournalReversal")
-  lines        JournalLine[]
-  invoices     Invoice[]           @relation("InvoiceJournal")
-  invoiceVoids Invoice[]           @relation("InvoiceVoidJournal")
-  payments     Payment[]
-  allocations  PaymentAllocation[]
-  refunds      Refund[]
-  expenses     Expense[]           @relation("ExpenseJournal")
-  expenseVoids Expense[]           @relation("ExpenseVoidJournal")
+  branch          Branch              @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  reverses        JournalEntry?       @relation("JournalReversal", fields: [reversesId], references: [id], onDelete: Restrict)
+  reversedBy      JournalEntry?       @relation("JournalReversal")
+  lines           JournalLine[]
+  invoices        Invoice[]           @relation("InvoiceJournal")
+  invoiceVoids    Invoice[]           @relation("InvoiceVoidJournal")
+  payments        Payment[]
+  allocations     PaymentAllocation[]
+  refunds         Refund[]
+  expenses        Expense[]           @relation("ExpenseJournal")
+  expenseVoids    Expense[]           @relation("ExpenseVoidJournal")
+  payrollPostings PayrollPosting[]
 
   @@index([branchId, postingDate])
   @@index([sourceType, sourceId], map: "journal_entries_source_idx")
@@ -1147,4 +1154,116 @@ model Expense {
 
   @@index([branchId, spentOn])
   @@map("expenses")
+}
+
+/// Phase 6 pay rates, effective-dated (OD-044). Only ends_on may be set, once.
+model Compensation {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employeeId String    @map("employee_id") @db.Uuid
+  kind       String
+  amount     Decimal   @db.Decimal(14, 3)
+  currency   String    @db.Char(3)
+  startsOn   DateTime  @map("starts_on") @db.Date
+  endsOn     DateTime? @map("ends_on") @db.Date
+  note       String?
+  version    Int       @default(1)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy  String?   @map("created_by") @db.Uuid
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+
+  @@index([employeeId])
+  @@map("compensations")
+}
+
+model LeaveRequest {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId     String    @map("branch_id") @db.Uuid
+  employeeId   String    @map("employee_id") @db.Uuid
+  kind         String
+  startsOn     DateTime  @map("starts_on") @db.Date
+  endsOn       DateTime  @map("ends_on") @db.Date
+  days         Int
+  reason       String?
+  status       String    @default("requested")
+  requestedBy  String?   @map("requested_by") @db.Uuid
+  requestedAt  DateTime  @default(now()) @map("requested_at") @db.Timestamptz(6)
+  decidedBy    String?   @map("decided_by") @db.Uuid
+  decidedAt    DateTime? @map("decided_at") @db.Timestamptz(6)
+  decisionNote String?   @map("decision_note")
+  version      Int       @default(1)
+
+  branch   Branch   @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+
+  @@index([employeeId])
+  @@index([branchId])
+  @@map("leave_requests")
+}
+
+model PayrollRun {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  month          DateTime  @db.Date
+  currency       String    @db.Char(3)
+  status         String    @default("draft")
+  preparedBy     String?   @map("prepared_by") @db.Uuid
+  submittedBy    String?   @map("submitted_by") @db.Uuid
+  submittedAt    DateTime? @map("submitted_at") @db.Timestamptz(6)
+  approvedBy     String?   @map("approved_by") @db.Uuid
+  approvedAt     DateTime? @map("approved_at") @db.Timestamptz(6)
+  finalisedBy    String?   @map("finalised_by") @db.Uuid
+  finalisedAt    DateTime? @map("finalised_at") @db.Timestamptz(6)
+  paidBy         String?   @map("paid_by") @db.Uuid
+  paidOn         DateTime? @map("paid_on") @db.Date
+  paidMethod     String?   @map("paid_method")
+  returnedReason String?   @map("returned_reason")
+  calculatedAt   DateTime? @map("calculated_at") @db.Timestamptz(6)
+  version        Int       @default(1)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy      String?   @map("created_by") @db.Uuid
+
+  lines    PayrollLine[]
+  postings PayrollPosting[]
+
+  @@map("payroll_runs")
+}
+
+model PayrollLine {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  runId       String   @map("run_id") @db.Uuid
+  branchId    String   @map("branch_id") @db.Uuid
+  employeeId  String   @map("employee_id") @db.Uuid
+  kind        String
+  description String
+  quantity    Decimal  @default(1) @db.Decimal(10, 2)
+  rate        Decimal  @db.Decimal(14, 3)
+  amount      Decimal  @db.Decimal(14, 3)
+  auto        Boolean  @default(false)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy   String?  @map("created_by") @db.Uuid
+
+  run      PayrollRun @relation(fields: [runId], references: [id], onDelete: Restrict)
+  branch   Branch     @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  employee Employee   @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+
+  @@index([runId])
+  @@index([employeeId])
+  @@map("payroll_lines")
+}
+
+model PayrollPosting {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  runId          String   @map("run_id") @db.Uuid
+  branchId       String   @map("branch_id") @db.Uuid
+  kind           String
+  amount         Decimal  @db.Decimal(14, 3)
+  journalEntryId String   @map("journal_entry_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  run          PayrollRun   @relation(fields: [runId], references: [id], onDelete: Restrict)
+  branch       Branch       @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  journalEntry JournalEntry @relation(fields: [journalEntryId], references: [id], onDelete: Restrict)
+
+  @@unique([runId, branchId, kind], map: "payroll_postings_unique")
+  @@map("payroll_postings")
 }

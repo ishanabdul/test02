@@ -14,6 +14,7 @@ import { EnrolmentsController } from "../../src/enrolments/enrolments.controller
 import { FinanceController } from "../../src/finance/finance.controller.js";
 import { MembershipsController } from "../../src/memberships/memberships.controller.js";
 import { OverviewController } from "../../src/overview/overview.controller.js";
+import { PayrollController } from "../../src/payroll/payroll.controller.js";
 import { StaffController } from "../../src/staff/staff.controller.js";
 import { StudentsController } from "../../src/students/students.controller.js";
 import { UsersController } from "../../src/users/users.controller.js";
@@ -265,6 +266,45 @@ beforeAll(async () => {
       where: { startsOn: new Date("2024-01-01") },
       create: { startsOn: new Date("2024-01-01"), endsOn: new Date("2024-01-31") },
       update: {},
+    })
+  ).id;
+  // Payroll fixtures.
+  ids.compensation = (
+    await h.owner.compensation.create({
+      data: {
+        employeeId: emp.id,
+        kind: "monthly",
+        amount: "1000",
+        currency: "AED",
+        startsOn: new Date("2026-01-01"),
+      },
+    })
+  ).id;
+  ids.leave = (
+    await h.owner.leaveRequest.create({
+      data: {
+        branchId: target!.id,
+        employeeId: emp.id,
+        kind: "annual",
+        startsOn: new Date("2026-02-02"),
+        endsOn: new Date("2026-02-02"),
+        days: 1,
+      },
+    })
+  ).id;
+  const run = await h.owner.payrollRun.create({ data: { month: new Date("2020-01-01"), currency: "OMR" } });
+  ids.run = run.id;
+  ids.payLine = (
+    await h.owner.payrollLine.create({
+      data: {
+        runId: run.id,
+        branchId: target!.id,
+        employeeId: emp.id,
+        kind: "allowance",
+        description: "matrix",
+        rate: "1",
+        amount: "1",
+      },
     })
   ).id;
   nobody = await login(h, await makeUser(h, []));
@@ -837,6 +877,83 @@ const routes: Route[] = [
   { method: "get", path: () => "/finance/summary?from=2026-01-01&to=2026-01-31", crossBranch: "n/a" },
   { method: "get", path: () => "/finance/trial-balance?asOf=2026-01-31", crossBranch: "n/a" },
   { method: "get", path: () => "/finance/receivables", crossBranch: "n/a" },
+  // Payroll (organisation-wide: a branch-level holder is refused) and leave (by branch).
+  { method: "get", path: () => `/employees/${ids.employee}/compensations`, crossBranch: 403 },
+  {
+    method: "post",
+    path: () => `/employees/${ids.employee}/compensations`,
+    body: () => ({ kind: "hourly", amount: "10", currency: "AED", startsOn: "2026-01-01" }),
+    crossBranch: 403,
+  },
+  {
+    method: "post",
+    path: () => `/compensations/${ids.compensation}/end`,
+    body: () => ({ endsOn: "2026-12-31" }),
+    crossBranch: 403,
+  },
+  { method: "get", path: () => "/leave", crossBranch: "n/a" },
+  {
+    method: "post",
+    path: () => `/employees/${ids.employee}/leave`,
+    body: () => ({ branchId: ids.branch, kind: "sick", startsOn: "2026-03-03", endsOn: "2026-03-03" }),
+    crossBranch: 404,
+  },
+  {
+    method: "post",
+    path: () => `/leave/${ids.leave}/decide`,
+    body: () => ({ approve: true }),
+    headers: () => ifMatch,
+    crossBranch: 404,
+  },
+  {
+    method: "post",
+    path: () => `/leave/${ids.leave}/cancel`,
+    body: () => ({ reason: "matrix" }),
+    crossBranch: 404,
+  },
+  { method: "get", path: () => "/payroll-runs", crossBranch: 403 },
+  {
+    method: "post",
+    path: () => "/payroll-runs",
+    body: () => ({ month: "2020-02", currency: "OMR" }),
+    crossBranch: 403,
+  },
+  { method: "get", path: () => `/payroll-runs/${ids.run}`, crossBranch: 403 },
+  ...(["recalculate", "submit", "cancel", "approve", "finalise"] as const).map((a): Route => ({
+    method: "post",
+    path: () => `/payroll-runs/${ids.run}/${a}`,
+    headers: () => ifMatch,
+    crossBranch: 403,
+  })),
+  {
+    method: "post",
+    path: () => `/payroll-runs/${ids.run}/lines`,
+    body: () => ({
+      employeeId: ids.employee,
+      branchId: ids.branch,
+      kind: "allowance",
+      description: "x",
+      rate: "1",
+    }),
+    headers: () => ifMatch,
+    crossBranch: 403,
+  },
+  { method: "post", path: () => `/payroll-lines/${ids.payLine}/remove`, crossBranch: 403 },
+  {
+    method: "post",
+    path: () => `/payroll-runs/${ids.run}/return`,
+    body: () => ({ reason: "matrix" }),
+    headers: () => ifMatch,
+    crossBranch: 403,
+  },
+  {
+    method: "post",
+    path: () => `/payroll-runs/${ids.run}/pay`,
+    body: () => ({ paidOn: "2020-02-01", method: "cash" }),
+    headers: () => ifMatch,
+    crossBranch: 403,
+  },
+  { method: "get", path: () => `/payroll-runs/${ids.run}/payslips/${ids.employee}`, crossBranch: 403 },
 ];
 
 const call = (c: Client, r: Route) =>
@@ -928,6 +1045,8 @@ describe("permission matrix", () => {
         path,
       ).not.toContain(id);
     }
+    const leave = await elsewhere.get("/leave").expect(200);
+    expect(leave.body.data.map((x: { id: string }) => x.id)).not.toContain(ids.leave);
     const aging = await elsewhere.get("/finance/receivables").expect(200);
     expect(aging.body.data.map((x: { invoiceId: string }) => x.invoiceId)).not.toContain(ids.invoice);
     const dash = await elsewhere.get("/dashboard").expect(200);
@@ -958,6 +1077,7 @@ describe("permission matrix", () => {
       AttendanceController,
       MembershipsController,
       FinanceController,
+      PayrollController,
     ]
       .flatMap((c) =>
         Object.getOwnPropertyNames(c.prototype).map(
