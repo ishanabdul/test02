@@ -129,3 +129,38 @@ export const INVOICE_STATE: Record<
 export function newIdempotencyKey(): string {
   return crypto.randomUUID();
 }
+
+export const PAY_KIND_LABEL: Record<string, string> = {
+  monthly: "Monthly salary",
+  hourly: "Per hour",
+  per_class: "Per class taught",
+};
+
+export const LEAVE_KIND_LABEL: Record<string, string> = {
+  annual: "Annual leave",
+  sick: "Sick leave",
+  unpaid: "Unpaid leave",
+  other: "Other leave",
+};
+
+export const PAYROLL_STATUS: Record<
+  string,
+  { label: string; tone?: "success" | "warning" | "danger" | "info" }
+> = {
+  draft: { label: "Draft", tone: "info" },
+  in_review: { label: "Waiting for approval", tone: "warning" },
+  approved: { label: "Approved", tone: "warning" },
+  finalised: { label: "Finalised, not paid", tone: "warning" },
+  paid: { label: "Paid", tone: "success" },
+  cancelled: { label: "Cancelled" },
+};
+
+/** "2026-10" → "October 2026". */
+export function monthName(month: string): string {
+  const [y, m] = month.split("-").map(Number) as [number, number];
+  return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString("en-GB", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}

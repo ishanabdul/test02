@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import {
   Alert,
   Badge,
@@ -255,7 +256,7 @@ export default function StaffPage() {
                     return (
                       <tr key={e.id}>
                         <td>
-                          {e.fullName}
+                          <Link href={`/staff/${e.id}`}>{e.fullName}</Link>
                           <div className="code">{e.employeeNo}</div>
                         </td>
                         <td>

@@ -645,3 +645,99 @@ export interface ExpenseInfo {
   voidReason: string | null;
   version: number;
 }
+
+// ---- Staff pay, leave and payroll (Phase 6). Amounts are decimal strings. ----
+
+export type PayKind = "monthly" | "hourly" | "per_class";
+
+export interface PayRate {
+  id: string;
+  employeeId: string;
+  kind: PayKind;
+  amount: string;
+  currency: string;
+  startsOn: string;
+  endsOn: string | null;
+  note: string | null;
+  version: number;
+}
+
+export type LeaveKind = "annual" | "sick" | "unpaid" | "other";
+
+export interface LeaveInfo {
+  id: string;
+  branchId: string;
+  employeeId: string;
+  employeeName: string | null;
+  employeeNo: string | null;
+  kind: LeaveKind;
+  startsOn: string;
+  endsOn: string;
+  days: number;
+  reason: string | null;
+  status: "requested" | "approved" | "rejected" | "cancelled";
+  requestedBy: string | null;
+  decidedBy: string | null;
+  decisionNote: string | null;
+  version: number;
+}
+
+export type PayrollStatus = "draft" | "in_review" | "approved" | "finalised" | "paid" | "cancelled";
+
+export interface PayrollLineInfo {
+  id: string;
+  branchId: string;
+  employeeId: string;
+  kind: "salary" | "per_class" | "hourly" | "unpaid_leave" | "allowance" | "deduction" | "adjustment";
+  description: string;
+  quantity: string;
+  rate: string;
+  amount: string;
+  auto: boolean;
+}
+
+export interface PayrollRunSummary {
+  id: string;
+  month: string;
+  currency: string;
+  status: PayrollStatus;
+  net: string;
+  people: number;
+  version: number;
+}
+
+export interface PayrollRunDetail {
+  id: string;
+  month: string;
+  currency: string;
+  status: PayrollStatus;
+  submittedBy: string | null;
+  approvedBy: string | null;
+  paidOn: string | null;
+  paidMethod: string | null;
+  returnedReason: string | null;
+  version: number;
+  net: string;
+  warnings: string[];
+  branchTotals: { branchId: string; total: string }[];
+  employees: {
+    employeeId: string;
+    fullName: string;
+    employeeNo: string;
+    earnings: string;
+    deductions: string;
+    net: string;
+    lines: PayrollLineInfo[];
+  }[];
+}
+
+export interface Payslip {
+  run: { id: string; month: string; currency: string; status: PayrollStatus; paidOn: string | null };
+  employee: { id: string; fullName: string; employeeNo: string };
+  branches: { id: string; name: string }[];
+  lines: PayrollLineInfo[];
+  earnings: string;
+  deductions: string;
+  net: string;
+  final: boolean;
+}

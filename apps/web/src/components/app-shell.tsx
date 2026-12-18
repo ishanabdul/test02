@@ -17,6 +17,8 @@ interface NavItem {
   icon: IconName;
   /** Shown when the user holds any of these. */
   permission: Permission | Permission[];
+  /** Only shown to people who hold the permission organisation-wide (the API refuses others). */
+  orgWide?: boolean;
 }
 
 const NAV: { group: string; items: NavItem[] }[] = [
@@ -75,6 +77,14 @@ const NAV: { group: string; items: NavItem[] }[] = [
     items: [
       { href: "/finance", label: "Finance", short: "Finance", icon: "banknote", permission: "finance.read" },
       {
+        href: "/payroll",
+        label: "Payroll",
+        short: "Payroll",
+        icon: "receipt",
+        permission: "payroll.read",
+        orgWide: true,
+      },
+      {
         href: "/finance/settings",
         label: "Finance settings",
         short: "Settings",
@@ -114,12 +124,12 @@ const NAV: { group: string; items: NavItem[] }[] = [
 ];
 
 function Shell({ children }: { children: ReactNode }) {
-  const { me, can, branches } = useSession();
+  const { me, can, canOrgWide, branches } = useSession();
   const pathname = usePathname();
   const router = useRouter();
   const visible = NAV.map((g) => ({
     ...g,
-    items: g.items.filter((i) => [i.permission].flat().some((p) => can(p))),
+    items: g.items.filter((i) => [i.permission].flat().some((p) => (i.orgWide ? canOrgWide(p) : can(p)))),
   })).filter((g) => g.items.length);
   const allHrefs = NAV.flatMap((g) => g.items.map((i) => i.href));
   const matches = (href: string) =>
