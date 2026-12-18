@@ -148,7 +148,7 @@ export function BranchStaff({ branch }: { branch: Branch }) {
           {canAssign && branch.isActive ? "Assign employees, coaches and the branch manager here." : null}
         </EmptyState>
       ) : (
-        <div className="table-wrap">
+        <div className="table-wrap" tabIndex={0}>
           <table className="table">
             <thead>
               <tr>

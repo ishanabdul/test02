@@ -223,7 +223,7 @@ function AccountsCard({ editable }: { editable: boolean }) {
       {q.error ? (
         <ErrorState message={q.error} onRetry={q.reload} />
       ) : (
-        <div className="table-wrap">
+        <div className="table-wrap" tabIndex={0}>
           <table className="table" aria-label="Accounts">
             <thead>
               <tr>

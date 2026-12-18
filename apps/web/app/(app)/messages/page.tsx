@@ -32,7 +32,7 @@ export default function MessagesPage() {
             Messages appear here as soon as one is sent or skipped.
           </EmptyState>
         ) : (
-          <div className="table-wrap">
+          <div className="table-wrap" tabIndex={0}>
             <table className="table" aria-label="Messages">
               <thead>
                 <tr>

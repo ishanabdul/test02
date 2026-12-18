@@ -112,7 +112,7 @@ export default function OverviewPage() {
               {can("branch.create") ? "Add a branch to get started." : "No branches are assigned to you."}
             </EmptyState>
           ) : (
-            <div className="table-wrap">
+            <div className="table-wrap" tabIndex={0}>
               <table className="table">
                 <thead>
                   <tr>

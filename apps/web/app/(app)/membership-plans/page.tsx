@@ -64,7 +64,7 @@ export default function MembershipPlansPage() {
               : "Plans added by a manager or accountant will appear here."}
           </EmptyState>
         ) : (
-          <div className="table-wrap">
+          <div className="table-wrap" tabIndex={0}>
             <table className="table">
               <thead>
                 <tr>

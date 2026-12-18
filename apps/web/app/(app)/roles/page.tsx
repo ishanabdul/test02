@@ -172,7 +172,7 @@ export default function RolesPage() {
         ) : !list.loading && rows.length === 0 ? (
           <EmptyState icon="shield-check" title="No roles" />
         ) : (
-          <div className="table-wrap">
+          <div className="table-wrap" tabIndex={0}>
             <table className="table">
               <thead>
                 <tr>

@@ -1,5 +1,15 @@
 # Release Log
 
+## 2026-12-18 — Phase 10: quality, security and accessibility checks (not deployed)
+
+- Every automated test was run: 150 unit, 338 integration (real database) and 63 browser tests. All passed.
+- Security review of all the code on the branch: sign-in, sessions, permission checks, branch limits,
+  online payment messages, imports and exports. No serious problems were found. No known weaknesses in
+  the libraries used (`pnpm audit`).
+- Every main screen checked for accessibility (WCAG 2.2 AA) on a computer and a phone. One fix: wide
+  tables that scroll sideways on a phone can now be reached with the keyboard.
+- Still to do before go-live: a scan of the hosted test site, a load test, and trial use by Red Belt staff.
+
 ## 2026-12-18 — Phase 9: student import from a spreadsheet (not deployed)
 
 - **Import data** page (owner and general manager): download a template, upload a CSV (Excel: Save As,

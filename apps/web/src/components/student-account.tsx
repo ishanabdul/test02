@@ -158,7 +158,7 @@ export function StudentAccount({ studentId, branchId }: { studentId: string; bra
             </div>
           ) : null}
 
-          <div className="table-wrap">
+          <div className="table-wrap" tabIndex={0}>
             <table className="table" aria-label="Invoices">
               <thead>
                 <tr>

@@ -42,7 +42,7 @@ export default function PayrollPage() {
             Start one for a month once staff have pay rates.
           </EmptyState>
         ) : (
-          <div className="table-wrap">
+          <div className="table-wrap" tabIndex={0}>
             <table className="table" aria-label="Payroll runs">
               <thead>
                 <tr>

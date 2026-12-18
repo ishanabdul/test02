@@ -115,7 +115,7 @@ export default function BranchesPage() {
                 : "No branches are assigned to you."}
           </EmptyState>
         ) : (
-          <div className="table-wrap">
+          <div className="table-wrap" tabIndex={0}>
             <table className="table">
               <thead>
                 <tr>

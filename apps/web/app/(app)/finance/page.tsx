@@ -251,7 +251,7 @@ function Overview({ qs, branchId }: { qs: string; branchId: string }) {
                 <span>Over 60 days {formatMoney(t.days61plus, t.currency)}</span>
               </div>
             ))}
-            <div className="table-wrap">
+            <div className="table-wrap" tabIndex={0}>
               <table className="table" aria-label="Unpaid invoices">
                 <thead>
                   <tr>
@@ -316,7 +316,7 @@ function Invoices({ qs, branchName }: { qs: string; branchName: (id: string) => 
           Invoices are created from a student&apos;s profile.
         </EmptyState>
       ) : (
-        <div className="table-wrap">
+        <div className="table-wrap" tabIndex={0}>
           <table className="table" aria-label="Invoices">
             <thead>
               <tr>
@@ -370,7 +370,7 @@ function Payments({ qs }: { qs: string }) {
           Payments are recorded from a student&apos;s profile.
         </EmptyState>
       ) : (
-        <div className="table-wrap">
+        <div className="table-wrap" tabIndex={0}>
           <table className="table" aria-label="Payments">
             <thead>
               <tr>
@@ -575,7 +575,7 @@ function Expenses({ qs, branchName }: { qs: string; branchName: (id: string) => 
           Record rent, utilities, equipment and other costs here.
         </EmptyState>
       ) : (
-        <div className="table-wrap">
+        <div className="table-wrap" tabIndex={0}>
           <table className="table" aria-label="Expenses">
             <thead>
               <tr>

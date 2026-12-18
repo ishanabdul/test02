@@ -69,3 +69,11 @@ Audit log stores before/after with restricted fields masked. Retention per OD-01
 ## 8. Security testing before release
 Permission matrix suite; OWASP ZAP baseline scan on staging; dependency audit; manual review of auth,
 finance and payroll flows; `/security-review` on each PR. Findings tracked in DEFECT-REGISTER.
+
+**2026-12-18, Phase 10 review of the whole branch:** no high-confidence findings. Checked: deny-by-default
+guard and permission declaration on every route; session tokens (256-bit, hashed at rest, idle and absolute
+expiry); CSRF token bound to the session plus Origin check; role grants limited to permissions the granter
+holds organisation-wide; branch scope in services and RLS; raw SQL uses only constant identifiers; payment
+webhook (HMAC-SHA256, 5-minute tolerance, unique event id, amount and currency match, acts with a
+branch-limited context); CSV exports guard against spreadsheet formulas; no raw HTML rendering in the web app;
+`pnpm audit --prod` clean. Still required before go-live: ZAP baseline on staging, real provider adapters reviewed.

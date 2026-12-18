@@ -45,7 +45,7 @@ export default function ImportsPage() {
             Download the template, fill it in (or save your own sheet as CSV), then upload it.
           </EmptyState>
         ) : (
-          <div className="table-wrap">
+          <div className="table-wrap" tabIndex={0}>
             <table className="table" aria-label="Imports">
               <thead>
                 <tr>

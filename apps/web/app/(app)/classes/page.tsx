@@ -82,7 +82,7 @@ export default function ClassesPage() {
               : "Classes you are given will appear here."}
           </EmptyState>
         ) : (
-          <div className="table-wrap">
+          <div className="table-wrap" tabIndex={0}>
             <table className="table">
               <thead>
                 <tr>

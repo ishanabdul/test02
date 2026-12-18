@@ -105,7 +105,7 @@ export default function InventoryPage() {
             {writable ? "Receive stock to start." : "Nothing has been received here yet."}
           </EmptyState>
         ) : (
-          <div className="table-wrap">
+          <div className="table-wrap" tabIndex={0}>
             <table className="table" aria-label="Stock on hand">
               <thead>
                 <tr>
@@ -146,7 +146,7 @@ export default function InventoryPage() {
         ) : (moves.data?.data ?? []).length === 0 ? (
           <div className="card__body subtle">No movements yet.</div>
         ) : (
-          <div className="table-wrap">
+          <div className="table-wrap" tabIndex={0}>
             <table className="table" aria-label="Stock movements">
               <thead>
                 <tr>
@@ -229,7 +229,7 @@ function Catalogue({ items }: { items: InventoryItem[] }) {
       {items.length === 0 ? (
         <div className="card__body subtle">No items yet.</div>
       ) : (
-        <div className="table-wrap">
+        <div className="table-wrap" tabIndex={0}>
           <table className="table" aria-label="Catalogue">
             <thead>
               <tr>

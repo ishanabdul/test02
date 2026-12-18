@@ -53,7 +53,7 @@ export function AuditList({ query, showBranch = true }: { query: string; showBra
 
   return (
     <>
-      <div className="table-wrap">
+      <div className="table-wrap" tabIndex={0}>
         <table className="table">
           <thead>
             <tr>

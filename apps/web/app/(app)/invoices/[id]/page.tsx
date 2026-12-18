@@ -112,7 +112,7 @@ export default function InvoicePage() {
             </dl>
           </div>
 
-          <div className="table-wrap">
+          <div className="table-wrap" tabIndex={0}>
             <table className="table">
               <thead>
                 <tr>

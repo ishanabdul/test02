@@ -161,7 +161,7 @@ export default function ImportPage() {
             </button>
           </div>
         </div>
-        <div className="table-wrap">
+        <div className="table-wrap" tabIndex={0}>
           <table className="table" aria-label="Import rows">
             <thead>
               <tr>

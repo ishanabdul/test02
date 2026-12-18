@@ -176,7 +176,7 @@ export default function PayrollRunPage() {
                 Payslip<span className="sr-only"> for {e.fullName}</span>
               </Link>
             </div>
-            <div className="table-wrap">
+            <div className="table-wrap" tabIndex={0}>
               <table className="table" aria-label={`Pay lines for ${e.fullName}`}>
                 <thead>
                   <tr>

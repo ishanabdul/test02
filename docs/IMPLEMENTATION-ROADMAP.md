@@ -86,6 +86,10 @@ Progress (2026-12-18, defaults OD-047): ☑ student + guardian CSV import (check
 download, approve, undo by withdrawal) · ☐ Excel reader and column-mapping screen · ☐ enrolments/memberships
 import · ☐ opening balances (MIG-003, accountant) · ☐ test migration with Red Belt's real files (needs the files, OD-001).
 ## Phase 10 — QA: regression, security, performance, accessibility, UAT (gate G5)
+Progress (2026-12-18): ☑ full regression (150 unit, 338 integration, 63 e2e) · ☑ `/security-review` of the
+whole branch (no high-confidence findings) · ☑ `pnpm audit --prod` clean · ☑ axe WCAG 2.2 AA sweep of every
+main screen, desktop and phone (fixed: scrollable tables now keyboard focusable) · ☐ OWASP ZAP baseline on
+staging (needs hosting, OD-017) · ☐ load test · ☐ UAT with Red Belt staff · ☐ manual screen-reader pass.
 ## Phase 11 — Deployment (gate G6)
 ## Phase 12 — Handover
 

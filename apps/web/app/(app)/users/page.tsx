@@ -100,7 +100,7 @@ export default function UsersPage() {
         ) : !list.loading && rows.length === 0 ? (
           <EmptyState icon="users" title="No users yet" />
         ) : (
-          <div className="table-wrap">
+          <div className="table-wrap" tabIndex={0}>
             <table className="table">
               <thead>
                 <tr>
