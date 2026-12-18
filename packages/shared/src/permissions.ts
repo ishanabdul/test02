@@ -41,6 +41,7 @@ export const PERMISSIONS = {
   "attendance.correct": "Correct attendance after the edit window",
   "crm.read": "View enquiries and leads",
   "crm.write": "Manage enquiries, trials and follow-ups",
+  "message.send": "Send messages to guardians (WhatsApp, email)",
   // Finance
   "fee.read": "View membership plans and fee structures",
   "fee.manage": "Configure membership plans and fee structures",
@@ -176,6 +177,7 @@ export const DEFAULT_ROLE_TEMPLATES: RoleTemplate[] = [
       "attendance.correct",
       "crm.read",
       "crm.write",
+      "message.send",
       "fee.read",
       "finance.read",
       "invoice.write",
@@ -209,6 +211,7 @@ export const DEFAULT_ROLE_TEMPLATES: RoleTemplate[] = [
       "attendance.write",
       "crm.read",
       "crm.write",
+      "message.send",
       "fee.read",
       "finance.read",
       "invoice.write",

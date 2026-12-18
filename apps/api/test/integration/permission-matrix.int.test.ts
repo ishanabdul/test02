@@ -17,6 +17,8 @@ import { OverviewController } from "../../src/overview/overview.controller.js";
 import { PayrollController } from "../../src/payroll/payroll.controller.js";
 import { BookingsController } from "../../src/facilities/bookings.controller.js";
 import { InventoryController } from "../../src/inventory/inventory.controller.js";
+import { IntegrationsController } from "../../src/integrations/integrations.controller.js";
+import { IS_PUBLIC } from "../../src/access/decorators.js";
 import { StaffController } from "../../src/staff/staff.controller.js";
 import { StudentsController } from "../../src/students/students.controller.js";
 import { UsersController } from "../../src/users/users.controller.js";
@@ -213,8 +215,9 @@ beforeAll(async () => {
         issueDate: new Date("2026-01-01"),
         dueDate: new Date("2026-01-08"),
         currency: "AED",
-        subtotal: "100",
-        total: "100",
+        // Zero, so this unposted fixture never shows as money owed in other files' ledger checks.
+        subtotal: "0",
+        total: "0",
       },
     })
   ).id;
@@ -347,6 +350,19 @@ beforeAll(async () => {
     })
   ).id;
   ids.otherBranch = other!.id;
+  ids.intent = (
+    await h.owner.paymentIntent.create({
+      data: {
+        branchId: target!.id,
+        studentId: student.id,
+        invoiceId: ids.invoice,
+        amount: "100",
+        currency: "AED",
+        provider: "sandbox",
+        providerRef: `sbx_matrix_${randomUUID().slice(0, 8)}`,
+      },
+    })
+  ).id;
   nobody = await login(h, await makeUser(h, []));
   elsewhere = await loginAs(h, [{ role: "owner", branchId: other!.id }]);
 });
@@ -1077,6 +1093,29 @@ const routes: Route[] = [
     body: () => ({ lines: [{ itemId: ids.item, quantity: 1 }] }),
     crossBranch: 404,
   },
+  // Integrations (test adapters)
+  { method: "get", path: () => `/messages?branchId=${ids.branch}`, crossBranch: 403 },
+  {
+    method: "post",
+    path: () => `/students/${ids.student}/messages`,
+    body: () => ({ template: "fee_reminder" }),
+    crossBranch: 404,
+  },
+  { method: "post", path: () => `/sessions/${ids.session}/notify-cancellation`, crossBranch: 404 },
+  { method: "get", path: () => `/invoices/${ids.invoice}/payment-links`, crossBranch: 404 },
+  { method: "post", path: () => `/invoices/${ids.invoice}/payment-links`, crossBranch: 404 },
+  { method: "get", path: () => `/payment-links/${ids.intent}`, crossBranch: 404 },
+  {
+    method: "post",
+    path: () => `/payment-links/${ids.intent}/simulate`,
+    body: () => ({ outcome: "failed" }),
+    crossBranch: 404,
+  },
+  {
+    method: "get",
+    path: () => `/finance/journals/export?from=2026-01-01&to=2026-01-31&branchId=${ids.branch}`,
+    crossBranch: 403,
+  },
 ];
 
 const call = (c: Client, r: Route) =>
@@ -1174,6 +1213,8 @@ describe("permission matrix", () => {
     expect(stock.body.data.map((x: { branchId: string }) => x.branchId)).not.toContain(ids.branch);
     const moves = await elsewhere.get("/inventory/movements").expect(200);
     expect(moves.body.data.map((x: { id: string }) => x.id)).not.toContain(ids.stockMove);
+    const msgs = await elsewhere.get("/messages").expect(200);
+    expect(msgs.body.data.map((x: { branchId: string }) => x.branchId)).not.toContain(ids.branch);
     const leave = await elsewhere.get("/leave").expect(200);
     expect(leave.body.data.map((x: { id: string }) => x.id)).not.toContain(ids.leave);
     const aging = await elsewhere.get("/finance/receivables").expect(200);
@@ -1209,6 +1250,7 @@ describe("permission matrix", () => {
       PayrollController,
       BookingsController,
       InventoryController,
+      IntegrationsController,
     ]
       .flatMap((c) =>
         Object.getOwnPropertyNames(c.prototype).map(
@@ -1216,7 +1258,11 @@ describe("permission matrix", () => {
         ),
       )
       .filter(
-        (fn) => typeof fn === "function" && Reflect.getMetadata(METHOD_METADATA, fn) !== undefined,
+        (fn) =>
+          typeof fn === "function" &&
+          Reflect.getMetadata(METHOD_METADATA, fn) !== undefined &&
+          // Public routes (the payment webhook) have no session to check; see integrations.int.
+          Reflect.getMetadata(IS_PUBLIC, fn) !== true,
       ).length;
     expect(routes, "add the new route to the matrix").toHaveLength(count);
   });

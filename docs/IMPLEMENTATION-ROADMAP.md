@@ -76,6 +76,11 @@ cancel with reason) · ☑ item catalogue and suppliers (API) · ☑ receipts, g
 ☑ weighted average valuation, posted to the ledger · ☑ student sales on an invoice with cost of sales ·
 ☐ purchase orders · ☐ booking invoices · ☐ supplier screens.
 ## Phase 8 — Integrations (payment gateway, WhatsApp, email, accounting export) — providers per OD-021/022
+Progress (2026-12-18, defaults OD-046; test adapters only, nothing real sent or charged): ☑ provider ports ·
+☑ message log with opt-in rules, fee reminder, membership ending, class cancelled · ☑ test payment gateway with
+signed webhooks, replay protection, payment links on invoices · ☑ journal CSV export · ☐ real WhatsApp/email
+provider (OD-022) · ☐ real payment provider, online refunds, settlement reconciliation (OD-021) · ☐ background
+job queue (Redis/BullMQ) for scheduled reminders.
 ## Phase 9 — Data migration (gate G4)
 ## Phase 10 — QA: regression, security, performance, accessibility, UAT (gate G5)
 ## Phase 11 — Deployment (gate G6)

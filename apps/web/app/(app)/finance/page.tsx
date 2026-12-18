@@ -86,6 +86,13 @@ export default function FinancePage() {
             Every figure comes from the books, so the reports always agree with the invoices and payments.
           </p>
         </div>
+        {visible.some((b) => can("report.export", b.id)) ? (
+          <div className="page-actions">
+            <a className="btn btn--secondary" href={`/api/v1/finance/journals/export?${qs}`} download>
+              <Icon name="download" /> Export journals (CSV)
+            </a>
+          </div>
+        ) : null}
       </div>
 
       <section className="card">

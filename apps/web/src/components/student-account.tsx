@@ -23,6 +23,7 @@ import type {
 } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
 import { FormDrawer, useSubmit } from "./form-drawer";
+import { MessageGuardiansDialog } from "./integrations";
 
 const AMOUNT = /^\d{1,10}(\.\d{1,3})?$/;
 const METHODS: PaymentMethod[] = ["cash", "card", "bank_transfer", "cheque"];
@@ -31,6 +32,7 @@ type Dialog =
   | { kind: "pay" }
   | { kind: "items" }
   | { kind: "sale" }
+  | { kind: "message" }
   | { kind: "membership"; m: MembershipInfo }
   | { kind: "refund"; p: PaymentInfo };
 
@@ -82,6 +84,15 @@ export function StudentAccount({ studentId, branchId }: { studentId: string; bra
             onClick={() => setDialog({ kind: "sale" })}
           >
             <Icon name="package" /> Sell from stock
+          </button>
+        ) : null}
+        {can("message.send", branchId) ? (
+          <button
+            type="button"
+            className="btn btn--ghost btn--sm"
+            onClick={() => setDialog({ kind: "message" })}
+          >
+            <Icon name="mail" /> Message guardians
           </button>
         ) : null}
         {can("payment.write", branchId) ? (
@@ -257,6 +268,9 @@ export function StudentAccount({ studentId, branchId }: { studentId: string; bra
       ) : null}
       {dialog?.kind === "items" ? (
         <ItemsDialog studentId={studentId} onClose={() => setDialog(null)} onDone={done} />
+      ) : null}
+      {dialog?.kind === "message" ? (
+        <MessageGuardiansDialog studentId={studentId} onClose={() => setDialog(null)} />
       ) : null}
       {dialog?.kind === "sale" ? (
         <SaleDialog studentId={studentId} branchId={branchId} onClose={() => setDialog(null)} onDone={done} />

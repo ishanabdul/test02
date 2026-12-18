@@ -815,3 +815,38 @@ export interface StockMove {
   movedOn: string;
   createdAt: string;
 }
+
+export interface MessageEntry {
+  id: string;
+  branchId: string;
+  studentId: string | null;
+  studentName: string | null;
+  guardianId: string | null;
+  channel: "whatsapp" | "email";
+  template: string;
+  templateLabel: string;
+  recipient: string | null;
+  body: string;
+  status: "simulated" | "sent" | "failed" | "skipped";
+  skipReason: string | null;
+  provider: string;
+  createdAt: string;
+}
+
+export interface PaymentLink {
+  id: string;
+  branchId: string;
+  studentId: string;
+  invoiceId: string;
+  invoiceNumber?: string;
+  amount: string;
+  currency: string;
+  provider: string;
+  status: "pending" | "succeeded" | "failed" | "cancelled";
+  paymentId: string | null;
+  failureReason: string | null;
+  testMode: boolean;
+  checkoutPath: string | null;
+  createdAt: string;
+  version: number;
+}

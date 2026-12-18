@@ -21,6 +21,8 @@ export async function createApp(
   const app = await NestFactory.create<NestExpressApplication>(AppModule.forRoot(env, opts), {
     logger: opts.logger === false ? false : new PinoNestLogger(logger),
     bodyParser: false,
+    // Webhook signatures are checked over the exact bytes received.
+    rawBody: true,
   });
   app.set("trust proxy", env.TRUST_PROXY_HOPS);
   app.disable("x-powered-by");

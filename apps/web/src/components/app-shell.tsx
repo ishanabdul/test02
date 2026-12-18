@@ -78,6 +78,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
         permission: "facility.read",
       },
       { href: "/inventory", label: "Stock", short: "Stock", icon: "package", permission: "inventory.read" },
+      { href: "/messages", label: "Messages", short: "Messages", icon: "mail", permission: "message.send" },
     ],
   },
   {

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { ReasonDialog } from "@/components/form-drawer";
+import { PaymentLinks } from "@/components/integrations";
 import { api, errorMessage } from "@/lib/api";
 import { formatDate, formatMoney, INVOICE_STATE, METHOD_LABEL } from "@/lib/format";
 import { useSession } from "@/lib/session";
@@ -187,6 +188,10 @@ export default function InvoicePage() {
           ) : null}
         </div>
       </section>
+
+      {inv.status !== "void" ? (
+        <PaymentLinks invoiceId={inv.id} branchId={inv.branchId} open={inv.state !== "paid"} />
+      ) : null}
 
       {voiding ? (
         <ReasonDialog

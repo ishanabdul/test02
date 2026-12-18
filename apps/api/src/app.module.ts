@@ -15,6 +15,12 @@ import { BookingsController } from "./facilities/bookings.controller.js";
 import { BookingsService } from "./facilities/bookings.service.js";
 import { InventoryController } from "./inventory/inventory.controller.js";
 import { InventoryService } from "./inventory/inventory.service.js";
+import { AccountingExportService } from "./integrations/accounting-export.service.js";
+import { makeGateway, makeMessageChannel } from "./integrations/adapters.js";
+import { IntegrationsController } from "./integrations/integrations.controller.js";
+import { MessagesService } from "./integrations/messages.service.js";
+import { OnlinePaymentsService } from "./integrations/online-payments.service.js";
+import { MESSAGE_CHANNEL, PAYMENT_GATEWAY } from "./integrations/ports.js";
 import { PayrollService } from "./payroll/payroll.service.js";
 import { FinanceService } from "./finance/finance.service.js";
 import { MembershipsController } from "./memberships/memberships.controller.js";
@@ -62,6 +68,7 @@ export const CONTROLLERS = [
   PayrollController,
   BookingsController,
   InventoryController,
+  IntegrationsController,
 ] as const;
 
 @Module({})
@@ -101,6 +108,11 @@ export class AppModule {
         PayrollService,
         BookingsService,
         InventoryService,
+        MessagesService,
+        OnlinePaymentsService,
+        AccountingExportService,
+        { provide: PAYMENT_GATEWAY, useValue: makeGateway(env) },
+        { provide: MESSAGE_CHANNEL, useValue: makeMessageChannel(env) },
         { provide: APP_GUARD, useClass: ThrottlerGuard },
         { provide: APP_GUARD, useClass: AuthGuard },
         { provide: APP_FILTER, useClass: ProblemFilter },

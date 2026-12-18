@@ -1,5 +1,20 @@
 # Release Log
 
+## 2026-12-18 — Phase 8: messages, online payments and journal export, in test mode (not deployed)
+
+- **Nothing real is sent or charged.** WhatsApp, email and the payment provider are not chosen yet
+  (OD-021, OD-022), so the system uses clearly labelled test stand-ins.
+- **Message guardians** from a student's account (fee reminder, membership ending) and **Tell guardians**
+  on a cancelled class session. WhatsApp only with the guardian's opt-in, otherwise email, otherwise
+  logged as not sent. Every message is in the new **Messages** page (OD-046).
+- **Pay online** on an invoice: creates a payment link; the **test checkout** lets staff act out a paid or
+  declined card. A payment is recorded only from a signed provider message (forged, old or repeated ones
+  are refused), exactly as a real provider will work.
+- **Export journals (CSV)** on the Finance page for an outside accounting system.
+- New permission `message.send` (owner, general manager, branch manager, receptionist).
+- Settings: `PAYMENT_PROVIDER` (sandbox/off; off by default in production), `PAYMENT_WEBHOOK_SECRET`,
+  `MESSAGE_PROVIDER` (log).
+
 ## 2026-12-18 — Phase 7: facility bookings and stock (not deployed)
 
 - **Bookings** page: book a hall or mat for the academy or an outside hire, by branch and day. A facility

@@ -207,3 +207,21 @@ export function zonedInstant(date: string, time: string, timeZone: string): stri
   const first = guess - offsetAt(guess);
   return new Date(guess - offsetAt(first)).toISOString();
 }
+
+export const MESSAGE_STATUS: Record<
+  string,
+  { label: string; tone: "info" | "warning" | "danger" | "success" }
+> = {
+  simulated: { label: "Test only, not sent", tone: "info" },
+  sent: { label: "Sent", tone: "success" },
+  failed: { label: "Failed", tone: "danger" },
+  skipped: { label: "Not sent", tone: "warning" },
+};
+
+export const LINK_STATUS: Record<string, { label: string; tone: "info" | "warning" | "danger" | "success" }> =
+  {
+    pending: { label: "Waiting for payment", tone: "info" },
+    succeeded: { label: "Paid", tone: "success" },
+    failed: { label: "Failed", tone: "danger" },
+    cancelled: { label: "Replaced", tone: "warning" },
+  };

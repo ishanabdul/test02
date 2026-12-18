@@ -146,6 +146,9 @@ export async function reverse(
   memo: string,
 ) {
   const e = await tx.journalEntry.findUniqueOrThrow({ where: { id: entryId }, include: { lines: true } });
+  // Also enforced by the unique reverses_id: an entry is reversed at most once.
+  if (e.status !== "posted")
+    throw Problems.conflict("NOT_POSTED", `This journal entry is ${e.status}, not posted`);
   const id = await post(tx, access, {
     branchId: e.branchId,
     date,

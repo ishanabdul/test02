@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { FormDrawer, useSubmit } from "@/components/form-drawer";
+import { NotifyCancellation } from "@/components/integrations";
 import { api, errorMessage } from "@/lib/api";
 import { formatDate, formatDateTime, formatDay } from "@/lib/format";
 import { useSession } from "@/lib/session";
@@ -29,7 +30,7 @@ type Row = Register["rows"][number];
 /** Attendance register for one class session (ATT-001..006). */
 export default function RegisterPage() {
   const { id } = useParams<{ id: string }>();
-  const { branchName } = useSession();
+  const { branchName, can } = useSession();
   const toast = useToast();
   const q = useApi<Register>(`/sessions/${id}/register`);
   const [marks, setMarks] = useState<Record<string, AttendanceStatus>>({});
@@ -130,9 +131,12 @@ export default function RegisterPage() {
       </div>
 
       {s.status === "cancelled" ? (
-        <Alert tone="warning" title="This session was cancelled">
-          {s.cancelReason ?? "No attendance is taken for a cancelled session."}
-        </Alert>
+        <>
+          <Alert tone="warning" title="This session was cancelled">
+            {s.cancelReason ?? "No attendance is taken for a cancelled session."}
+          </Alert>
+          {can("message.send", s.branchId) ? <NotifyCancellation sessionId={s.id} /> : null}
+        </>
       ) : notOpen ? (
         <Alert tone="info">The register opens on {formatDate(rules.opensOn)}.</Alert>
       ) : rules.canMark && !rules.editWindowOpen ? (

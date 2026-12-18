@@ -41,7 +41,7 @@ Status: `Designed` (documented, not built) · `Prototyped` (static screen) · `I
 | ACT-003 | Rank/grade progression per activity (e.g. belts) | DATABASE §3.4, OD-032 | catalogue.service (ranks) | catalogue.int, permission-matrix.int | Implemented (API) |
 | CLS-001 | Create classes with branch, programme, coach(es), facility, capacity. | DATABASE §3.5, OD-034 | classes.service | classes.int, permission-matrix.int | Implemented (API) |
 | CLS-002 | Recurring schedules and one-time classes; sessions generated from sche | DATABASE §3.5, OD-033 | classes.service (schedules, generate, one-off) | classes.int | Implemented (API) |
-| CLS-003 | Cancel and reschedule sessions with reason; notify affected guardians  | DATABASE §3.5, OD-035 | classes.service (cancel, reschedule) | classes.int | Partial: guardian notification waits for NTF |
+| CLS-003 | Cancel and reschedule sessions with reason; notify affected guardians  | DATABASE §3.5, OD-035 | classes.service (cancel, reschedule); integrations/messages.service notifyCancellation; "Tell guardians" on /sessions/{id} | classes.int, integrations.int, permission-matrix.int | Implemented (messages in test mode, OD-046) |
 | CLS-004 | Enrol students into classes within capacity; waiting list when full. | DATABASE §3.5, OD-036, OD-037 | enrolments.service; student profile "Programmes and classes", class page "Students" card | attendance.int, permission-matrix.int, e2e phase4-zattendance | Implemented |
 | CLS-005 | Coach availability. | DATABASE §3.5 | — | — | Designed |
 | CLS-006 | Conflict detection preventing coach, facility and class double-booking | DATABASE §3.5 | migration 20261214000300 (exclusion constraints), classes.service | classes.int, rls.int | Implemented (API) |
@@ -79,10 +79,10 @@ Status: `Designed` (documented, not built) · `Prototyped` (static screen) · `I
 | FIN-014 | Controlled Excel import/export of financial data. | DATABASE §3.9, redbelt-finance | — | — | Designed |
 | FIN-015 | Provider-neutral accounting software export adapter. | DATABASE §3.9, redbelt-finance | — | — | Designed |
 | FIN-016 | VAT handling — Open (OD-011). | DATABASE §3.9, redbelt-finance | finance_settings VAT registered/rate/inclusive/TRN; tax invoice when on (OD-043) | finance.int, e2e phase5-finance | Implemented as a setting (OD-011 open) |
-| PGW-001 | Provider-independent interface: initiate, status, refund. | ARCHITECTURE §7 | — | — | Designed |
-| PGW-002 | Webhooks with signature verification, idempotency, replay protection. | ARCHITECTURE §7 | — | — | Designed |
-| PGW-003 | Payment success only from verified server-side confirmation, never bro | ARCHITECTURE §7 | — | — | Designed |
-| PGW-004 | Pending/failed payment handling; reconciliation with settlement report | ARCHITECTURE §7 | — | — | Designed |
+| PGW-001 | Provider-independent interface: initiate, status, refund. | ARCHITECTURE §7 | apps/api/src/integrations/ports.ts PaymentGateway; adapters.ts SandboxGateway (test only); online-payments.service | integrations.int, e2e phase8 | Implemented with test gateway only (provider OD-021; no online refunds yet) |
+| PGW-002 | Webhooks with signature verification, idempotency, replay protection. | ARCHITECTURE §7 | apps/api/src/integrations/adapters.ts HMAC + 5-minute tolerance; webhook_events unique per event id; POST /webhooks/payments/:provider | integrations.int (forged, stale, replayed) | Implemented |
+| PGW-003 | Payment success only from verified server-side confirmation, never bro | ARCHITECTURE §7 | apps/api/src/integrations/online-payments.service handleWebhook; checkout page records nothing | integrations.int, e2e phase8 | Implemented |
+| PGW-004 | Pending/failed payment handling; reconciliation with settlement report | ARCHITECTURE §7 | payment_intents status (pending, succeeded, failed, cancelled) with DB guard | integrations.int | Partial: no settlement reconciliation until a provider is chosen |
 | HR-001 | Employee and coach profiles, employment info, status, emergency contac | DATABASE §3.10 | — | — | Designed |
 | HR-002 | Branch assignments (multi-branch), activities and qualifications. | DATABASE §3.10 | — | — | Designed |
 | HR-003 | Availability and class allocations. | DATABASE §3.10 | — | — | Designed |
@@ -103,9 +103,9 @@ Status: `Designed` (documented, not built) · `Prototyped` (static screen) · `I
 | INV-002 | Purchases, receipts, issues, adjustments, transfers between branches. | DATABASE §3.13 | inventory.service.ts receive/adjust/transfer/sell, posted to the ledger | facilities-inventory.int, permission-matrix.int, e2e phase7 | Implemented (no purchase orders) |
 | INV-003 | Branch-level stock from an append-only movement ledger. | DATABASE §3.13 | stock_movements (append-only, never negative) | facilities-inventory.int | Implemented |
 | INV-004 | Reorder levels; valuation (method Open OD-013). | DATABASE §3.13 | weighted average cost in inventory.service.ts costOut; Low badge on /inventory | facilities-inventory.int, e2e phase7 | Implemented (weighted average default, OD-013) |
-| NTF-001 | Integration-ready WhatsApp (official API) and email services with temp | ARCHITECTURE §7 | — | — | Designed |
-| NTF-002 | Fee reminders, admission follow-ups, class, attendance, booking, payme | ARCHITECTURE §7 | — | — | Designed |
-| NTF-003 | Opt-in/out and send log; no real sends without approval. | ARCHITECTURE §7 | — | — | Designed |
+| NTF-001 | Integration-ready WhatsApp (official API) and email services with temp | ARCHITECTURE §7 | apps/api/src/integrations/ports.ts MessageChannel; LogMessageChannel (test only); templates.ts | integrations.int, e2e phase8 | Implemented with test adapter only (providers OD-022) |
+| NTF-002 | Fee reminders, admission follow-ups, class, attendance, booking, payme | ARCHITECTURE §7 | fee reminder, membership ending, class cancelled | integrations.int, e2e phase8 | Partial: no admission, attendance, booking or automatic messages yet |
+| NTF-003 | Opt-in/out and send log; no real sends without approval. | ARCHITECTURE §7 | notification_log (append-only), WhatsApp only with opt-in, /messages | integrations.int, permission-matrix.int | Implemented |
 | RPT-001 | Executive dashboard: active students, admissions, attendance, revenue  | ARCHITECTURE §8 | overview/dashboard.service GET /dashboard; dashboard-stats on the Overview page | overview.int, permission-matrix.int, e2e phase3 overview | Partial: students, today, attendance, memberships; revenue after Phase 5 |
 | RPT-002 | Reports: students, admissions, attendance, fees, revenue, outstanding, | ARCHITECTURE §8 | — | — | Designed |
 | RPT-003 | Filters: branch (single/multi/all), date range, activity; historical i | ARCHITECTURE §8 | — | — | Designed |
