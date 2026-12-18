@@ -389,6 +389,18 @@ describe("expenses, reports and periods (FIN-009..015)", () => {
     });
     expect(late.status).toBe(409);
     expect(late.body.code).toBe("PERIOD_CLOSED");
+    // A month before a closed one is not opened by a new entry either.
+    const older = await owner.post("/expenses", {
+      branchId: w.branch.id,
+      spentOn: "2024-11-15",
+      accountId: rent.id,
+      amount: "5",
+      method: "cash",
+      description: "Older",
+    });
+    expect(older.status).toBe(409);
+    expect(older.body.code).toBe("PERIOD_CLOSED");
+    expect(await h.owner.accountingPeriod.count({ where: { startsOn: new Date("2024-11-01") } })).toBe(0);
     const current = (await owner.get("/finance/periods").expect(200)).body.data.find(
       (p: { month: string }) => p.month === today.slice(0, 7),
     );
@@ -447,5 +459,112 @@ describe("expenses, reports and periods (FIN-009..015)", () => {
         await tx.journalEntry.update({ where: { id: e.id }, data: { status: "posted" } });
       }),
     ).rejects.toThrow();
+  });
+});
+
+describe("review fixes (Phase 5 code review)", () => {
+  it("refuses a zero invoice, duplicate or too-early invoice choices, and other-branch memberships", async () => {
+    const w = await world("0", "0");
+    const zero = await owner.post(`/memberships/${w.membership.id}/invoice`, {});
+    expect(zero.status).toBe(422);
+    expect(zero.body.code).toBe("NOTHING_TO_INVOICE");
+
+    const v = await world();
+    const inv = (await owner.post(`/memberships/${v.membership.id}/invoice`, {}).expect(201)).body as Inv;
+    const dup = await owner.post(
+      `/students/${v.student.id}/payments`,
+      { amount: "900", method: "cash", invoiceIds: [inv.id, inv.id] },
+      key(),
+    );
+    expect(dup.status).toBe(400);
+    // Paid before the invoice existed: it cannot pay that invoice; it all becomes credit.
+    const early = await owner.post(
+      `/students/${v.student.id}/payments`,
+      { amount: "50", method: "cash", invoiceIds: [inv.id], receivedOn: "2025-06-01" },
+      key(),
+    );
+    expect(early.status).toBe(400);
+    const credit = (
+      await owner
+        .post(
+          `/students/${v.student.id}/payments`,
+          { amount: "50", method: "cash", receivedOn: "2025-06-01" },
+          key(),
+        )
+        .expect(201)
+    ).body as { allocations: unknown[] };
+    expect(credit.allocations).toEqual([]);
+
+    // A membership priced in another currency than the home branch's cannot be invoiced (OD-043):
+    // payments are taken in the branch currency, so it could never be paid.
+    const plan = (
+      await owner
+        .post("/membership-plans", {
+          branchId: v.branch.id,
+          name: `Dollars ${uniq()}`,
+          durationMonths: 1,
+          price: "100",
+          registrationFee: "0",
+          currency: "USD",
+        })
+        .expect(201)
+    ).body as { id: string };
+    const m = (
+      await owner
+        .post(`/enrolments/${v.enrolment.id}/memberships`, { planId: plan.id, startDate: "2026-04-01" })
+        .expect(201)
+    ).body as { id: string };
+    const away = await owner.post(`/memberships/${m.id}/invoice`, {});
+    expect(away.status).toBe(409);
+    expect(away.body.code).toBe("NOT_HOME_BRANCH");
+    await ledgerChecks();
+  });
+
+  it("lists open invoices by state beyond the newest ones, and a refund gives back its VAT", async () => {
+    const w = await world();
+    const inv = (await owner.post(`/memberships/${w.membership.id}/invoice`, {}).expect(201)).body as Inv;
+    const open = (await owner.get(`/invoices?branchId=${w.branch.id}&status=open`).expect(200)).body;
+    expect(open.data.map((i: { id: string }) => i.id)).toContain(inv.id);
+
+    const s0 = (await owner.get("/finance/settings").expect(200)).body;
+    const s1 = (
+      await owner
+        .patch("/finance/settings", { vatRegistered: true, vatRate: "5" }, ifMatch(s0.version))
+        .expect(200)
+    ).body;
+    try {
+      const v = await world("105.00", "0");
+      await owner.post(`/memberships/${v.membership.id}/invoice`, {}).expect(201);
+      const pay = (
+        await owner
+          .post(`/students/${v.student.id}/payments`, { amount: "105", method: "cash" }, key())
+          .expect(201)
+      ).body as { id: string };
+      const r = (
+        await owner
+          .post(`/payments/${pay.id}/refunds`, { amount: "105", method: "cash", reason: "Left" })
+          .expect(201)
+      ).body as { id: string };
+      const approver = await loginAs(h, [{ role: "owner", branchId: null }]);
+      await approver.post(`/refunds/${r.id}/decide`, { approve: true }).expect(200);
+      const row = await h.owner.refund.findUniqueOrThrow({ where: { id: r.id } });
+      const lines = await h.owner.$queryRaw<{ key: string; debit: string }[]>`
+        SELECT a.system_key AS key, l.debit::text AS debit FROM journal_lines l
+        JOIN accounts a ON a.id = l.account_id WHERE l.entry_id = ${row.journalEntryId}::uuid AND l.debit > 0
+        ORDER BY a.system_key`;
+      expect(lines.map((l) => [l.key, Number(l.debit)])).toEqual([
+        ["refunds", 100],
+        ["vat_payable", 5],
+      ]);
+    } finally {
+      await owner
+        .patch(
+          "/finance/settings",
+          { vatRegistered: s0.vatRegistered, vatRate: s0.vatRate },
+          ifMatch(s1.version),
+        )
+        .expect(200);
+    }
+    await ledgerChecks();
   });
 });

@@ -11,14 +11,8 @@ import { ProblemError, Problems } from "../common/problem.js";
 import { dateOnly, toDate } from "../common/schemas.js";
 import { PrismaService, type Tx } from "../database/prisma.service.js";
 import { branchToday } from "../enrolments/enrolments.service.js";
-import type {
-  Invoice,
-  InvoiceLine,
-  Payment,
-  PaymentAllocation,
-  Prisma,
-  Refund,
-} from "../generated/prisma/client.js";
+import type { Invoice, InvoiceLine, Payment, PaymentAllocation, Refund } from "../generated/prisma/client.js";
+import { Prisma } from "../generated/prisma/client.js";
 import {
   checkPlaces,
   type DecideRefundBody,
@@ -40,6 +34,7 @@ import {
   round,
   systemAccounts,
   ZERO,
+  branchSql,
 } from "./ledger.js";
 
 type RawLine = {
@@ -102,6 +97,17 @@ export class BillingService {
         throw Problems.conflict(
           "ALREADY_INVOICED",
           `This membership is already on invoice ${existing.number}`,
+        );
+      // Payments are taken at the student's home branch in its currency, so an invoice anywhere else
+      // could never be paid. Refuse it rather than leave it open for good (OD-043).
+      const student = await tx.student.findUniqueOrThrow({
+        where: { id: m.studentId },
+        select: { registeredBranch: { select: { id: true, currency: true } } },
+      });
+      if (m.branchId !== student.registeredBranch.id || m.currency !== student.registeredBranch.currency)
+        throw Problems.conflict(
+          "NOT_HOME_BRANCH",
+          "Only memberships at the student's home branch, in its currency, can be invoiced for now",
         );
       const acc = await systemAccounts(tx);
       if (D(body.discount).gt(D(m.price)))
@@ -238,6 +244,13 @@ export class BillingService {
     const subtotal = computed.reduce((a, l) => a.plus(l.net), ZERO);
     const taxTotal = computed.reduce((a, l) => a.plus(l.tax), ZERO);
     const total = subtotal.plus(taxTotal);
+    if (!total.gt(0))
+      throw new ProblemError(
+        422,
+        "NOTHING_TO_INVOICE",
+        "This invoice would be for nothing",
+        "The total after discounts is zero, so there is nothing to invoice.",
+      );
     const today = await branchToday(tx, d.branchId);
     const id = randomUUID();
     const number = await nextNumber(tx, d.branchId, "invoice", today);
@@ -456,12 +469,21 @@ export class BillingService {
       });
       const balanceOf = (inv: (typeof open)[number]) =>
         D(inv.total).minus(inv.allocations.reduce((a, x) => a.plus(D(x.amount)), ZERO));
-      let order = open.filter((i) => balanceOf(i).gt(0));
+      // Only invoices issued on or before the payment date can be paid by it, so the books never show
+      // money received against an invoice that did not exist yet. The rest becomes credit.
+      const receivedDate = toDate(receivedOn);
+      let order = open.filter((i) => balanceOf(i).gt(0) && i.issueDate <= receivedDate);
       if (body.invoiceIds?.length) {
-        const chosen = body.invoiceIds.map((id) => order.find((i) => i.id === id));
+        const ids = [...new Set(body.invoiceIds)];
+        if (ids.length !== body.invoiceIds.length)
+          throw Problems.validation([{ path: "invoiceIds", message: "Each invoice may appear only once" }]);
+        const chosen = ids.map((id) => order.find((i) => i.id === id));
         if (chosen.some((c) => !c))
           throw Problems.validation([
-            { path: "invoiceIds", message: "Choose unpaid invoices of this student" },
+            {
+              path: "invoiceIds",
+              message: "Choose unpaid invoices of this student issued on or before the payment date",
+            },
           ]);
         order = chosen as typeof order;
       }
@@ -646,6 +668,21 @@ export class BillingService {
       const amount = D(r.amount);
       const fromCredit = credit.gt(0) ? (credit.lt(amount) ? credit : amount) : ZERO;
       const fromPaid = amount.minus(fromCredit);
+      // Money given back for invoices that carried VAT also gives back that VAT: split the paid part
+      // by the VAT share of the invoices this payment paid (weighted by the amounts allocated).
+      const allocs = await tx.paymentAllocation.findMany({
+        where: { paymentId: p.id },
+        select: { amount: true, invoice: { select: { total: true, taxTotal: true } } },
+      });
+      const allocated = allocs.reduce((a, x) => a.plus(D(x.amount)), ZERO);
+      const taxed = allocs.reduce(
+        (a, x) =>
+          D(x.invoice.total).gt(0)
+            ? a.plus(D(x.amount).times(D(x.invoice.taxTotal)).div(D(x.invoice.total)))
+            : a,
+        ZERO,
+      );
+      const vatBack = allocated.gt(0) ? round(fromPaid.times(taxed).div(allocated), r.currency) : ZERO;
       const today = await branchToday(tx, r.branchId);
       const acc = await systemAccounts(tx);
       const journalId = await post(tx, access, {
@@ -657,7 +694,8 @@ export class BillingService {
         memo: `Refund ${r.refundNo}`,
         lines: [
           { accountId: acc.customer_credit, debit: fromCredit },
-          { accountId: acc.refunds, debit: fromPaid },
+          { accountId: acc.refunds, debit: fromPaid.minus(vatBack) },
+          { accountId: acc.vat_payable, debit: vatBack },
           { accountId: acc[r.method as PaymentMethod], credit: amount },
         ],
       });
@@ -820,18 +858,36 @@ export class BillingService {
   async listInvoices(access: AccessContext, q: z.infer<typeof ListQuery>) {
     const scope = access.resolveBranchFilter("finance.read", q.branchId);
     return this.prisma.scoped(access, async (tx) => {
+      // A state filter (open, overdue, paid…) depends on what has been paid, so pick the matching
+      // invoices in SQL before the row limit; otherwise older unpaid invoices would drop off the list.
+      let ids: string[] | null = null;
+      if (q.status && q.status !== "void") {
+        const paidOnly = q.status === "paid";
+        const found = await tx.$queryRaw<{ id: string }[]>`
+          SELECT i.id FROM invoices i
+          LEFT JOIN (SELECT invoice_id, sum(amount) AS paid FROM payment_allocations GROUP BY invoice_id) p
+            ON p.invoice_id = i.id
+          WHERE i.status = 'issued' AND ${branchSql(scope, "i.branch_id")}
+            AND (${q.from ?? null}::date IS NULL OR i.issue_date >= ${q.from ?? null}::date)
+            AND (${q.to ?? null}::date IS NULL OR i.issue_date <= ${q.to ?? null}::date)
+            AND ${paidOnly ? Prisma.sql`i.total - coalesce(p.paid, 0) <= 0` : Prisma.sql`i.total - coalesce(p.paid, 0) > 0`}
+          ORDER BY ${paidOnly ? Prisma.sql`i.issue_date DESC` : Prisma.sql`i.due_date ASC`}, i.number
+          LIMIT 500`;
+        ids = found.map((r) => r.id);
+      }
       const rows = await tx.invoice.findMany({
         where: {
           ...(branchWhere(scope) as Prisma.InvoiceWhereInput),
           ...dateRange("issueDate", q),
           ...(q.status === "void" ? { status: "void" } : q.status ? { status: "issued" } : {}),
+          ...(ids ? { id: { in: ids } } : {}),
         },
         include: {
           allocations: { select: { amount: true } },
           student: { select: { firstName: true, lastName: true, studentNo: true } },
         },
         orderBy: [{ issueDate: "desc" }, { number: "desc" }],
-        take: 200,
+        take: ids ? 500 : 200,
       });
       const today = new Map<string, string>();
       for (const b of new Set(rows.map((r) => r.branchId))) today.set(b, await branchToday(tx, b));

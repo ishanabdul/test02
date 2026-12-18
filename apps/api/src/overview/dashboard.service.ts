@@ -152,12 +152,7 @@ export class DashboardService {
           })),
         };
       }
-      const r = await tx.$queryRaw<{ from: Date; to: Date }[]>`
-        SELECT date_trunc('month', current_date)::date AS from, current_date AS to`;
-      const money = await this.finance.dashboardBlock(tx, moneyScope, {
-        from: dateOnly(r[0]!.from)!,
-        to: dateOnly(r[0]!.to)!,
-      });
+      const money = await this.finance.dashboardBlock(tx, moneyScope);
       return { students, today, attendance7Days, memberships, money };
     });
   }

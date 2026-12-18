@@ -7,7 +7,7 @@ import { lockVersion } from "../common/locking.js";
 import { Problems } from "../common/problem.js";
 import { dateOnly, toDate } from "../common/schemas.js";
 import { PrismaService, type Tx } from "../database/prisma.service.js";
-import { Prisma, type Account, type FinanceSettings } from "../generated/prisma/client.js";
+import type { Account, FinanceSettings } from "../generated/prisma/client.js";
 import type {
   AsOfQuery,
   CreateAccountBody,
@@ -15,7 +15,7 @@ import type {
   UpdateAccountBody,
   UpdateSettingsBody,
 } from "./finance.schemas.js";
-import { D, money, ZERO } from "./ledger.js";
+import { branchSql, D, money, ZERO } from "./ledger.js";
 
 const settingsDto = (s: FinanceSettings) => ({
   vatRegistered: s.vatRegistered,
@@ -36,10 +36,6 @@ const accountDto = (a: Account) => ({
   isActive: a.isActive,
   version: a.version,
 });
-
-/** SQL filter on a `branch_id` column for a resolved scope ("all" = no filter). */
-const branchSql = (scope: BranchSet, column: string) =>
-  scope === "all" ? Prisma.sql`TRUE` : Prisma.sql`${Prisma.raw(column)} = ANY(${[...scope]}::uuid[])`;
 
 /**
  * Finance settings, chart of accounts, accounting periods and reports (FIN-011..015, RPT-002).
@@ -179,7 +175,9 @@ export class FinanceService {
       if (!close && p.status === "open")
         throw Problems.conflict("ALREADY_OPEN", "This month is already open");
       if (close) {
-        const r = await tx.$queryRaw<{ today: Date }[]>`SELECT current_date AS today`;
+        // A month is finished only once it has ended at every branch, in each branch's own time zone.
+        const r = await tx.$queryRaw<{ today: Date }[]>`
+          SELECT coalesce(min((now() AT TIME ZONE timezone)::date), current_date) AS today FROM branches`;
         if (dateOnly(p.endsOn)! >= dateOnly(r[0]!.today)!)
           throw Problems.conflict("PERIOD_NOT_FINISHED", "Only a finished month can be closed");
       }
@@ -357,25 +355,32 @@ export class FinanceService {
           AND i.total > coalesce((SELECT sum(amount) FROM payment_allocations pa WHERE pa.invoice_id = i.id), 0)
         ORDER BY i.due_date, i.number
         LIMIT 500`;
-      const bucket = (d: number) => (d === 0 ? "current" : d <= 30 ? "1-30" : d <= 60 ? "31-60" : "61+");
-      const totals = new Map<string, Record<string, ReturnType<typeof D>>>();
-      for (const r of rows) {
-        const t = totals.get(r.currency) ?? {};
-        const k = bucket(r.days_late);
-        t[k] = (t[k] ?? ZERO).plus(D(r.balance));
-        totals.set(r.currency, t);
-      }
+      // Totals come from their own query with no row limit, so they always match "owed now".
+      const agg = await tx.$queryRaw<
+        { currency: string; current: string; d30: string; d60: string; d61: string; total: string }[]
+      >`
+        WITH open AS (
+          SELECT i.currency,
+                 i.total - coalesce((SELECT sum(amount) FROM payment_allocations pa WHERE pa.invoice_id = i.id), 0) AS balance,
+                 greatest(((now() AT TIME ZONE b.timezone)::date - i.due_date), 0) AS late
+          FROM invoices i JOIN branches b ON b.id = i.branch_id
+          WHERE i.status = 'issued' AND ${branchSql(scope, "i.branch_id")}
+        )
+        SELECT currency,
+               coalesce(sum(balance) FILTER (WHERE late = 0), 0)::text AS current,
+               coalesce(sum(balance) FILTER (WHERE late BETWEEN 1 AND 30), 0)::text AS d30,
+               coalesce(sum(balance) FILTER (WHERE late BETWEEN 31 AND 60), 0)::text AS d60,
+               coalesce(sum(balance) FILTER (WHERE late > 60), 0)::text AS d61,
+               sum(balance)::text AS total
+        FROM open WHERE balance > 0 GROUP BY currency ORDER BY currency`;
       return {
-        totals: [...totals].map(([currency, t]) => ({
-          currency,
-          current: money(t.current ?? ZERO, currency)!,
-          days1to30: money(t["1-30"] ?? ZERO, currency)!,
-          days31to60: money(t["31-60"] ?? ZERO, currency)!,
-          days61plus: money(t["61+"] ?? ZERO, currency)!,
-          total: money(
-            Object.values(t).reduce((a, v) => a.plus(v), ZERO),
-            currency,
-          )!,
+        totals: agg.map((t) => ({
+          currency: t.currency,
+          current: money(t.current, t.currency)!,
+          days1to30: money(t.d30, t.currency)!,
+          days31to60: money(t.d60, t.currency)!,
+          days61plus: money(t.d61, t.currency)!,
+          total: money(t.total, t.currency)!,
         })),
         data: rows.map((r) => ({
           invoiceId: r.id,
@@ -394,17 +399,22 @@ export class FinanceService {
   }
 
   /** Dashboard money block for the current month (null without finance.read). */
-  async dashboardBlock(tx: Tx, scope: BranchSet | null, month: { from: string; to: string }) {
+  async dashboardBlock(tx: Tx, scope: BranchSet | null) {
     if (!scope) return null;
+    // "This month" is each branch's own calendar month in its time zone.
     const invoiced = await tx.$queryRaw<{ currency: string; total: string }[]>`
-      SELECT currency, sum(total)::text AS total FROM invoices
-      WHERE status = 'issued' AND issue_date BETWEEN ${toDate(month.from)}::date AND ${toDate(month.to)}::date
-        AND ${branchSql(scope, "branch_id")}
-      GROUP BY currency`;
+      SELECT i.currency, sum(i.total)::text AS total FROM invoices i JOIN branches b ON b.id = i.branch_id
+      WHERE i.status = 'issued'
+        AND i.issue_date >= date_trunc('month', now() AT TIME ZONE b.timezone)::date
+        AND i.issue_date <= (now() AT TIME ZONE b.timezone)::date
+        AND ${branchSql(scope, "i.branch_id")}
+      GROUP BY i.currency`;
     const received = await tx.$queryRaw<{ currency: string; total: string }[]>`
-      SELECT currency, sum(amount)::text AS total FROM payments
-      WHERE received_on BETWEEN ${toDate(month.from)}::date AND ${toDate(month.to)}::date AND ${branchSql(scope, "branch_id")}
-      GROUP BY currency`;
+      SELECT p.currency, sum(p.amount)::text AS total FROM payments p JOIN branches b ON b.id = p.branch_id
+      WHERE p.received_on >= date_trunc('month', now() AT TIME ZONE b.timezone)::date
+        AND p.received_on <= (now() AT TIME ZONE b.timezone)::date
+        AND ${branchSql(scope, "p.branch_id")}
+      GROUP BY p.currency`;
     const owed = await this.owed(tx, scope);
     const currencies = new Set([...invoiced, ...received, ...owed].map((r) => r.currency));
     return [...currencies].sort().map((c) => ({

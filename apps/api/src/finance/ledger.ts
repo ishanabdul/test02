@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { type DecimalValue, MoneyDecimal, minorUnits } from "@redbelt/shared";
-import type { AccessContext } from "../access/access-context.js";
+import type { AccessContext, BranchSet } from "../access/access-context.js";
 import { Problems } from "../common/problem.js";
 import { dateOnly, toDate } from "../common/schemas.js";
 import type { Tx } from "../database/prisma.service.js";
+import { Prisma } from "../generated/prisma/client.js";
 
 /**
  * The double-entry core (FIN-001..004). Every business document posts through `post`, inside the
@@ -61,6 +62,19 @@ export async function assertOpenPeriod(tx: Tx, date: string) {
       `The books for ${date.slice(0, 7)} are closed`,
       "Choose a date in an open month, or ask the accountant to reopen it.",
     );
+  // A month not used yet opens by itself, but never one before a closed month (the database agrees).
+  if (!p) {
+    const later = await tx.accountingPeriod.findFirst({
+      where: { status: "closed", startsOn: { gt: toDate(date) } },
+      orderBy: { startsOn: "asc" },
+    });
+    if (later)
+      throw Problems.conflict(
+        "PERIOD_CLOSED",
+        `The books are closed up to ${dateOnly(later.endsOn)!.slice(0, 7)}`,
+        "Choose a date after the last closed month, or ask the accountant to reopen it.",
+      );
+  }
 }
 
 /**
@@ -162,3 +176,7 @@ export async function nextNumber(
 }
 
 export const iso = (d: Date) => dateOnly(d)!;
+
+/** SQL filter on a `branch_id` column for a resolved scope ("all" = no filter). */
+export const branchSql = (scope: BranchSet, column: string) =>
+  scope === "all" ? Prisma.sql`TRUE` : Prisma.sql`${Prisma.raw(column)} = ANY(${[...scope]}::uuid[])`;
