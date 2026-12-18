@@ -21,6 +21,8 @@ import { IntegrationsController } from "./integrations/integrations.controller.j
 import { MessagesService } from "./integrations/messages.service.js";
 import { OnlinePaymentsService } from "./integrations/online-payments.service.js";
 import { MESSAGE_CHANNEL, PAYMENT_GATEWAY } from "./integrations/ports.js";
+import { ImportsController } from "./imports/imports.controller.js";
+import { ImportsService } from "./imports/imports.service.js";
 import { PayrollService } from "./payroll/payroll.service.js";
 import { FinanceService } from "./finance/finance.service.js";
 import { MembershipsController } from "./memberships/memberships.controller.js";
@@ -69,6 +71,7 @@ export const CONTROLLERS = [
   BookingsController,
   InventoryController,
   IntegrationsController,
+  ImportsController,
 ] as const;
 
 @Module({})
@@ -111,6 +114,7 @@ export class AppModule {
         MessagesService,
         OnlinePaymentsService,
         AccountingExportService,
+        ImportsService,
         { provide: PAYMENT_GATEWAY, useValue: makeGateway(env) },
         { provide: MESSAGE_CHANNEL, useValue: makeMessageChannel(env) },
         { provide: APP_GUARD, useClass: ThrottlerGuard },

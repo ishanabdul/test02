@@ -58,6 +58,8 @@ export async function createApp(
   });
   app.use(cookieParser());
   app.useBodyParser("json", { limit: "256kb" });
+  // Spreadsheet imports arrive as CSV text (up to about 5,000 rows); nothing else accepts text/csv.
+  app.useBodyParser("text", { limit: "2mb", type: "text/csv" });
   // API description for developers; not exposed in production (API-STANDARDS "Documentation").
   if (!env.isProduction) {
     const spec = buildOpenApi(CONTROLLERS, "dev");

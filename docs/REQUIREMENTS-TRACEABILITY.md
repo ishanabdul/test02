@@ -110,10 +110,10 @@ Status: `Designed` (documented, not built) · `Prototyped` (static screen) · `I
 | RPT-002 | Reports: students, admissions, attendance, fees, revenue, outstanding, | ARCHITECTURE §8 | — | — | Designed |
 | RPT-003 | Filters: branch (single/multi/all), date range, activity; historical i | ARCHITECTURE §8 | — | — | Designed |
 | RPT-004 | Controlled exports (permission `report.export`, audited). | ARCHITECTURE §8 | — | — | Designed |
-| MIG-001 | Import pipeline: profile, map, validate, preview, approve, commit, rol | redbelt-data-migration | — | — | Designed |
-| MIG-002 | Rejected rows recorded with reasons; nothing discarded silently. | redbelt-data-migration | — | — | Designed |
-| MIG-003 | Historical balances imported as opening balances, never as payments. | redbelt-data-migration | — | — | Designed |
-| MIG-004 | Test migration before production migration. | redbelt-data-migration | — | — | Designed |
+| MIG-001 | Import pipeline: profile, map, validate, preview, approve, commit, rol | redbelt-data-migration | apps/api/src/imports (CSV upload, header matching, validate, preview, approve/commit, undo); /imports | imports.int, csv.test (unit), permission-matrix.int, e2e phase9 | Implemented for students and guardians (CSV only; no Excel reader, no column-mapping screen; OD-047) |
+| MIG-002 | Rejected rows recorded with reasons; nothing discarded silently. | redbelt-data-migration | import_rows keep every row with its messages; rejects CSV download | imports.int, e2e phase9 | Implemented |
+| MIG-003 | Historical balances imported as opening balances, never as payments. | redbelt-data-migration | — | — | Not built: opening balances import waits for the accountant (OD-047) |
+| MIG-004 | Test migration before production migration. | redbelt-data-migration | approval by a different person in production; undo while nothing depends on it | imports.int | Process: run on a test copy first (Phase 11 runbook) |
 | UX-001 | Premium minimal design system (tokens + shared components) defined bef | design/README.md | packages/ui (tokens synced from design/, components) | design:check in CI | Implemented |
 | UX-002 | Collapsible sidebar navigation with progressive disclosure. | design/README.md | — | — | Prototyped |
 | UX-003 | Desktop-first, tablet-friendly, mobile-responsive. | design/README.md | apps/web responsive shell (sidebar, icon rail, bottom nav) | e2e: 6 screens × 390/834/1440 px, no horizontal scroll, zero console errors | Verified |

@@ -1,5 +1,15 @@
 # Release Log
 
+## 2026-12-18 — Phase 9: student import from a spreadsheet (not deployed)
+
+- **Import data** page (owner and general manager): download a template, upload a CSV (Excel: Save As,
+  CSV UTF-8), and see every row checked: missing names, unknown branches, unreadable dates and phone
+  numbers, and possible duplicates. Problem rows can be downloaded with the reasons, fixed and uploaded again.
+- Nothing is added until **Import** is pressed (by a second person in production). Students and their
+  guardians are created together, each tagged with the import; guardians already on record are reused.
+- **Undo import** withdraws the imported students (nothing is deleted) as long as nothing was added to them yet.
+- Defaults in OPEN-DECISIONS OD-047. Not yet: Excel files directly, enrolments, opening balances.
+
 ## 2026-12-18 — Phase 8: messages, online payments and journal export, in test mode (not deployed)
 
 - **Nothing real is sent or charged.** WhatsApp, email and the payment provider are not chosen yet

@@ -225,3 +225,13 @@ export const LINK_STATUS: Record<string, { label: string; tone: "info" | "warnin
     failed: { label: "Failed", tone: "danger" },
     cancelled: { label: "Replaced", tone: "warning" },
   };
+
+export const IMPORT_STATUS: Record<
+  string,
+  { label: string; tone: "info" | "warning" | "danger" | "success" }
+> = {
+  validated: { label: "Checked, waiting for approval", tone: "info" },
+  committed: { label: "Imported", tone: "success" },
+  rolled_back: { label: "Undone", tone: "warning" },
+  discarded: { label: "Discarded", tone: "warning" },
+};

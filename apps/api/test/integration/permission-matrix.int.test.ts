@@ -19,6 +19,7 @@ import { BookingsController } from "../../src/facilities/bookings.controller.js"
 import { InventoryController } from "../../src/inventory/inventory.controller.js";
 import { IntegrationsController } from "../../src/integrations/integrations.controller.js";
 import { IS_PUBLIC } from "../../src/access/decorators.js";
+import { ImportsController } from "../../src/imports/imports.controller.js";
 import { StaffController } from "../../src/staff/staff.controller.js";
 import { StudentsController } from "../../src/students/students.controller.js";
 import { UsersController } from "../../src/users/users.controller.js";
@@ -360,6 +361,19 @@ beforeAll(async () => {
         currency: "AED",
         provider: "sandbox",
         providerRef: `sbx_matrix_${randomUUID().slice(0, 8)}`,
+      },
+    })
+  ).id;
+  ids.importBatch = (
+    await h.owner.importBatch.create({
+      data: {
+        kind: "students",
+        fileName: "matrix.csv",
+        totalRows: 0,
+        validRows: 0,
+        errorRows: 0,
+        duplicateRows: 0,
+        uploadedBy: u.id,
       },
     })
   ).id;
@@ -1116,6 +1130,31 @@ const routes: Route[] = [
     path: () => `/finance/journals/export?from=2026-01-01&to=2026-01-31&branchId=${ids.branch}`,
     crossBranch: 403,
   },
+  // Imports (organisation-wide only)
+  { method: "get", path: () => "/imports", crossBranch: 403 },
+  { method: "get", path: () => "/imports/template", crossBranch: 403 },
+  { method: "post", path: () => "/imports?kind=students&fileName=m.csv", crossBranch: 403 },
+  { method: "get", path: () => `/imports/${ids.importBatch}`, crossBranch: 403 },
+  { method: "get", path: () => `/imports/${ids.importBatch}/rejects`, crossBranch: 403 },
+  {
+    method: "post",
+    path: () => `/imports/${ids.importBatch}/commit`,
+    headers: () => ifMatch,
+    crossBranch: 403,
+  },
+  {
+    method: "post",
+    path: () => `/imports/${ids.importBatch}/discard`,
+    headers: () => ifMatch,
+    crossBranch: 403,
+  },
+  {
+    method: "post",
+    path: () => `/imports/${ids.importBatch}/rollback`,
+    body: () => ({ reason: "matrix" }),
+    headers: () => ifMatch,
+    crossBranch: 403,
+  },
 ];
 
 const call = (c: Client, r: Route) =>
@@ -1251,6 +1290,7 @@ describe("permission matrix", () => {
       BookingsController,
       InventoryController,
       IntegrationsController,
+      ImportsController,
     ]
       .flatMap((c) =>
         Object.getOwnPropertyNames(c.prototype).map(

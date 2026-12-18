@@ -850,3 +850,45 @@ export interface PaymentLink {
   createdAt: string;
   version: number;
 }
+
+export interface ImportBatch {
+  id: string;
+  kind: string;
+  fileName: string;
+  status: "validated" | "committed" | "rolled_back" | "discarded";
+  totalRows: number;
+  validRows: number;
+  errorRows: number;
+  duplicateRows: number;
+  createdCount: number | null;
+  uploadedBy: string;
+  committedBy: string | null;
+  committedAt: string | null;
+  rolledBackAt: string | null;
+  rollbackReason: string | null;
+  createdAt: string;
+  version: number;
+}
+
+export interface ImportRowInfo {
+  id: string;
+  rowNumber: number;
+  raw: Record<string, string>;
+  data: {
+    firstName: string;
+    lastName: string;
+    branchName: string;
+    dateOfBirth: string | null;
+    guardian: { name: string; phone: string } | null;
+  } | null;
+  status: "valid" | "error" | "duplicate";
+  messages: { level: "error" | "warning"; field: string; text: string }[];
+  studentId: string | null;
+  guardianReused: boolean;
+}
+
+export interface ImportDetail extends ImportBatch {
+  fourEyes: boolean;
+  createdByBranch: { branchId: string; branchName: string; students: number }[];
+  rows: ImportRowInfo[];
+}

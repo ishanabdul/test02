@@ -245,6 +245,7 @@ model Student {
   createdBy          String?   @map("created_by") @db.Uuid
   updatedAt          DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
   updatedBy          String?   @map("updated_by") @db.Uuid
+  importBatchId      String?   @map("import_batch_id") @db.Uuid
 
   registeredBranch    Branch                 @relation(fields: [registeredBranchId], references: [id], onDelete: Restrict)
   consentGuardian     Guardian?              @relation("StudentConsent", fields: [consentGuardianId], references: [id], onDelete: Restrict)
@@ -265,7 +266,10 @@ model Student {
   stockMovements      StockMovement[]
   notifications       NotificationLog[]
   paymentIntents      PaymentIntent[]
+  importBatch         ImportBatch?           @relation(fields: [importBatchId], references: [id], onDelete: Restrict)
+  importRows          ImportRow[]
 
+  @@index([importBatchId])
   @@index([registeredBranchId])
   @@index([lastName, firstName])
   @@map("students")
@@ -316,12 +320,16 @@ model Guardian {
   createdBy        String?  @map("created_by") @db.Uuid
   updatedAt        DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
   updatedBy        String?  @map("updated_by") @db.Uuid
+  importBatchId    String?  @map("import_batch_id") @db.Uuid
 
   createdBranch Branch            @relation(fields: [createdBranchId], references: [id], onDelete: Restrict)
   students      StudentGuardian[]
   consentsGiven Student[]         @relation("StudentConsent")
   notifications NotificationLog[]
+  importBatch   ImportBatch?      @relation(fields: [importBatchId], references: [id], onDelete: Restrict)
+  importRows    ImportRow[]
 
+  @@index([importBatchId])
   @@index([phone])
   @@index([createdBranchId])
   @@map("guardians")
@@ -1455,4 +1463,53 @@ model WebhookEvent {
 
   @@unique([provider, eventId])
   @@map("webhook_events")
+}
+
+/// A spreadsheet import (MIG). Never deleted; an undo withdraws what it created.
+model ImportBatch {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  kind           String
+  fileName       String    @map("file_name")
+  status         String    @default("validated")
+  totalRows      Int       @map("total_rows")
+  validRows      Int       @map("valid_rows")
+  errorRows      Int       @map("error_rows")
+  duplicateRows  Int       @map("duplicate_rows")
+  createdCount   Int?      @map("created_count")
+  uploadedBy     String    @map("uploaded_by") @db.Uuid
+  committedBy    String?   @map("committed_by") @db.Uuid
+  committedAt    DateTime? @map("committed_at") @db.Timestamptz(6)
+  rolledBackBy   String?   @map("rolled_back_by") @db.Uuid
+  rolledBackAt   DateTime? @map("rolled_back_at") @db.Timestamptz(6)
+  rollbackReason String?   @map("rollback_reason")
+  version        Int       @default(1)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  rows      ImportRow[]
+  students  Student[]
+  guardians Guardian[]
+
+  @@index([createdAt])
+  @@map("import_batches")
+}
+
+model ImportRow {
+  id             String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  batchId        String  @map("batch_id") @db.Uuid
+  rowNumber      Int     @map("row_number")
+  raw            Json
+  data           Json?
+  status         String
+  messages       Json    @default("[]")
+  studentId      String? @map("student_id") @db.Uuid
+  guardianId     String? @map("guardian_id") @db.Uuid
+  guardianReused Boolean @default(false) @map("guardian_reused")
+
+  batch    ImportBatch @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  student  Student?    @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  guardian Guardian?   @relation(fields: [guardianId], references: [id], onDelete: Restrict)
+
+  @@unique([batchId, rowNumber])
+  @@map("import_rows")
 }

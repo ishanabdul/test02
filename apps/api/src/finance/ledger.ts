@@ -103,6 +103,16 @@ export async function post(
 ): Promise<string> {
   await assertOpenPeriod(tx, j.date);
   const lines = j.lines.filter((l) => !(l.debit ?? ZERO).isZero() || !(l.credit ?? ZERO).isZero());
+  // Each line is a debit or a credit, never negative (the database checks this too).
+  if (
+    lines.some(
+      (l) =>
+        (l.debit ?? ZERO).isNeg() ||
+        (l.credit ?? ZERO).isNeg() ||
+        (!(l.debit ?? ZERO).isZero() && !(l.credit ?? ZERO).isZero()),
+    )
+  )
+    throw new Error(`Journal line with a negative amount or both sides for ${j.sourceType}`);
   const dr = lines.reduce((a, l) => a.plus(l.debit ?? ZERO), ZERO);
   const cr = lines.reduce((a, l) => a.plus(l.credit ?? ZERO), ZERO);
   if (!dr.equals(cr) || lines.length < 2) throw new Error(`Unbalanced journal for ${j.sourceType}`);

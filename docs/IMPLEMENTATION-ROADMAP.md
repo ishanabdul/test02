@@ -82,6 +82,9 @@ signed webhooks, replay protection, payment links on invoices · ☑ journal CSV
 provider (OD-022) · ☐ real payment provider, online refunds, settlement reconciliation (OD-021) · ☐ background
 job queue (Redis/BullMQ) for scheduled reminders.
 ## Phase 9 — Data migration (gate G4)
+Progress (2026-12-18, defaults OD-047): ☑ student + guardian CSV import (check every row, preview, problem-rows
+download, approve, undo by withdrawal) · ☐ Excel reader and column-mapping screen · ☐ enrolments/memberships
+import · ☐ opening balances (MIG-003, accountant) · ☐ test migration with Red Belt's real files (needs the files, OD-001).
 ## Phase 10 — QA: regression, security, performance, accessibility, UAT (gate G5)
 ## Phase 11 — Deployment (gate G6)
 ## Phase 12 — Handover

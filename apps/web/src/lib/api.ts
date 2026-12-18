@@ -65,12 +65,15 @@ interface Options {
   quiet401?: boolean;
   /** Sent as Idempotency-Key, so a retried payment is recorded once. */
   idempotencyKey?: string;
+  /** Send this text as the body instead of JSON (e.g. a CSV upload). */
+  text?: { body: string; type: string };
 }
 
 export async function api<T>(path: string, opts: Options = {}): Promise<ApiResult<T>> {
   const method = opts.method ?? "GET";
   const headers: Record<string, string> = { Accept: "application/json" };
   if (opts.body !== undefined) headers["Content-Type"] = "application/json";
+  if (opts.text) headers["Content-Type"] = opts.text.type;
   if (method !== "GET" && csrfToken) headers["X-CSRF-Token"] = csrfToken;
   if (opts.version !== undefined) headers["If-Match"] = `"${opts.version}"`;
   if (opts.idempotencyKey) headers["Idempotency-Key"] = opts.idempotencyKey;
@@ -82,7 +85,7 @@ export async function api<T>(path: string, opts: Options = {}): Promise<ApiResul
       headers,
       credentials: "same-origin",
       cache: "no-store",
-      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+      body: opts.text ? opts.text.body : opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
     });
   } catch {
     throw new ApiError({
