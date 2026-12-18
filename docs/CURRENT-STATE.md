@@ -10,7 +10,7 @@ _Last updated: 2026-12-17 (Phase 4 built: memberships, dashboard v1 and offline 
 | 1 | Requirements & architecture | **Draft, awaiting approval**: derived from the master prompt; approved SRS/TAIP not yet received (OD-001) |
 | 2 | Design system | **Draft, awaiting design review**: tokens, components, 10 static screens |
 | 3 | Core foundation | **API and web app implemented and tested locally**: sign-in, forced password change, roles and branch scope, branches, staff assignments, users/roles admin, audit log, Overview summary, structured logging, OpenAPI, automated axe scan. Open: MFA (OD-018), email password reset (OD-022), manual screen-reader pass |
-| 4 | Academy operations | **Built, awaiting owner review (gate G2)** (owner chose the recommended defaults for OD-004..007 and OD-015a): students, guardians, medical, emergency contacts, activities/levels/age groups/programmes/ranks, facilities, classes, schedules, sessions, timetable, clash detection, enrolment, class places, waiting list, attendance register with corrections, memberships (plans, sell, pause, resume, cancel, renew; no pricing rules), dashboard v1, offline attendance registers with manager review, all API + screens + tests. Open with defaults: OD-031..042 |
+| 4 | Academy operations | **Built, awaiting owner review (gate G2)** (owner chose the recommended defaults for OD-004..007, OD-015a and OD-036..042): students, guardians, medical, emergency contacts, activities/levels/age groups/programmes/ranks, facilities, classes, schedules, sessions, timetable, clash detection, enrolment, class places, waiting list, attendance register with corrections, memberships (plans, sell, pause, resume, cancel, renew; no pricing rules), dashboard v1, offline attendance registers with manager review, all API + screens + tests. Still open with defaults: OD-031..035 |
 | 5–12 | Finance onward | Not started. Finance/fees/payroll rules blocked by open decisions |
 
 ## What exists
@@ -67,5 +67,5 @@ _Last updated: 2026-12-17 (Phase 4 built: memberships, dashboard v1 and offline 
 5. Web: `pnpm --filter @redbelt/api dev` (port 4000) and `pnpm --filter @redbelt/web dev` (port 3000).
    E2E: `E2E_ADMIN_DATABASE_URL=postgresql://postgres@127.0.0.1:55433 pnpm test:e2e` (recreates the local
    `rb_e2e` database; builds with the e2e API URL; needs the API built).
-6. Next work: owner review of Phase 4 (gate G2) and OD-031..042; then Phase 5 (finance) once OD-008..013 and OD-023 are answered. Work is on branch `claude/dazzling-hawking-vwma8g`; ask before opening a PR or merging.
+6. Next work: owner review of Phase 4 (gate G2) and OD-031..035; then Phase 5 (finance) once OD-008..013 and OD-023 are answered. Work is on branch `claude/dazzling-hawking-vwma8g`; ask before opening a PR or merging.
    Deployment note: read DEPLOYMENT §5a/5b (client IP behind the Next.js proxy; `API_URL` is build-time).
