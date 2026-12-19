@@ -1,0 +1,15 @@
+# Keep the image build context small and free of secrets and local data.
+**/node_modules
+**/dist
+**/.next
+**/.env
+**/.env.*
+!**/.env.example
+.git
+.local
+.claude
+design/screenshots
+**/test-results
+**/playwright-report
+apps/api/src/generated
+infrastructure/backups

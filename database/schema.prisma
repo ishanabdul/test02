@@ -1,0 +1,1515 @@
+// Red Belt Academy ERP — Prisma schema.
+// Source of truth for tables is database/migrations/*.sql (hand-reviewed). This schema must stay in
+// step with them: `pnpm db:drift` fails CI if it does not. CHECK constraints, partial unique indexes,
+// triggers, RLS policies and grants live only in the SQL migrations.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../apps/api/src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Branch {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code               String    @unique
+  name               String
+  addressLine        String?   @map("address_line")
+  city               String?
+  region             String?
+  phone              String?
+  email              String?
+  timezone           String    @default("Asia/Dubai")
+  currency           String    @default("AED") @db.Char(3)
+  openedOn           DateTime? @map("opened_on") @db.Date
+  isActive           Boolean   @default(true) @map("is_active")
+  deactivatedAt      DateTime? @map("deactivated_at") @db.Timestamptz(6)
+  deactivatedBy      String?   @map("deactivated_by") @db.Uuid
+  deactivationReason String?   @map("deactivation_reason")
+  version            Int       @default(1)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy          String?   @map("created_by") @db.Uuid
+  updatedAt          DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy          String?   @map("updated_by") @db.Uuid
+
+  roleAssignments     RoleAssignment[]
+  employeeAssignments EmployeeBranchAssignment[]
+  auditEntries        AuditLog[]
+  students            Student[]
+  guardians           Guardian[]
+  programmes          Programme[]
+  rankAwards          StudentRank[]
+  facilities          Facility[]
+  classes             Class[]
+  membershipPlans     MembershipPlan[]
+  journalEntries      JournalEntry[]
+  journalLines        JournalLine[]
+  documentCounters    DocumentCounter[]
+  invoices            Invoice[]
+  payments            Payment[]
+  expenses            Expense[]
+  leaveRequests       LeaveRequest[]
+  payrollLines        PayrollLine[]
+  payrollPostings     PayrollPosting[]
+  facilityBookings    FacilityBooking[]
+  stockMovements      StockMovement[]
+  notifications       NotificationLog[]
+  paymentIntents      PaymentIntent[]
+  webhookEvents       WebhookEvent[]
+
+  @@map("branches")
+}
+
+model User {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email              String    @unique
+  fullName           String    @map("full_name")
+  passwordHash       String    @map("password_hash")
+  status             String    @default("active")
+  mustChangePassword Boolean   @default(true) @map("must_change_password")
+  failedLoginCount   Int       @default(0) @map("failed_login_count")
+  lockedUntil        DateTime? @map("locked_until") @db.Timestamptz(6)
+  lastLoginAt        DateTime? @map("last_login_at") @db.Timestamptz(6)
+  employeeId         String?   @unique @map("employee_id") @db.Uuid
+  version            Int       @default(1)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy          String?   @map("created_by") @db.Uuid
+  updatedAt          DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy          String?   @map("updated_by") @db.Uuid
+
+  employee        Employee?        @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  sessions        Session[]
+  roleAssignments RoleAssignment[] @relation("assignee")
+
+  @@map("users")
+}
+
+model Session {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId            String    @map("user_id") @db.Uuid
+  tokenHash         Bytes     @unique @map("token_hash")
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  lastSeenAt        DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(6)
+  absoluteExpiresAt DateTime  @map("absolute_expires_at") @db.Timestamptz(6)
+  revokedAt         DateTime? @map("revoked_at") @db.Timestamptz(6)
+  revokedReason     String?   @map("revoked_reason")
+  ip                String?   @db.Inet
+  userAgent         String?   @map("user_agent")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model Role {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  key         String   @unique
+  name        String
+  description String   @default("")
+  permissions String[]
+  isSystem    Boolean  @default(false) @map("is_system")
+  isActive    Boolean  @default(true) @map("is_active")
+  version     Int      @default(1)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy   String?  @map("created_by") @db.Uuid
+  updatedAt   DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy   String?  @map("updated_by") @db.Uuid
+
+  assignments RoleAssignment[]
+
+  @@map("roles")
+}
+
+/// branch_id NULL = organisation-wide (also covers branches opened later).
+/// Never deleted: revocation sets revoked_at.
+model RoleAssignment {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  roleId       String    @map("role_id") @db.Uuid
+  branchId     String?   @map("branch_id") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy    String?   @map("created_by") @db.Uuid
+  revokedAt    DateTime? @map("revoked_at") @db.Timestamptz(6)
+  revokedBy    String?   @map("revoked_by") @db.Uuid
+  revokeReason String?   @map("revoke_reason")
+
+  user   User    @relation("assignee", fields: [userId], references: [id], onDelete: Restrict)
+  role   Role    @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  branch Branch? @relation(fields: [branchId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+  @@index([roleId])
+  @@index([branchId])
+  @@map("role_assignments")
+}
+
+model Employee {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employeeNo String    @unique @map("employee_no")
+  fullName   String    @map("full_name")
+  email      String?
+  phone      String?
+  status     String    @default("active")
+  joinedOn   DateTime? @map("joined_on") @db.Date
+  leftOn     DateTime? @map("left_on") @db.Date
+  version    Int       @default(1)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy  String?   @map("created_by") @db.Uuid
+  updatedAt  DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy  String?   @map("updated_by") @db.Uuid
+
+  user            User?
+  assignments     EmployeeBranchAssignment[]
+  classCoaching   ClassCoach[]
+  sessionCoaching SessionCoach[]
+  compensations   Compensation[]
+  leaveRequests   LeaveRequest[]
+  payrollLines    PayrollLine[]
+  bookings        FacilityBooking[]
+
+  @@map("employees")
+}
+
+/// An employee can work at several branches; history is kept (end_date), never deleted.
+model EmployeeBranchAssignment {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employeeId String    @map("employee_id") @db.Uuid
+  branchId   String    @map("branch_id") @db.Uuid
+  position   String
+  isManager  Boolean   @default(false) @map("is_manager")
+  startDate  DateTime  @map("start_date") @db.Date
+  endDate    DateTime? @map("end_date") @db.Date
+  endReason  String?   @map("end_reason")
+  version    Int       @default(1)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy  String?   @map("created_by") @db.Uuid
+  updatedAt  DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy  String?   @map("updated_by") @db.Uuid
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  branch   Branch   @relation(fields: [branchId], references: [id], onDelete: Restrict)
+
+  @@unique([id, branchId])
+  @@index([employeeId])
+  @@index([branchId])
+  @@map("employee_branch_assignments")
+}
+
+/// Append-only (trigger + no UPDATE/DELETE grant).
+model AuditLog {
+  id          BigInt   @id @default(autoincrement())
+  at          DateTime @default(now()) @db.Timestamptz(6)
+  actorUserId String?  @map("actor_user_id") @db.Uuid
+  branchId    String?  @map("branch_id") @db.Uuid
+  action      String
+  entity      String
+  entityId    String?  @map("entity_id")
+  before      Json?
+  after       Json?
+  reason      String?
+  ip          String?  @db.Inet
+  requestId   String?  @map("request_id")
+
+  branch Branch? @relation(fields: [branchId], references: [id], onDelete: Restrict)
+
+  @@index([branchId, at])
+  @@index([entity, entityId])
+  @@index([actorUserId, at])
+  @@map("audit_log")
+}
+
+/// Organisation-wide person record; visible through its registered branch (RLS). Never deleted.
+model Student {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  studentNo          String    @unique @default(dbgenerated("('RB-'::text || lpad((nextval('student_no_seq'::regclass))::text, 6, '0'::text))")) @map("student_no")
+  firstName          String    @map("first_name")
+  lastName           String    @map("last_name")
+  dateOfBirth        DateTime? @map("date_of_birth") @db.Date
+  gender             String?
+  nationality        String?
+  phone              String?
+  email              String?
+  address            String?
+  notes              String?
+  registeredBranchId String    @map("registered_branch_id") @db.Uuid
+  status             String    @default("active")
+  consentGuardianId  String?   @map("consent_guardian_id") @db.Uuid
+  consentRecordedAt  DateTime? @map("consent_recorded_at") @db.Timestamptz(6)
+  consentRecordedBy  String?   @map("consent_recorded_by") @db.Uuid
+  version            Int       @default(1)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy          String?   @map("created_by") @db.Uuid
+  updatedAt          DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy          String?   @map("updated_by") @db.Uuid
+  importBatchId      String?   @map("import_batch_id") @db.Uuid
+
+  registeredBranch    Branch                 @relation(fields: [registeredBranchId], references: [id], onDelete: Restrict)
+  consentGuardian     Guardian?              @relation("StudentConsent", fields: [consentGuardianId], references: [id], onDelete: Restrict)
+  statusHistory       StudentStatusHistory[]
+  medical             StudentMedical?
+  guardians           StudentGuardian[]
+  emergencyContacts   EmergencyContact[]
+  ranks               StudentRank[]
+  enrolments          Enrolment[]
+  classMemberships    ClassMember[]
+  waitlistEntries     WaitlistEntry[]
+  attendance          Attendance[]
+  memberships         Membership[]
+  attendanceSyncItems AttendanceSyncItem[]
+  invoices            Invoice[]
+  payments            Payment[]
+  refunds             Refund[]
+  stockMovements      StockMovement[]
+  notifications       NotificationLog[]
+  paymentIntents      PaymentIntent[]
+  importBatch         ImportBatch?           @relation(fields: [importBatchId], references: [id], onDelete: Restrict)
+  importRows          ImportRow[]
+
+  @@index([importBatchId])
+  @@index([registeredBranchId])
+  @@index([lastName, firstName])
+  @@map("students")
+}
+
+model StudentStatusHistory {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  studentId String   @map("student_id") @db.Uuid
+  status    String
+  reason    String?
+  at        DateTime @default(now()) @db.Timestamptz(6)
+  by        String?  @db.Uuid
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Restrict)
+
+  @@index([studentId, at])
+  @@map("student_status_history")
+}
+
+/// Medical and safety information: separate table, separate permission (student.medical.read).
+model StudentMedical {
+  studentId  String   @id @map("student_id") @db.Uuid
+  conditions String?
+  allergies  String?
+  medication String?
+  notes      String?
+  version    Int      @default(1)
+  updatedAt  DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy  String?  @map("updated_by") @db.Uuid
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Restrict)
+
+  @@map("student_medical")
+}
+
+model Guardian {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  fullName         String   @map("full_name")
+  phone            String
+  altPhone         String?  @map("alt_phone")
+  email            String?
+  address          String?
+  preferredChannel String?  @map("preferred_channel")
+  whatsappOptIn    Boolean  @default(false) @map("whatsapp_opt_in")
+  createdBranchId  String   @map("created_branch_id") @db.Uuid
+  version          Int      @default(1)
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy        String?  @map("created_by") @db.Uuid
+  updatedAt        DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy        String?  @map("updated_by") @db.Uuid
+  importBatchId    String?  @map("import_batch_id") @db.Uuid
+
+  createdBranch Branch            @relation(fields: [createdBranchId], references: [id], onDelete: Restrict)
+  students      StudentGuardian[]
+  consentsGiven Student[]         @relation("StudentConsent")
+  notifications NotificationLog[]
+  importBatch   ImportBatch?      @relation(fields: [importBatchId], references: [id], onDelete: Restrict)
+  importRows    ImportRow[]
+
+  @@index([importBatchId])
+  @@index([phone])
+  @@index([createdBranchId])
+  @@map("guardians")
+}
+
+/// Link between a student and a guardian; ended (not deleted) when it no longer applies.
+model StudentGuardian {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  studentId    String    @map("student_id") @db.Uuid
+  guardianId   String    @map("guardian_id") @db.Uuid
+  relationship String
+  isPrimary    Boolean   @default(false) @map("is_primary")
+  isBilling    Boolean   @default(false) @map("is_billing")
+  isEmergency  Boolean   @default(false) @map("is_emergency")
+  canPickup    Boolean   @default(false) @map("can_pickup")
+  endedAt      DateTime? @map("ended_at") @db.Timestamptz(6)
+  endedBy      String?   @map("ended_by") @db.Uuid
+  endReason    String?   @map("end_reason")
+  version      Int       @default(1)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy    String?   @map("created_by") @db.Uuid
+  updatedAt    DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy    String?   @map("updated_by") @db.Uuid
+
+  student  Student  @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  guardian Guardian @relation(fields: [guardianId], references: [id], onDelete: Restrict)
+
+  @@index([studentId])
+  @@index([guardianId])
+  @@map("student_guardians")
+}
+
+model EmergencyContact {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  studentId    String   @map("student_id") @db.Uuid
+  name         String
+  relationship String
+  phone        String
+  isActive     Boolean  @default(true) @map("is_active")
+  version      Int      @default(1)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy    String?  @map("created_by") @db.Uuid
+  updatedAt    DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy    String?  @map("updated_by") @db.Uuid
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Restrict)
+
+  @@index([studentId])
+  @@map("emergency_contacts")
+}
+
+/// Organisation-wide catalogue (ACT-001): data, not code.
+model Activity {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String   @unique
+  isActive  Boolean  @default(true) @map("is_active")
+  version   Int      @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy String?  @map("created_by") @db.Uuid
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy String?  @map("updated_by") @db.Uuid
+
+  levels     Level[]
+  programmes Programme[]
+  ranks      StudentRank[]
+
+  @@map("activities")
+}
+
+/// Ordered grades within an activity, e.g. belts (ACT-003).
+model Level {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  activityId String   @map("activity_id") @db.Uuid
+  name       String
+  sortOrder  Int      @map("sort_order")
+  isActive   Boolean  @default(true) @map("is_active")
+  version    Int      @default(1)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy  String?  @map("created_by") @db.Uuid
+  updatedAt  DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy  String?  @map("updated_by") @db.Uuid
+
+  activity   Activity      @relation(fields: [activityId], references: [id], onDelete: Restrict)
+  programmes Programme[]
+  ranks      StudentRank[]
+
+  @@unique([activityId, name])
+  @@unique([id, activityId])
+  @@map("levels")
+}
+
+model AgeGroup {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String   @unique
+  minAge    Int?     @map("min_age")
+  maxAge    Int?     @map("max_age")
+  isActive  Boolean  @default(true) @map("is_active")
+  version   Int      @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy String?  @map("created_by") @db.Uuid
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy String?  @map("updated_by") @db.Uuid
+
+  programmes Programme[]
+
+  @@map("age_groups")
+}
+
+/// What a branch offers: an activity, optionally at a level and for an age group.
+model Programme {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId    String   @map("branch_id") @db.Uuid
+  activityId  String   @map("activity_id") @db.Uuid
+  levelId     String?  @map("level_id") @db.Uuid
+  ageGroupId  String?  @map("age_group_id") @db.Uuid
+  name        String
+  description String?
+  isActive    Boolean  @default(true) @map("is_active")
+  version     Int      @default(1)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy   String?  @map("created_by") @db.Uuid
+  updatedAt   DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy   String?  @map("updated_by") @db.Uuid
+
+  branch          Branch           @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  activity        Activity         @relation(fields: [activityId], references: [id], onDelete: Restrict)
+  level           Level?           @relation(fields: [levelId, activityId], references: [id, activityId], onDelete: Restrict, map: "programmes_level_id_activity_id_fkey")
+  ageGroup        AgeGroup?        @relation(fields: [ageGroupId], references: [id], onDelete: Restrict)
+  classes         Class[]
+  enrolments      Enrolment[]
+  membershipPlans MembershipPlan[]
+
+  @@unique([branchId, name])
+  @@unique([id, branchId])
+  @@index([activityId])
+  @@map("programmes")
+}
+
+/// Rank (belt) award history: void-only, never edited or deleted (OD-005).
+model StudentRank {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  studentId  String    @map("student_id") @db.Uuid
+  activityId String    @map("activity_id") @db.Uuid
+  levelId    String    @map("level_id") @db.Uuid
+  awardedOn  DateTime  @map("awarded_on") @db.Date
+  branchId   String    @map("branch_id") @db.Uuid
+  notes      String?
+  recordedBy String?   @map("recorded_by") @db.Uuid
+  recordedAt DateTime  @default(now()) @map("recorded_at") @db.Timestamptz(6)
+  voidedAt   DateTime? @map("voided_at") @db.Timestamptz(6)
+  voidedBy   String?   @map("voided_by") @db.Uuid
+  voidReason String?   @map("void_reason")
+
+  student  Student  @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  activity Activity @relation(fields: [activityId], references: [id], onDelete: Restrict)
+  level    Level    @relation(fields: [levelId, activityId], references: [id, activityId], onDelete: Restrict, map: "student_ranks_level_id_activity_id_fkey")
+  branch   Branch   @relation(fields: [branchId], references: [id], onDelete: Restrict)
+
+  @@index([studentId, activityId])
+  @@index([branchId])
+  @@map("student_ranks")
+}
+
+// ---- Phase 4: facilities, classes, schedules, sessions (migration 20261214000300) -------------
+// Exclusion constraints (no overlapping sessions per class, facility and coach), CHECKs, triggers
+// and RLS live in the SQL migration.
+
+model Facility {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId  String   @map("branch_id") @db.Uuid
+  name      String
+  kind      String?
+  capacity  Int?
+  isActive  Boolean  @default(true) @map("is_active")
+  version   Int      @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy String?  @map("created_by") @db.Uuid
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy String?  @map("updated_by") @db.Uuid
+
+  branch   Branch            @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  classes  Class[]
+  sessions ClassSession[]
+  bookings FacilityBooking[]
+
+  @@unique([branchId, name])
+  @@unique([id, branchId])
+  @@map("facilities")
+}
+
+model Class {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId    String   @map("branch_id") @db.Uuid
+  programmeId String   @map("programme_id") @db.Uuid
+  name        String
+  facilityId  String?  @map("facility_id") @db.Uuid
+  capacity    Int
+  isActive    Boolean  @default(true) @map("is_active")
+  version     Int      @default(1)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy   String?  @map("created_by") @db.Uuid
+  updatedAt   DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy   String?  @map("updated_by") @db.Uuid
+
+  branch    Branch          @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  programme Programme       @relation(fields: [programmeId, branchId], references: [id, branchId], onDelete: Restrict, map: "classes_programme_id_branch_id_fkey")
+  facility  Facility?       @relation(fields: [facilityId, branchId], references: [id, branchId], onDelete: Restrict, map: "classes_facility_id_branch_id_fkey")
+  coaches   ClassCoach[]
+  schedules ClassSchedule[]
+  sessions  ClassSession[]
+  members   ClassMember[]
+  waitlist  WaitlistEntry[]
+
+  @@unique([branchId, name])
+  @@unique([id, branchId])
+  @@index([programmeId])
+  @@map("classes")
+}
+
+model ClassCoach {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  classId    String    @map("class_id") @db.Uuid
+  branchId   String    @map("branch_id") @db.Uuid
+  employeeId String    @map("employee_id") @db.Uuid
+  role       String    @default("lead")
+  addedAt    DateTime  @default(now()) @map("added_at") @db.Timestamptz(6)
+  addedBy    String?   @map("added_by") @db.Uuid
+  removedAt  DateTime? @map("removed_at") @db.Timestamptz(6)
+  removedBy  String?   @map("removed_by") @db.Uuid
+
+  class    Class    @relation(fields: [classId, branchId], references: [id, branchId], onDelete: Restrict, map: "class_coaches_class_id_branch_id_fkey")
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+
+  @@index([classId])
+  @@index([employeeId])
+  @@map("class_coaches")
+}
+
+model ClassSchedule {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  classId   String    @map("class_id") @db.Uuid
+  branchId  String    @map("branch_id") @db.Uuid
+  weekday   Int
+  startTime DateTime  @map("start_time") @db.Time(0)
+  endTime   DateTime  @map("end_time") @db.Time(0)
+  validFrom DateTime  @map("valid_from") @db.Date
+  validTo   DateTime? @map("valid_to") @db.Date
+  endReason String?   @map("end_reason")
+  version   Int       @default(1)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy String?   @map("created_by") @db.Uuid
+  updatedAt DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy String?   @map("updated_by") @db.Uuid
+
+  class    Class          @relation(fields: [classId, branchId], references: [id, branchId], onDelete: Restrict, map: "class_schedules_class_id_branch_id_fkey")
+  sessions ClassSession[]
+
+  @@index([classId])
+  @@map("class_schedules")
+}
+
+model ClassSession {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId          String    @map("branch_id") @db.Uuid
+  classId           String    @map("class_id") @db.Uuid
+  scheduleId        String?   @map("schedule_id") @db.Uuid
+  localDate         DateTime  @map("local_date") @db.Date
+  startsAt          DateTime  @map("starts_at") @db.Timestamptz(6)
+  endsAt            DateTime  @map("ends_at") @db.Timestamptz(6)
+  facilityId        String?   @map("facility_id") @db.Uuid
+  status            String    @default("scheduled")
+  cancelReason      String?   @map("cancel_reason")
+  cancelledAt       DateTime? @map("cancelled_at") @db.Timestamptz(6)
+  cancelledBy       String?   @map("cancelled_by") @db.Uuid
+  rescheduledFromId String?   @unique @map("rescheduled_from_id") @db.Uuid
+  version           Int       @default(1)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy         String?   @map("created_by") @db.Uuid
+  updatedAt         DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy         String?   @map("updated_by") @db.Uuid
+
+  class               Class                @relation(fields: [classId, branchId], references: [id, branchId], onDelete: Restrict, map: "class_sessions_class_id_branch_id_fkey")
+  schedule            ClassSchedule?       @relation(fields: [scheduleId], references: [id], onDelete: Restrict)
+  facility            Facility?            @relation(fields: [facilityId, branchId], references: [id, branchId], onDelete: Restrict, map: "class_sessions_facility_id_branch_id_fkey")
+  rescheduledFrom     ClassSession?        @relation("Reschedule", fields: [rescheduledFromId, branchId], references: [id, branchId], onDelete: Restrict, map: "class_sessions_rescheduled_from_id_branch_id_fkey")
+  rescheduledTo       ClassSession[]       @relation("Reschedule")
+  coaches             SessionCoach[]
+  attendance          Attendance[]
+  attendanceSyncItems AttendanceSyncItem[]
+
+  @@unique([id, branchId])
+  @@unique([scheduleId, localDate])
+  @@index([branchId, startsAt])
+  @@index([classId, startsAt])
+  @@map("class_sessions")
+}
+
+/// Rows are inserted with raw SQL: `period` is filled by a trigger from the session.
+model SessionCoach {
+  id         String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sessionId  String                   @map("session_id") @db.Uuid
+  branchId   String                   @map("branch_id") @db.Uuid
+  employeeId String                   @map("employee_id") @db.Uuid
+  role       String                   @default("lead")
+  period     Unsupported("tstzrange")
+  live       Boolean                  @default(true)
+  addedAt    DateTime                 @default(now()) @map("added_at") @db.Timestamptz(6)
+  addedBy    String?                  @map("added_by") @db.Uuid
+  removedAt  DateTime?                @map("removed_at") @db.Timestamptz(6)
+  removedBy  String?                  @map("removed_by") @db.Uuid
+
+  session  ClassSession @relation(fields: [sessionId, branchId], references: [id, branchId], onDelete: Restrict, map: "session_coaches_session_id_branch_id_fkey")
+  employee Employee     @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+
+  @@index([sessionId])
+  @@index([employeeId])
+  @@map("session_coaches")
+}
+
+// ---- Phase 4: enrolments, class members, waiting list, attendance (migration 20261214000400) ---
+
+model Enrolment {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId    String    @map("branch_id") @db.Uuid
+  studentId   String    @map("student_id") @db.Uuid
+  programmeId String    @map("programme_id") @db.Uuid
+  status      String    @default("active")
+  startDate   DateTime  @map("start_date") @db.Date
+  endDate     DateTime? @map("end_date") @db.Date
+  endReason   String?   @map("end_reason")
+  version     Int       @default(1)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy   String?   @map("created_by") @db.Uuid
+  updatedAt   DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy   String?   @map("updated_by") @db.Uuid
+
+  student     Student         @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  programme   Programme       @relation(fields: [programmeId, branchId], references: [id, branchId], onDelete: Restrict, map: "enrolments_programme_id_branch_id_fkey")
+  members     ClassMember[]
+  waitlist    WaitlistEntry[]
+  memberships Membership[]
+
+  @@unique([id, branchId])
+  @@index([studentId])
+  @@index([programmeId])
+  @@map("enrolments")
+}
+
+model ClassMember {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId    String    @map("branch_id") @db.Uuid
+  classId     String    @map("class_id") @db.Uuid
+  enrolmentId String    @map("enrolment_id") @db.Uuid
+  studentId   String    @map("student_id") @db.Uuid
+  joinedOn    DateTime  @map("joined_on") @db.Date
+  leftOn      DateTime? @map("left_on") @db.Date
+  leftReason  String?   @map("left_reason")
+  version     Int       @default(1)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy   String?   @map("created_by") @db.Uuid
+  updatedAt   DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy   String?   @map("updated_by") @db.Uuid
+
+  class      Class        @relation(fields: [classId, branchId], references: [id, branchId], onDelete: Restrict, map: "class_members_class_id_branch_id_fkey")
+  enrolment  Enrolment    @relation(fields: [enrolmentId, branchId], references: [id, branchId], onDelete: Restrict, map: "class_members_enrolment_id_branch_id_fkey")
+  student    Student      @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  attendance Attendance[]
+
+  @@index([classId])
+  @@index([studentId])
+  @@map("class_members")
+}
+
+model WaitlistEntry {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId         String    @map("branch_id") @db.Uuid
+  classId          String    @map("class_id") @db.Uuid
+  enrolmentId      String    @map("enrolment_id") @db.Uuid
+  studentId        String    @map("student_id") @db.Uuid
+  status           String    @default("waiting")
+  notes            String?
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy        String?   @map("created_by") @db.Uuid
+  resolvedAt       DateTime? @map("resolved_at") @db.Timestamptz(6)
+  resolvedBy       String?   @map("resolved_by") @db.Uuid
+  resolutionReason String?   @map("resolution_reason")
+
+  class     Class     @relation(fields: [classId, branchId], references: [id, branchId], onDelete: Restrict, map: "waitlist_entries_class_id_branch_id_fkey")
+  enrolment Enrolment @relation(fields: [enrolmentId, branchId], references: [id, branchId], onDelete: Restrict, map: "waitlist_entries_enrolment_id_branch_id_fkey")
+  student   Student   @relation(fields: [studentId], references: [id], onDelete: Restrict)
+
+  @@index([classId])
+  @@map("waitlist_entries")
+}
+
+model Attendance {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId         String    @map("branch_id") @db.Uuid
+  sessionId        String    @map("session_id") @db.Uuid
+  studentId        String    @map("student_id") @db.Uuid
+  classMemberId    String?   @map("class_member_id") @db.Uuid
+  status           String
+  isMakeup         Boolean   @default(false) @map("is_makeup")
+  note             String?
+  recordedBy       String?   @map("recorded_by") @db.Uuid
+  recordedAt       DateTime  @default(now()) @map("recorded_at") @db.Timestamptz(6)
+  clientUuid       String?   @unique @map("client_uuid") @db.Uuid
+  deviceId         String?   @map("device_id")
+  recordedAtDevice DateTime? @map("recorded_at_device") @db.Timestamptz(6)
+  version          Int       @default(1)
+  updatedAt        DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy        String?   @map("updated_by") @db.Uuid
+
+  session             ClassSession         @relation(fields: [sessionId, branchId], references: [id, branchId], onDelete: Restrict, map: "attendance_session_id_branch_id_fkey")
+  student             Student              @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  classMember         ClassMember?         @relation(fields: [classMemberId], references: [id], onDelete: Restrict)
+  changes             AttendanceChange[]
+  attendanceSyncItems AttendanceSyncItem[]
+
+  @@unique([sessionId, studentId])
+  @@index([studentId])
+  @@index([branchId, recordedAt])
+  @@map("attendance")
+}
+
+model AttendanceChange {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  attendanceId String   @map("attendance_id") @db.Uuid
+  branchId     String   @map("branch_id") @db.Uuid
+  kind         String
+  oldStatus    String   @map("old_status")
+  newStatus    String   @map("new_status")
+  reason       String?
+  changedBy    String?  @map("changed_by") @db.Uuid
+  changedAt    DateTime @default(now()) @map("changed_at") @db.Timestamptz(6)
+
+  attendance Attendance @relation(fields: [attendanceId], references: [id], onDelete: Restrict)
+
+  @@index([attendanceId])
+  @@map("attendance_changes")
+}
+
+/// Membership plans: price and length offered at a branch (or organisation-wide). MEM-001, OD-041.
+model MembershipPlan {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId        String?  @map("branch_id") @db.Uuid
+  programmeId     String?  @map("programme_id") @db.Uuid
+  name            String
+  durationMonths  Int      @map("duration_months")
+  /// Classes included in the period; null = unlimited (OD-041).
+  classCount      Int?     @map("class_count")
+  price           Decimal  @db.Decimal(14, 3)
+  registrationFee Decimal  @default(0) @map("registration_fee") @db.Decimal(14, 3)
+  currency        String   @db.Char(3)
+  isActive        Boolean  @default(true) @map("is_active")
+  version         Int      @default(1)
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy       String?  @map("created_by") @db.Uuid
+  updatedAt       DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy       String?  @map("updated_by") @db.Uuid
+
+  branch      Branch?      @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  programme   Programme?   @relation(fields: [programmeId, branchId], references: [id, branchId], onDelete: Restrict, map: "membership_plans_programme_id_branch_id_fkey")
+  memberships Membership[]
+
+  @@index([branchId])
+  @@map("membership_plans")
+}
+
+/// A membership sold on an enrolment. Sale details are fixed; lifecycle via events. MEM-003.
+model Membership {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId        String    @map("branch_id") @db.Uuid
+  studentId       String    @map("student_id") @db.Uuid
+  enrolmentId     String    @map("enrolment_id") @db.Uuid
+  planId          String    @map("plan_id") @db.Uuid
+  planName        String    @map("plan_name")
+  durationMonths  Int       @map("duration_months")
+  classCount      Int?      @map("class_count")
+  price           Decimal   @db.Decimal(14, 3)
+  registrationFee Decimal   @map("registration_fee") @db.Decimal(14, 3)
+  currency        String    @db.Char(3)
+  startDate       DateTime  @map("start_date") @db.Date
+  endDate         DateTime  @map("end_date") @db.Date
+  status          String    @default("active")
+  pausedFrom      DateTime? @map("paused_from") @db.Date
+  cancelledOn     DateTime? @map("cancelled_on") @db.Date
+  cancelReason    String?   @map("cancel_reason")
+  renewedFromId   String?   @map("renewed_from_id") @db.Uuid
+  version         Int       @default(1)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy       String?   @map("created_by") @db.Uuid
+  updatedAt       DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy       String?   @map("updated_by") @db.Uuid
+
+  enrolment   Enrolment         @relation(fields: [enrolmentId, branchId], references: [id, branchId], onDelete: Restrict, map: "memberships_enrolment_id_branch_id_fkey")
+  student     Student           @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  plan        MembershipPlan    @relation(fields: [planId], references: [id], onDelete: Restrict)
+  renewedFrom Membership?       @relation("MembershipRenewal", fields: [renewedFromId], references: [id], onDelete: Restrict)
+  renewals    Membership[]      @relation("MembershipRenewal")
+  events      MembershipEvent[]
+  invoices    Invoice[]
+
+  @@index([studentId])
+  @@index([enrolmentId])
+  @@index([branchId, endDate])
+  @@index([renewedFromId])
+  @@map("memberships")
+}
+
+/// Membership history: sold, paused, resumed, cancelled, renewed. Never changed or deleted.
+model MembershipEvent {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  membershipId String    @map("membership_id") @db.Uuid
+  branchId     String    @map("branch_id") @db.Uuid
+  kind         String
+  fromDate     DateTime? @map("from_date") @db.Date
+  toDate       DateTime? @map("to_date") @db.Date
+  reason       String?
+  createdBy    String?   @map("created_by") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  membership Membership @relation(fields: [membershipId], references: [id], onDelete: Restrict)
+
+  @@index([membershipId])
+  @@map("membership_events")
+}
+
+/// Each mark an offline device sent, once per client_uuid, with what happened to it (ATT-007, OD-042).
+model AttendanceSyncItem {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clientUuid       String    @unique @map("client_uuid") @db.Uuid
+  branchId         String    @map("branch_id") @db.Uuid
+  sessionId        String    @map("session_id") @db.Uuid
+  studentId        String    @map("student_id") @db.Uuid
+  status           String
+  baseVersion      Int?      @map("base_version")
+  deviceId         String    @map("device_id")
+  recordedAtDevice DateTime  @map("recorded_at_device") @db.Timestamptz(6)
+  userId           String    @map("user_id") @db.Uuid
+  receivedAt       DateTime  @default(now()) @map("received_at") @db.Timestamptz(6)
+  result           String
+  reasonCode       String?   @map("reason_code")
+  attendanceId     String?   @map("attendance_id") @db.Uuid
+  resolvedAt       DateTime? @map("resolved_at") @db.Timestamptz(6)
+  resolvedBy       String?   @map("resolved_by") @db.Uuid
+  resolution       String?
+  resolutionReason String?   @map("resolution_reason")
+
+  session    ClassSession @relation(fields: [sessionId, branchId], references: [id, branchId], onDelete: Restrict, map: "attendance_sync_items_session_id_branch_id_fkey")
+  student    Student      @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  attendance Attendance?  @relation(fields: [attendanceId], references: [id], onDelete: Restrict)
+
+  @@index([branchId, result])
+  @@map("attendance_sync_items")
+}
+
+// ---------------------------------------------------------------------------------------------
+// Finance (Phase 5). Rules that Red Belt has not confirmed are settings (OD-043).
+// ---------------------------------------------------------------------------------------------
+
+/// One row of finance settings (VAT, due days, discount limit).
+model FinanceSettings {
+  id                 Int      @id @default(1) @db.SmallInt
+  vatRegistered      Boolean  @default(false) @map("vat_registered")
+  vatRate            Decimal  @default(5) @map("vat_rate") @db.Decimal(5, 2)
+  pricesIncludeVat   Boolean  @default(true) @map("prices_include_vat")
+  taxRegistrationNo  String?  @map("tax_registration_no")
+  invoiceDueDays     Int      @default(7) @map("invoice_due_days")
+  maxDiscountPercent Decimal  @default(10) @map("max_discount_percent") @db.Decimal(5, 2)
+  version            Int      @default(1)
+  updatedAt          DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy          String?  @map("updated_by") @db.Uuid
+
+  @@map("finance_settings")
+}
+
+model Account {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code      String   @unique
+  name      String
+  type      String
+  systemKey String?  @unique @map("system_key")
+  isActive  Boolean  @default(true) @map("is_active")
+  version   Int      @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy String?  @map("created_by") @db.Uuid
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy String?  @map("updated_by") @db.Uuid
+
+  journalLines JournalLine[]
+  invoiceLines InvoiceLine[]
+  expenses     Expense[]
+
+  @@map("accounts")
+}
+
+model AccountingPeriod {
+  id       String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  startsOn DateTime  @unique @map("starts_on") @db.Date
+  endsOn   DateTime  @map("ends_on") @db.Date
+  status   String    @default("open")
+  closedBy String?   @map("closed_by") @db.Uuid
+  closedAt DateTime? @map("closed_at") @db.Timestamptz(6)
+  version  Int       @default(1)
+
+  @@map("accounting_periods")
+}
+
+model JournalEntry {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  number      BigInt    @unique @default(autoincrement())
+  branchId    String    @map("branch_id") @db.Uuid
+  postingDate DateTime  @map("posting_date") @db.Date
+  status      String    @default("draft")
+  sourceType  String    @map("source_type")
+  sourceId    String?   @map("source_id") @db.Uuid
+  reversesId  String?   @unique @map("reverses_id") @db.Uuid
+  memo        String
+  postedBy    String?   @map("posted_by") @db.Uuid
+  postedAt    DateTime? @map("posted_at") @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  branch          Branch              @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  reverses        JournalEntry?       @relation("JournalReversal", fields: [reversesId], references: [id], onDelete: Restrict)
+  reversedBy      JournalEntry?       @relation("JournalReversal")
+  lines           JournalLine[]
+  invoices        Invoice[]           @relation("InvoiceJournal")
+  invoiceVoids    Invoice[]           @relation("InvoiceVoidJournal")
+  payments        Payment[]
+  allocations     PaymentAllocation[]
+  refunds         Refund[]
+  expenses        Expense[]           @relation("ExpenseJournal")
+  expenseVoids    Expense[]           @relation("ExpenseVoidJournal")
+  payrollPostings PayrollPosting[]
+  stockMovements  StockMovement[]
+
+  @@index([branchId, postingDate])
+  @@index([sourceType, sourceId], map: "journal_entries_source_idx")
+  @@map("journal_entries")
+}
+
+model JournalLine {
+  id          String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  entryId     String  @map("entry_id") @db.Uuid
+  accountId   String  @map("account_id") @db.Uuid
+  branchId    String  @map("branch_id") @db.Uuid
+  debit       Decimal @default(0) @db.Decimal(14, 3)
+  credit      Decimal @default(0) @db.Decimal(14, 3)
+  currency    String  @db.Char(3)
+  description String?
+
+  entry   JournalEntry @relation(fields: [entryId], references: [id], onDelete: Restrict)
+  account Account      @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  branch  Branch       @relation(fields: [branchId], references: [id], onDelete: Restrict)
+
+  @@index([entryId])
+  @@index([accountId, branchId])
+  @@map("journal_lines")
+}
+
+model DocumentCounter {
+  branchId  String @map("branch_id") @db.Uuid
+  kind      String
+  year      Int
+  lastValue Int    @default(0) @map("last_value")
+
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Restrict)
+
+  @@id([branchId, kind, year])
+  @@map("document_counters")
+}
+
+model Invoice {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId           String    @map("branch_id") @db.Uuid
+  number             String    @unique
+  studentId          String    @map("student_id") @db.Uuid
+  membershipId       String?   @map("membership_id") @db.Uuid
+  issueDate          DateTime  @map("issue_date") @db.Date
+  dueDate            DateTime  @map("due_date") @db.Date
+  currency           String    @db.Char(3)
+  subtotal           Decimal   @db.Decimal(14, 3)
+  discountTotal      Decimal   @default(0) @map("discount_total") @db.Decimal(14, 3)
+  taxTotal           Decimal   @default(0) @map("tax_total") @db.Decimal(14, 3)
+  total              Decimal   @db.Decimal(14, 3)
+  isTaxInvoice       Boolean   @default(false) @map("is_tax_invoice")
+  taxRegistrationNo  String?   @map("tax_registration_no")
+  discountReason     String?   @map("discount_reason")
+  note               String?
+  status             String    @default("issued")
+  voidReason         String?   @map("void_reason")
+  voidedAt           DateTime? @map("voided_at") @db.Timestamptz(6)
+  voidedBy           String?   @map("voided_by") @db.Uuid
+  journalEntryId     String?   @map("journal_entry_id") @db.Uuid
+  voidJournalEntryId String?   @map("void_journal_entry_id") @db.Uuid
+  version            Int       @default(1)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy          String?   @map("created_by") @db.Uuid
+
+  branch         Branch              @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  student        Student             @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  membership     Membership?         @relation(fields: [membershipId], references: [id], onDelete: Restrict)
+  journalEntry   JournalEntry?       @relation("InvoiceJournal", fields: [journalEntryId], references: [id], onDelete: Restrict)
+  voidJournal    JournalEntry?       @relation("InvoiceVoidJournal", fields: [voidJournalEntryId], references: [id], onDelete: Restrict)
+  lines          InvoiceLine[]
+  allocations    PaymentAllocation[]
+  stockMovements StockMovement[]
+  paymentIntents PaymentIntent[]
+
+  @@unique([id, branchId])
+  @@index([studentId])
+  @@index([branchId, issueDate])
+  @@map("invoices")
+}
+
+model InvoiceLine {
+  id          String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  invoiceId   String  @map("invoice_id") @db.Uuid
+  branchId    String  @map("branch_id") @db.Uuid
+  position    Int
+  kind        String
+  description String
+  quantity    Int     @default(1)
+  unitPrice   Decimal @map("unit_price") @db.Decimal(14, 3)
+  discount    Decimal @default(0) @db.Decimal(14, 3)
+  netAmount   Decimal @map("net_amount") @db.Decimal(14, 3)
+  taxRate     Decimal @default(0) @map("tax_rate") @db.Decimal(5, 2)
+  taxAmount   Decimal @default(0) @map("tax_amount") @db.Decimal(14, 3)
+  total       Decimal @db.Decimal(14, 3)
+  accountId   String  @map("account_id") @db.Uuid
+
+  invoice Invoice @relation(fields: [invoiceId, branchId], references: [id, branchId], onDelete: Restrict, map: "invoice_lines_invoice_id_branch_id_fkey")
+  account Account @relation(fields: [accountId], references: [id], onDelete: Restrict)
+
+  @@unique([invoiceId, position])
+  @@map("invoice_lines")
+}
+
+model Payment {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId       String   @map("branch_id") @db.Uuid
+  receiptNo      String   @unique @map("receipt_no")
+  studentId      String   @map("student_id") @db.Uuid
+  receivedOn     DateTime @map("received_on") @db.Date
+  amount         Decimal  @db.Decimal(14, 3)
+  currency       String   @db.Char(3)
+  method         String
+  reference      String?
+  note           String?
+  idempotencyKey String   @unique @map("idempotency_key")
+  journalEntryId String?  @map("journal_entry_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy      String?  @map("created_by") @db.Uuid
+
+  branch         Branch              @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  student        Student             @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  journalEntry   JournalEntry?       @relation(fields: [journalEntryId], references: [id], onDelete: Restrict)
+  allocations    PaymentAllocation[]
+  refunds        Refund[]
+  paymentIntents PaymentIntent[]
+
+  @@unique([id, branchId])
+  @@index([studentId])
+  @@index([branchId, receivedOn])
+  @@map("payments")
+}
+
+model PaymentAllocation {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  paymentId      String   @map("payment_id") @db.Uuid
+  invoiceId      String   @map("invoice_id") @db.Uuid
+  branchId       String   @map("branch_id") @db.Uuid
+  amount         Decimal  @db.Decimal(14, 3)
+  allocatedOn    DateTime @map("allocated_on") @db.Date
+  journalEntryId String?  @map("journal_entry_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy      String?  @map("created_by") @db.Uuid
+
+  payment      Payment       @relation(fields: [paymentId, branchId], references: [id, branchId], onDelete: Restrict, map: "payment_allocations_payment_id_branch_id_fkey")
+  invoice      Invoice       @relation(fields: [invoiceId, branchId], references: [id, branchId], onDelete: Restrict, map: "payment_allocations_invoice_id_branch_id_fkey")
+  journalEntry JournalEntry? @relation(fields: [journalEntryId], references: [id], onDelete: Restrict)
+
+  @@index([paymentId])
+  @@index([invoiceId])
+  @@map("payment_allocations")
+}
+
+model Refund {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId       String    @map("branch_id") @db.Uuid
+  refundNo       String    @unique @map("refund_no")
+  paymentId      String    @map("payment_id") @db.Uuid
+  studentId      String    @map("student_id") @db.Uuid
+  amount         Decimal   @db.Decimal(14, 3)
+  currency       String    @db.Char(3)
+  method         String
+  reason         String
+  status         String    @default("requested")
+  fromCredit     Decimal?  @map("from_credit") @db.Decimal(14, 3)
+  fromPaid       Decimal?  @map("from_paid") @db.Decimal(14, 3)
+  requestedBy    String    @map("requested_by") @db.Uuid
+  requestedAt    DateTime  @default(now()) @map("requested_at") @db.Timestamptz(6)
+  decidedBy      String?   @map("decided_by") @db.Uuid
+  decidedAt      DateTime? @map("decided_at") @db.Timestamptz(6)
+  decisionNote   String?   @map("decision_note")
+  paidOn         DateTime? @map("paid_on") @db.Date
+  journalEntryId String?   @map("journal_entry_id") @db.Uuid
+  version        Int       @default(1)
+
+  payment      Payment       @relation(fields: [paymentId, branchId], references: [id, branchId], onDelete: Restrict, map: "refunds_payment_id_branch_id_fkey")
+  student      Student       @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  journalEntry JournalEntry? @relation(fields: [journalEntryId], references: [id], onDelete: Restrict)
+
+  @@index([paymentId])
+  @@index([branchId, status])
+  @@map("refunds")
+}
+
+model Expense {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId           String    @map("branch_id") @db.Uuid
+  expenseNo          String    @unique @map("expense_no")
+  spentOn            DateTime  @map("spent_on") @db.Date
+  accountId          String    @map("account_id") @db.Uuid
+  amount             Decimal   @db.Decimal(14, 3)
+  currency           String    @db.Char(3)
+  method             String
+  supplier           String?
+  description        String
+  status             String    @default("recorded")
+  voidReason         String?   @map("void_reason")
+  voidedAt           DateTime? @map("voided_at") @db.Timestamptz(6)
+  voidedBy           String?   @map("voided_by") @db.Uuid
+  journalEntryId     String?   @map("journal_entry_id") @db.Uuid
+  voidJournalEntryId String?   @map("void_journal_entry_id") @db.Uuid
+  version            Int       @default(1)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy          String?   @map("created_by") @db.Uuid
+
+  branch       Branch        @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  account      Account       @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  journalEntry JournalEntry? @relation("ExpenseJournal", fields: [journalEntryId], references: [id], onDelete: Restrict)
+  voidJournal  JournalEntry? @relation("ExpenseVoidJournal", fields: [voidJournalEntryId], references: [id], onDelete: Restrict)
+
+  @@index([branchId, spentOn])
+  @@map("expenses")
+}
+
+/// Phase 6 pay rates, effective-dated (OD-044). Only ends_on may be set, once.
+model Compensation {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employeeId String    @map("employee_id") @db.Uuid
+  kind       String
+  amount     Decimal   @db.Decimal(14, 3)
+  currency   String    @db.Char(3)
+  startsOn   DateTime  @map("starts_on") @db.Date
+  endsOn     DateTime? @map("ends_on") @db.Date
+  note       String?
+  version    Int       @default(1)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy  String?   @map("created_by") @db.Uuid
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+
+  @@index([employeeId])
+  @@map("compensations")
+}
+
+model LeaveRequest {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId     String    @map("branch_id") @db.Uuid
+  employeeId   String    @map("employee_id") @db.Uuid
+  kind         String
+  startsOn     DateTime  @map("starts_on") @db.Date
+  endsOn       DateTime  @map("ends_on") @db.Date
+  days         Int
+  reason       String?
+  status       String    @default("requested")
+  requestedBy  String?   @map("requested_by") @db.Uuid
+  requestedAt  DateTime  @default(now()) @map("requested_at") @db.Timestamptz(6)
+  decidedBy    String?   @map("decided_by") @db.Uuid
+  decidedAt    DateTime? @map("decided_at") @db.Timestamptz(6)
+  decisionNote String?   @map("decision_note")
+  version      Int       @default(1)
+
+  branch   Branch   @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+
+  @@index([employeeId])
+  @@index([branchId])
+  @@map("leave_requests")
+}
+
+model PayrollRun {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  month          DateTime  @db.Date
+  currency       String    @db.Char(3)
+  status         String    @default("draft")
+  preparedBy     String?   @map("prepared_by") @db.Uuid
+  submittedBy    String?   @map("submitted_by") @db.Uuid
+  submittedAt    DateTime? @map("submitted_at") @db.Timestamptz(6)
+  approvedBy     String?   @map("approved_by") @db.Uuid
+  approvedAt     DateTime? @map("approved_at") @db.Timestamptz(6)
+  finalisedBy    String?   @map("finalised_by") @db.Uuid
+  finalisedAt    DateTime? @map("finalised_at") @db.Timestamptz(6)
+  paidBy         String?   @map("paid_by") @db.Uuid
+  paidOn         DateTime? @map("paid_on") @db.Date
+  paidMethod     String?   @map("paid_method")
+  returnedReason String?   @map("returned_reason")
+  calculatedAt   DateTime? @map("calculated_at") @db.Timestamptz(6)
+  version        Int       @default(1)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy      String?   @map("created_by") @db.Uuid
+
+  lines    PayrollLine[]
+  postings PayrollPosting[]
+
+  @@map("payroll_runs")
+}
+
+model PayrollLine {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  runId       String   @map("run_id") @db.Uuid
+  branchId    String   @map("branch_id") @db.Uuid
+  employeeId  String   @map("employee_id") @db.Uuid
+  kind        String
+  description String
+  quantity    Decimal  @default(1) @db.Decimal(10, 2)
+  rate        Decimal  @db.Decimal(14, 3)
+  amount      Decimal  @db.Decimal(14, 3)
+  auto        Boolean  @default(false)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy   String?  @map("created_by") @db.Uuid
+
+  run      PayrollRun @relation(fields: [runId], references: [id], onDelete: Restrict)
+  branch   Branch     @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  employee Employee   @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+
+  @@index([runId])
+  @@index([employeeId])
+  @@map("payroll_lines")
+}
+
+model PayrollPosting {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  runId          String   @map("run_id") @db.Uuid
+  branchId       String   @map("branch_id") @db.Uuid
+  kind           String
+  amount         Decimal  @db.Decimal(14, 3)
+  journalEntryId String   @map("journal_entry_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  run          PayrollRun   @relation(fields: [runId], references: [id], onDelete: Restrict)
+  branch       Branch       @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  journalEntry JournalEntry @relation(fields: [journalEntryId], references: [id], onDelete: Restrict)
+
+  @@unique([runId, branchId, kind], map: "payroll_postings_unique")
+  @@map("payroll_postings")
+}
+
+/// Phase 7 facility bookings (FAC-001..004). Never overlap another booking or a class (trigger).
+model FacilityBooking {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId      String   @map("branch_id") @db.Uuid
+  facilityId    String   @map("facility_id") @db.Uuid
+  startsAt      DateTime @map("starts_at") @db.Timestamptz(6)
+  endsAt        DateTime @map("ends_at") @db.Timestamptz(6)
+  kind          String
+  title         String
+  customerName  String?  @map("customer_name")
+  customerPhone String?  @map("customer_phone")
+  employeeId    String?  @map("employee_id") @db.Uuid
+  price         Decimal  @default(0) @db.Decimal(14, 3)
+  currency      String   @db.Char(3)
+  status        String   @default("booked")
+  cancelReason  String?  @map("cancel_reason")
+  note          String?
+  version       Int      @default(1)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy     String?  @map("created_by") @db.Uuid
+  updatedAt     DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy     String?  @map("updated_by") @db.Uuid
+
+  branch   Branch    @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  facility Facility  @relation(fields: [facilityId, branchId], references: [id, branchId], onDelete: Restrict, map: "facility_bookings_facility_id_branch_id_fkey")
+  employee Employee? @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+
+  @@index([branchId, startsAt])
+  @@map("facility_bookings")
+}
+
+model InventoryItem {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sku          String   @unique
+  name         String
+  category     String?
+  unit         String   @default("each")
+  salePrice    Decimal? @map("sale_price") @db.Decimal(14, 3)
+  currency     String   @db.Char(3)
+  reorderLevel Int      @default(0) @map("reorder_level")
+  isActive     Boolean  @default(true) @map("is_active")
+  version      Int      @default(1)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy    String?  @map("created_by") @db.Uuid
+  updatedAt    DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedBy    String?  @map("updated_by") @db.Uuid
+
+  movements StockMovement[]
+
+  @@map("inventory_items")
+}
+
+model Supplier {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String   @unique
+  phone     String?
+  email     String?
+  isActive  Boolean  @default(true) @map("is_active")
+  version   Int      @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy String?  @map("created_by") @db.Uuid
+
+  movements StockMovement[]
+
+  @@map("suppliers")
+}
+
+/// Append-only stock ledger per branch (INV-003). Stock never goes below zero (trigger).
+model StockMovement {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId       String   @map("branch_id") @db.Uuid
+  itemId         String   @map("item_id") @db.Uuid
+  kind           String
+  quantity       Int
+  unitCost       Decimal  @map("unit_cost") @db.Decimal(14, 4)
+  value          Decimal  @db.Decimal(14, 3)
+  currency       String   @db.Char(3)
+  supplierId     String?  @map("supplier_id") @db.Uuid
+  studentId      String?  @map("student_id") @db.Uuid
+  invoiceId      String?  @map("invoice_id") @db.Uuid
+  transferId     String?  @map("transfer_id") @db.Uuid
+  reference      String?
+  reason         String?
+  movedOn        DateTime @map("moved_on") @db.Date
+  journalEntryId String?  @map("journal_entry_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy      String?  @map("created_by") @db.Uuid
+
+  branch       Branch        @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  item         InventoryItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  supplier     Supplier?     @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  student      Student?      @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  invoice      Invoice?      @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  journalEntry JournalEntry? @relation(fields: [journalEntryId], references: [id], onDelete: Restrict)
+
+  @@index([branchId, itemId, createdAt], map: "stock_movements_branch_item_idx")
+  @@map("stock_movements")
+}
+
+/// Every message attempt (NTF-003). Append-only.
+model NotificationLog {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId          String   @map("branch_id") @db.Uuid
+  studentId         String?  @map("student_id") @db.Uuid
+  guardianId        String?  @map("guardian_id") @db.Uuid
+  channel           String
+  templateKey       String   @map("template_key")
+  recipient         String?
+  body              String
+  status            String
+  skipReason        String?  @map("skip_reason")
+  provider          String
+  providerMessageId String?  @map("provider_message_id")
+  error             String?
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy         String?  @map("created_by") @db.Uuid
+
+  branch   Branch    @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  student  Student?  @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  guardian Guardian? @relation(fields: [guardianId], references: [id], onDelete: Restrict)
+
+  @@index([branchId, createdAt])
+  @@index([studentId])
+  @@map("notification_log")
+}
+
+/// An online payment request (PGW-001). Pending until a verified provider event.
+model PaymentIntent {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId      String   @map("branch_id") @db.Uuid
+  studentId     String   @map("student_id") @db.Uuid
+  invoiceId     String   @map("invoice_id") @db.Uuid
+  amount        Decimal  @db.Decimal(14, 3)
+  currency      String   @db.Char(3)
+  provider      String
+  providerRef   String   @map("provider_ref")
+  status        String   @default("pending")
+  paymentId     String?  @map("payment_id") @db.Uuid
+  failureReason String?  @map("failure_reason")
+  version       Int      @default(1)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy     String?  @map("created_by") @db.Uuid
+  updatedAt     DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  branch  Branch         @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  student Student        @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  invoice Invoice        @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  payment Payment?       @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  events  WebhookEvent[]
+
+  @@unique([provider, providerRef])
+  @@index([invoiceId])
+  @@index([branchId])
+  @@map("payment_intents")
+}
+
+/// Raw provider events, one per provider event id (PGW-002).
+model WebhookEvent {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId   String   @map("branch_id") @db.Uuid
+  provider   String
+  eventId    String   @map("event_id")
+  intentId   String   @map("intent_id") @db.Uuid
+  payload    Json
+  receivedAt DateTime @default(now()) @map("received_at") @db.Timestamptz(6)
+  result     String
+
+  branch Branch        @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  intent PaymentIntent @relation(fields: [intentId], references: [id], onDelete: Restrict)
+
+  @@unique([provider, eventId])
+  @@map("webhook_events")
+}
+
+/// A spreadsheet import (MIG). Never deleted; an undo withdraws what it created.
+model ImportBatch {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  kind           String
+  fileName       String    @map("file_name")
+  status         String    @default("validated")
+  totalRows      Int       @map("total_rows")
+  validRows      Int       @map("valid_rows")
+  errorRows      Int       @map("error_rows")
+  duplicateRows  Int       @map("duplicate_rows")
+  createdCount   Int?      @map("created_count")
+  uploadedBy     String    @map("uploaded_by") @db.Uuid
+  committedBy    String?   @map("committed_by") @db.Uuid
+  committedAt    DateTime? @map("committed_at") @db.Timestamptz(6)
+  rolledBackBy   String?   @map("rolled_back_by") @db.Uuid
+  rolledBackAt   DateTime? @map("rolled_back_at") @db.Timestamptz(6)
+  rollbackReason String?   @map("rollback_reason")
+  version        Int       @default(1)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  rows      ImportRow[]
+  students  Student[]
+  guardians Guardian[]
+
+  @@index([createdAt])
+  @@map("import_batches")
+}
+
+model ImportRow {
+  id             String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  batchId        String  @map("batch_id") @db.Uuid
+  rowNumber      Int     @map("row_number")
+  raw            Json
+  data           Json?
+  status         String
+  messages       Json    @default("[]")
+  studentId      String? @map("student_id") @db.Uuid
+  guardianId     String? @map("guardian_id") @db.Uuid
+  guardianReused Boolean @default(false) @map("guardian_reused")
+
+  batch    ImportBatch @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  student  Student?    @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  guardian Guardian?   @relation(fields: [guardianId], references: [id], onDelete: Restrict)
+
+  @@unique([batchId, rowNumber])
+  @@map("import_rows")
+}

@@ -1,0 +1,12 @@
+packages:
+  - apps/*
+  - packages/*
+onlyBuiltDependencies:
+  - "@swc/core"
+  - "@prisma/engines"
+  - prisma
+  - esbuild
+overrides:
+  # GHSA-7589-6fvf-x4pw (ReDoS) in effect <=3.22.0, pinned by @prisma/config 7.10.1. Remove once
+  # Prisma ships a release depending on effect >=3.22.1.
+  "effect@<3.22.1": 3.22.6

@@ -1,0 +1,182 @@
+/* GENERATED from design/tokens.css by scripts/sync-design-assets.mjs. Edit the source, not this file. */
+/* Red Belt Academy ERP — design tokens (direction 2, "Dojo indigo").
+   Three layers: primitive → semantic → component. Screens and components use semantic/component
+   tokens only. Synced into packages/ui by scripts/sync-design-assets.mjs.
+
+   Direction: the indigo of a dyed gi for structure and type; the red of the belt used sparingly, like
+   the rank it stands for (brand mark, the sidebar belt, the current-page marker); a cool mat-grey
+   canvas; straw for the rank tape on the belt tip. Actions are indigo, so red never competes with
+   errors. */
+
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/inter-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+/* Readex Pro: display face (headings, navigation, brand). Latin + Arabic, ready for RTL (OD-019). */
+@font-face {
+  font-family: "Readex Pro";
+  src: url("/fonts/readex-pro-latin-wght-normal.woff2") format("woff2");
+  font-weight: 160 700;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212;
+}
+@font-face {
+  font-family: "Readex Pro";
+  src: url("/fonts/readex-pro-arabic-wght-normal.woff2") format("woff2");
+  font-weight: 160 700;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
+}
+
+:root {
+  /* ---------- Primitive ---------- */
+  /* Indigo: gi / hakama dye. */
+  --indigo-950: #111830;
+  --indigo-900: #18203a;   /* sidebar, primary action */
+  --indigo-800: #232c4a;
+  --indigo-700: #33405f;
+  --indigo-600: #46557a;
+  --indigo-100: #e3e7f1;
+  --indigo-50: #eff1f7;
+
+  /* Mat: cool neutral greys tinted toward indigo. */
+  --mat-0: #ffffff;
+  --mat-25: #f6f7f9;
+  --mat-50: #eef0f4;       /* canvas */
+  --mat-100: #e6e9ef;
+  --mat-150: #dde1e8;
+  --mat-200: #cfd4de;
+  --mat-300: #b5bccb;
+  --mat-400: #8d94aa;
+  --mat-500: #5f677d;      /* tertiary text: ≥ 4.5:1 on every background token (axe, UX-004) */
+  --mat-600: #586178;      /* secondary text */
+  --mat-700: #3f4760;
+  --mat-800: #262e45;
+  --mat-900: #161c30;      /* primary text */
+
+  /* Belt red: brand only. */
+  --red-50: #fbeff0;
+  --red-100: #f5d9db;
+  --red-600: #b3222a;
+  --red-700: #931b22;
+
+  /* Straw: rank tape on the belt tip. */
+  --straw-400: #cdb57a;
+
+  --green-50: #e9f5ee;  --green-600: #1d7048;  --green-700: #165a39;
+  --amber-50: #fbf3df;  --amber-600: #8a5a00;  --amber-700: #6e4800;
+  --crimson-50: #fdf0ee; --crimson-600: #c0321f; --crimson-700: #9b2716;
+  --blue-50: #ecf2fb;   --blue-600: #2a5d9f;   --blue-700: #214a80;
+
+  /* ---------- Semantic ---------- */
+  --bg-canvas: var(--mat-50);
+  --bg-surface: var(--mat-0);
+  --bg-subtle: var(--mat-25);
+  --bg-muted: var(--mat-100);
+  --bg-hover: rgba(24, 32, 58, 0.04);
+  --bg-active: rgba(24, 32, 58, 0.08);
+
+  --text-primary: var(--mat-900);
+  --text-secondary: var(--mat-600);
+  --text-tertiary: var(--mat-500);
+  --text-disabled: var(--mat-400);
+  --text-on-brand: #ffffff;
+  --text-on-action: #ffffff;
+
+  --border-subtle: var(--mat-150);
+  --border-default: var(--mat-200);
+  --border-strong: var(--mat-300);
+
+  /* Brand red: marks, never actions or status. */
+  --brand: var(--red-600);
+  --brand-hover: var(--red-700);
+  --brand-subtle: var(--red-50);
+  --brand-text: var(--red-600);
+  --belt-tip: #05070c;    /* a black belt tip must read as black against the indigo */
+  --belt-tape: var(--straw-400);
+
+  /* Actions. */
+  --action: var(--indigo-900);
+  --action-hover: var(--indigo-700);
+  --action-subtle: var(--indigo-50);
+
+  /* Sidebar (dark). */
+  --side-bg: var(--indigo-900);
+  --side-hover: var(--indigo-800);
+  --side-active: var(--indigo-800);
+  --side-text: #c4c9d8;
+  --side-text-strong: #ffffff;
+  --side-muted: var(--mat-400);
+  --side-border: rgba(255, 255, 255, 0.08);
+
+  --success: var(--green-600);  --success-bg: var(--green-50);
+  --warning: var(--amber-600);  --warning-bg: var(--amber-50);
+  --danger: var(--crimson-600); --danger-bg: var(--crimson-50); --danger-hover: var(--crimson-700);
+  --info: var(--blue-600);      --info-bg: var(--blue-50);
+
+  --focus: #2f6fdb;
+  --focus-ring: 0 0 0 2px var(--bg-surface), 0 0 0 4px var(--focus);
+
+  /* Typography */
+  --font-display: "Readex Pro", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, monospace;
+  --text-xs: 0.75rem;     /* 12 */
+  --text-sm: 0.8125rem;   /* 13 */
+  --text-base: 0.875rem;  /* 14 — app body */
+  --text-md: 1rem;        /* 16 */
+  --text-lg: 1.125rem;    /* 18 */
+  --text-xl: 1.625rem;    /* 26 — page titles (display face) */
+  --text-2xl: 2rem;       /* 32 — key figures */
+  --leading-tight: 1.2;
+  --leading-normal: 1.5;
+  --weight-regular: 420;
+  --weight-medium: 520;
+  --weight-semibold: 600;
+  --tracking-tight: -0.006em;
+  --tracking-title: -0.02em;
+
+  /* Spacing (4px base) */
+  --space-1: 4px;  --space-2: 8px;  --space-3: 12px; --space-4: 16px; --space-5: 20px;
+  --space-6: 24px; --space-8: 32px; --space-10: 40px; --space-12: 48px; --space-16: 64px;
+
+  /* Radius by role (controls are tighter than containers) */
+  --radius-sm: 4px;
+  --radius-md: 6px;        /* controls */
+  --radius-lg: 10px;       /* cards, dialogs */
+  --radius-xl: 14px;
+  --radius-full: 999px;
+  --shadow-xs: 0 1px 0 rgba(24, 32, 58, 0.04);
+  --shadow-sm: 0 1px 2px rgba(24, 32, 58, 0.06);
+  --shadow-overlay: 0 18px 48px rgba(17, 24, 48, 0.18), 0 2px 8px rgba(17, 24, 48, 0.08);
+
+  /* Motion */
+  --duration-fast: 120ms;
+  --duration-base: 160ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Layout */
+  --sidebar-width: 248px;
+  --sidebar-collapsed: 64px;
+  --topbar-height: 60px;
+  --content-max: 1360px;
+
+  /* ---------- Component ---------- */
+  --control-height: 36px;
+  --control-height-sm: 30px;
+  --control-height-touch: 44px;
+  --table-row-height: 48px;
+  --table-row-dense: 36px;
+  --belt-height: 10px;
+}
+
+/* Breakpoints (reference — CSS custom properties cannot be used in media queries):
+   mobile  < 768px
+   tablet  768–1199px  (sidebar collapses to icons)
+   desktop ≥ 1200px */
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --duration-fast: 0ms; --duration-base: 0ms; }
+}

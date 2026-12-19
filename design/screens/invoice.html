@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>INV-SFM-002741 · Finance · Red Belt Academy ERP</title>
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="../components.css">
+<style>
+  .inv-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--space-5); align-items: start; }
+  .totals { margin-inline-start: auto; width: min(320px, 100%); }
+  .totals div { display: flex; justify-content: space-between; padding-block: 6px; font-variant-numeric: tabular-nums; }
+  .totals .grand { border-block-start: 1px solid var(--border-default); margin-block-start: 6px; padding-block-start: 10px; font-weight: var(--weight-semibold); }
+  .journal { font-size: var(--text-sm); }
+  .journal td { height: 32px; }
+  .timeline { list-style: none; margin: 0; padding: 0; }
+  .timeline li { display: flex; gap: var(--space-3); padding-block: var(--space-2); font-size: var(--text-sm); }
+  .timeline .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--stone-300); margin-top: 6px; flex: none; }
+  .timeline .dot.on { background: var(--stone-800); }
+  @media (max-width: 1199px) { .inv-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div data-shell data-active="finance">
+<main>
+<div class="page">
+  <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="finance.html">Finance</a><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg><a href="#">Invoices</a><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg><span>INV-SFM-002741</span></nav>
+  <div class="page-head">
+    <div class="page-head__text">
+      <div class="row"><h1 class="page-title mono" style="font-family: var(--font-sans)">INV-SFM-002741</h1><span class="badge badge--warning">Due 15 Dec</span></div>
+      <p class="page-desc">Omar Haddad · billed to Rania Haddad · Safari Mall · issued 1 Dec 2026</p>
+    </div>
+    <div class="page-actions">
+      <button class="btn btn--ghost" data-icon="printer">Print</button>
+      <button class="btn btn--secondary">Issue credit note</button>
+      <button class="btn btn--primary" data-icon="credit-card">Record payment</button>
+    </div>
+  </div>
+
+  <div class="inv-grid">
+    <section class="card">
+      <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Description</th><th class="num">Qty</th><th class="num">Unit price</th><th class="num">Amount (AED)</th></tr></thead>
+        <tbody>
+          <tr><td>Karate · Juniors — monthly membership<div class="subtle" style="font-size:var(--text-sm)">1–31 Dec 2026</div></td><td class="num">1</td><td class="num">350.00</td><td class="num">350.00</td></tr>
+          <tr><td>Uniform (dobok) — size 130<div class="subtle" style="font-size:var(--text-sm)">Issued from Safari Mall stock</div></td><td class="num">1</td><td class="num">120.00</td><td class="num">120.00</td></tr>
+          <tr><td>Sibling discount 10% on membership</td><td class="num">1</td><td class="num">−35.00</td><td class="num">−35.00</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <div class="card__body">
+        <div class="totals">
+          <div><span class="muted">Subtotal</span><span>435.00</span></div>
+          <div><span class="muted">Tax</span><span class="subtle">not applied</span></div>
+          <div class="grand"><span>Total</span><span>AED 435.00</span></div>
+          <div><span class="muted">Paid</span><span>85.00</span></div>
+          <div class="grand"><span>Balance due</span><span>AED 350.00</span></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="stack">
+      <section class="card" aria-labelledby="hist">
+        <div class="card__head"><h2 class="card__title" id="hist">History</h2></div>
+        <div class="card__body">
+          <ul class="timeline">
+            <li><span class="dot on"></span><div><div>Part payment AED 85.00 · cash</div><div class="subtle">4 Dec · Hiba S. · RCP-SFM-003990</div></div></li>
+            <li><span class="dot on"></span><div><div>Issued and posted to ledger</div><div class="subtle">1 Dec · automatic renewal · JE-2026-118204</div></div></li>
+          </ul>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+</main>
+</div>
+
+<!-- Record payment drawer (open state) -->
+<div class="scrim" aria-hidden="true"></div>
+<aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="dr-title">
+  <div class="drawer__head"><h2 class="drawer__title" id="dr-title">Record payment</h2><button class="icon-btn" aria-label="Close" data-icon="x"></button></div>
+  <form class="drawer__body" novalidate>
+    <dl class="kv" style="margin-block-end: var(--space-5)">
+      <dt>Invoice</dt><dd class="mono">INV-SFM-002741</dd>
+      <dt>Branch</dt><dd>Safari Mall</dd>
+      <dt>Balance due</dt><dd>AED 350.00</dd>
+    </dl>
+    <div class="field">
+      <label class="label" for="amt">Amount</label>
+      <div class="input-group"><span class="addon">AED</span><input class="input num" id="amt" inputmode="decimal" value="350.00" style="text-align:start"></div>
+    </div>
+    <div class="field">
+      <label class="label" for="method">Method</label>
+      <div class="segmented" role="group" aria-label="Method" id="method"><button type="button">Cash</button><button type="button" aria-pressed="true">Card</button><button type="button">Bank transfer</button><button type="button">Cheque</button></div>
+    </div>
+    <div class="grid-2" style="margin-top: var(--space-4)">
+      <div class="field"><label class="label" for="dt">Date received</label><input class="input" id="dt" value="12 Dec 2026"></div>
+      <div class="field"><label class="label" for="ref">Card terminal ref.</label><input class="input" id="ref" value="POS 448213"></div>
+    </div>
+    <div class="field" style="margin-top: var(--space-4)">
+      <label class="label" for="acc">Deposit to</label>
+      <select class="select" id="acc"><option>Card clearing — Safari Mall POS</option><option>Cash drawer — Safari Mall</option></select>
+    </div>
+    <hr class="divider">
+    <p class="label" style="margin-block-end: var(--space-2)">Ledger entry that will be posted</p>
+    <table class="table journal">
+      <thead><tr><th>Account</th><th class="num">Debit</th><th class="num">Credit</th></tr></thead>
+      <tbody>
+        <tr><td>1130 Card clearing · Safari Mall</td><td class="num">350.00</td><td class="num"></td></tr>
+        <tr><td>1200 Accounts receivable · Safari Mall</td><td class="num"></td><td class="num">350.00</td></tr>
+      </tbody>
+    </table>
+    <p class="help" style="margin-top: var(--space-2)">A receipt is created and can be sent to Rania on WhatsApp. Posted entries can only be corrected by reversal.</p>
+  </form>
+  <div class="drawer__foot"><button class="btn btn--ghost">Cancel</button><button class="btn btn--primary">Record AED 350.00</button></div>
+</aside>
+<script src="../assets/icons.js"></script><script src="../assets/shell.js"></script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+{
+  "name": "redbelt-erp",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "pnpm -r run build",
+    "typecheck": "pnpm -r run typecheck",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "test": "pnpm -r run test",
+    "test:integration": "pnpm --filter @redbelt/api run test:integration",
+    "db:dev:start": "bash scripts/dev-db.sh start",
+    "db:dev:stop": "bash scripts/dev-db.sh stop",
+    "db:migrate": "pnpm --filter @redbelt/api run db:migrate",
+    "db:seed": "pnpm --filter @redbelt/api run db:seed",
+    "db:spike": "bash database/spikes/run_spike.sh",
+    "format:check": "prettier --check \"apps/**/*.{ts,tsx,mjs}\" \"packages/**/*.{ts,tsx}\" \"scripts/**/*.mjs\"",
+    "db:dev:bootstrap": "bash scripts/dev-db.sh bootstrap",
+    "db:drift": "pnpm --filter @redbelt/api run db:drift",
+    "design:check": "node scripts/sync-design-assets.mjs --check",
+    "openapi": "pnpm --filter @redbelt/api run openapi",
+    "openapi:check": "pnpm --filter @redbelt/api run openapi:check",
+    "test:e2e": "pnpm --filter @redbelt/web run test:e2e"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "prettier": "3.10.2",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0"
+  }
+}

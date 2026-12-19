@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design system · Red Belt Academy ERP</title>
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="components.css">
+<style>
+  .wrap { max-width: 1100px; margin: 0 auto; padding: var(--space-10) var(--space-6) var(--space-16); }
+  h1 { font-size: var(--text-xl); font-weight: var(--weight-semibold); letter-spacing: var(--tracking-title); }
+  h2 { font-size: var(--text-md); font-weight: var(--weight-semibold); margin: var(--space-10) 0 var(--space-4); }
+  .screens { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--space-3); }
+  .screens a { display: block; padding: var(--space-4); text-decoration: none; }
+  .screens a:hover { border-color: var(--border-strong); }
+  .screens b { display: block; font-weight: var(--weight-semibold); }
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-3); }
+  .sw { border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); overflow: hidden; background: var(--bg-surface); font-size: var(--text-xs); }
+  .sw div:first-child { height: 52px; } .sw div:last-child { padding: var(--space-2) var(--space-3); }
+  .demo { display: flex; gap: var(--space-3); flex-wrap: wrap; align-items: center; }
+  .type-row { display: flex; gap: var(--space-6); align-items: baseline; padding-block: var(--space-2); border-block-end: 1px solid var(--border-subtle); }
+  .type-row span:first-child { width: 120px; color: var(--text-tertiary); font-size: var(--text-xs); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brandmark" style="padding:0"><span class="brandmark__belt" aria-hidden="true"></span><span>Red Belt Academy ERP · Design system v0.1</span></div>
+  <p class="muted" style="margin-top: var(--space-2)">Static prototypes for review (MP §7.6). Sample data only. Source of truth: <span class="mono">tokens.css</span>, <span class="mono">components.css</span>, <span class="mono">README.md</span>.</p>
+
+  <h2>Screens</h2>
+  <div class="screens">
+    <a class="card" href="screens/login.html"><b>1 · Login</b><span class="subtle">Sign in, MFA notice</span></a>
+    <a class="card" href="screens/dashboard.html"><b>2 · Main dashboard</b><span class="subtle">GM, all branches</span></a>
+    <a class="card" href="screens/students.html"><b>3 · Student list</b><span class="subtle">Search, filters, multi-branch enrolments</span></a>
+    <a class="card" href="screens/student-profile.html"><b>4 · Student profile</b><span class="subtle">Guardians, restricted medical, fees</span></a>
+    <a class="card" href="screens/student-register.html"><b>5 · Student registration</b><span class="subtle">Duplicate detection, guardian reuse</span></a>
+    <a class="card" href="screens/attendance.html"><b>6 · Attendance register</b><span class="subtle">Coach, offline state</span></a>
+    <a class="card" href="screens/finance.html"><b>7 · Finance dashboard</b><span class="subtle">Aging, periods, to-dos</span></a>
+    <a class="card" href="screens/invoice.html"><b>8 · Invoice &amp; payment</b><span class="subtle">Drawer with ledger preview</span></a>
+    <a class="card" href="screens/timetable.html"><b>9 · Class timetable</b><span class="subtle">Week grid, conflict detection</span></a>
+    <a class="card" href="screens/coach.html"><b>10 · Coach dashboard</b><span class="subtle">Role-specific navigation</span></a>
+  </div>
+
+  <h2>Colour</h2>
+  <div class="swatches">
+    <div class="sw"><div style="background:var(--bg-canvas)"></div><div>Canvas · #FCFBF9</div></div>
+    <div class="sw"><div style="background:var(--bg-subtle)"></div><div>Subtle · #F7F6F3</div></div>
+    <div class="sw"><div style="background:var(--border-default)"></div><div>Border · #DEDBD5</div></div>
+    <div class="sw"><div style="background:var(--text-secondary)"></div><div>Text secondary · #5C5952</div></div>
+    <div class="sw"><div style="background:var(--text-primary)"></div><div>Charcoal · #1C1B19</div></div>
+    <div class="sw"><div style="background:var(--brand)"></div><div>Red Belt red · #8F1D21</div></div>
+    <div class="sw"><div style="background:var(--success)"></div><div>Success · #1F7046</div></div>
+    <div class="sw"><div style="background:var(--warning)"></div><div>Warning · #8A5A00</div></div>
+    <div class="sw"><div style="background:var(--danger)"></div><div>Danger · #B42318</div></div>
+    <div class="sw"><div style="background:var(--info)"></div><div>Info · #2D5B88</div></div>
+  </div>
+
+  <h2>Type (Inter)</h2>
+  <div class="type-row"><span>Page title 22/600</span><span style="font-size:var(--text-xl);font-weight:600;letter-spacing:var(--tracking-title)">Students</span></div>
+  <div class="type-row"><span>KPI 28/600</span><span class="stat__value" style="margin:0">AED 412,350</span></div>
+  <div class="type-row"><span>Body 14/420</span><span>Register a student in about two minutes.</span></div>
+  <div class="type-row"><span>Small 13</span><span style="font-size:var(--text-sm)" class="muted">Helper and secondary text</span></div>
+  <div class="type-row"><span>Caption 12</span><span style="font-size:var(--text-xs)" class="subtle">Badges, table captions</span></div>
+
+  <h2>Components</h2>
+  <div class="demo">
+    <button class="btn btn--primary">Record payment</button>
+    <button class="btn btn--secondary">Secondary</button>
+    <button class="btn btn--ghost">Ghost</button>
+    <button class="btn btn--danger">Void invoice</button>
+    <button class="btn btn--secondary" disabled>Disabled</button>
+    <div class="segmented"><button aria-pressed="true">Month</button><button>Week</button></div>
+  </div>
+  <div class="demo" style="margin-top: var(--space-4)">
+    <span class="badge badge--success">Paid</span><span class="badge badge--warning">Due</span><span class="badge badge--danger">Overdue</span>
+    <span class="badge badge--info">Trial</span><span class="badge">Paused</span><span class="badge badge--brand">4</span><span class="tag"><b>Karate</b> Safari Mall</span>
+  </div>
+  <div class="grid-2" style="margin-top: var(--space-6)">
+    <div class="field"><label class="label" for="a">Label</label><input class="input" id="a" placeholder="Placeholder"><span class="help">Helper text explains the field.</span></div>
+    <div class="field"><label class="label" for="b">With error</label><input class="input" id="b" aria-invalid="true" value="50 118 22"><span class="error-text">Enter 9 digits, e.g. 50 123 4567.</span></div>
+  </div>
+  <div class="stack" style="margin-top: var(--space-6)">
+    <div class="alert alert--info"><div><div class="alert__title">Info</div>Neutral guidance.</div></div>
+    <div class="alert alert--warning"><div><div class="alert__title">Warning</div>Needs attention soon.</div></div>
+    <div class="alert alert--danger"><div><div class="alert__title">Danger</div>Blocking problem or restricted information.</div></div>
+  </div>
+  <div class="card" style="margin-top: var(--space-6)">
+    <div class="empty"><div class="empty__title">No invoices match these filters</div>Try another branch or date range.<div style="margin-top: var(--space-4)"><button class="btn btn--secondary btn--sm">Clear filters</button></div></div>
+  </div>
+  <div class="card" style="margin-top: var(--space-4)"><div class="card__body stack"><div class="skeleton" style="width:40%"></div><div class="skeleton"></div><div class="skeleton" style="width:70%"></div></div></div>
+</div>
+</body>
+</html>
