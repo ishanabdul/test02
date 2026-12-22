@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Attendance register · Red Belt Academy ERP</title>
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="../components.css">
+<style>
+  .reg-head { display: flex; gap: var(--space-4); align-items: center; flex-wrap: wrap; }
+  .reg-meta { display: flex; gap: var(--space-4); flex-wrap: wrap; color: var(--text-secondary); font-size: var(--text-sm); margin-block-start: 2px; }
+  .reg-meta span { display: inline-flex; gap: 6px; align-items: center; }
+  .summary { display: flex; gap: var(--space-4); font-size: var(--text-sm); color: var(--text-secondary); flex-wrap: wrap; }
+  .summary b { color: var(--text-primary); font-variant-numeric: tabular-nums; }
+  .roster > li { padding-block: var(--space-2); }
+  .roster .who { flex: 1; min-width: 0; }
+  .roster .who div:first-child { font-weight: var(--weight-medium); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .status-set { display: inline-flex; gap: 4px; }
+  .status-set button { min-width: 40px; height: 34px; border: 1px solid var(--border-default); background: var(--bg-surface); border-radius: var(--radius-md);
+    font-weight: var(--weight-semibold); font-size: var(--text-sm); color: var(--text-secondary); cursor: pointer; }
+  .status-set button:hover { border-color: var(--border-strong); }
+  .status-set [aria-pressed="true"].p { background: var(--success-bg); border-color: #bcdcc8; color: var(--success); }
+  .status-set [aria-pressed="true"].a { background: var(--danger-bg); border-color: #f0c4be; color: var(--danger); }
+  .status-set [aria-pressed="true"].l { background: var(--warning-bg); border-color: #ebd7a6; color: var(--warning); }
+  .status-set [aria-pressed="true"].e { background: var(--bg-muted); border-color: var(--border-strong); color: var(--text-primary); }
+  .sync { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-sm); color: var(--text-secondary); }
+  .savebar { position: sticky; bottom: 0; background: var(--bg-surface); border-block-start: 1px solid var(--border-subtle); padding: var(--space-3) var(--space-5);
+    display: flex; gap: var(--space-3); align-items: center; border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
+  @media (max-width: 767px) {
+    .status-set button { min-width: 40px; height: 44px; }
+    .roster > li { padding-inline: var(--space-4); gap: var(--space-2); }
+    .roster .avatar { display: none; }
+    .savebar { bottom: 56px; }
+  }
+</style>
+</head>
+<body>
+<div data-shell data-active="attendance" data-role="coach">
+<main>
+<div class="page" style="max-width: 920px">
+  <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="coach.html">My day</a><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg><span>Register</span></nav>
+  <div class="page-head">
+    <div class="page-head__text">
+      <div class="reg-head"><h1 class="page-title">Taekwondo · Yellow–Green belts</h1><span class="badge badge--info">In progress</span></div>
+      <div class="reg-meta">
+        <span data-icon="clock">Sat 12 Dec · 16:00–17:00</span>
+        <span data-icon="map-pin">Safari Mall · Mat 2</span>
+        <span data-icon="users">18 enrolled</span>
+      </div>
+    </div>
+    <span class="sync" data-icon="cloud-off">Offline · 18 marks saved on this device</span>
+  </div>
+
+  <div class="alert alert--info" data-icon="info" style="margin-block-end: var(--space-4)">
+    <div>You're offline. Keep marking — the register syncs automatically when you're back online. Payments are not available offline.</div>
+  </div>
+
+  <section class="card">
+    <div class="toolbar">
+      <div class="summary"><span>Present <b>14</b></span><span>Late <b>1</b></span><span>Absent <b>2</b></span><span>Excused <b>1</b></span></div>
+      <span style="flex:1"></span>
+      <button class="btn btn--secondary btn--sm" data-icon="check-check">Mark all present</button>
+    </div>
+    <ul class="list roster" aria-label="Students">
+      <li><span class="avatar">AF</span><div class="who"><div>Adam Farouk</div><div class="subtle" style="font-size:var(--text-sm)">Yellow belt</div></div>
+        <div class="status-set" role="group" aria-label="Adam Farouk"><button class="p" aria-pressed="true" title="Present">P</button><button class="l" aria-pressed="false" title="Late">L</button><button class="a" aria-pressed="false" title="Absent">A</button><button class="e" aria-pressed="false" title="Excused">E</button></div></li>
+      <li><span class="avatar">HT</span><div class="who"><div>Hannah Thomas</div><div class="subtle" style="font-size:var(--text-sm)">Green belt</div></div>
+        <div class="status-set" role="group" aria-label="Hannah Thomas"><button class="p" aria-pressed="true">P</button><button class="l" aria-pressed="false">L</button><button class="a" aria-pressed="false">A</button><button class="e" aria-pressed="false">E</button></div></li>
+      <li><span class="avatar">KS</span><div class="who"><div>Kabir Shetty</div><div style="font-size:var(--text-sm); color: var(--danger); display:flex; gap:4px; align-items:center"><svg class="icon" aria-hidden="true"><use href="#i-heart-pulse"/></svg>Peanut allergy</div></div>
+        <div class="status-set" role="group" aria-label="Kabir Shetty"><button class="p" aria-pressed="false">P</button><button class="l" aria-pressed="true">L</button><button class="a" aria-pressed="false">A</button><button class="e" aria-pressed="false">E</button></div></li>
+      <li><span class="avatar">SI</span><div class="who"><div>Sara Ibrahim</div><div class="subtle" style="font-size:var(--text-sm)">Green belt</div></div>
+        <div class="status-set" role="group" aria-label="Sara Ibrahim"><button class="p" aria-pressed="false">P</button><button class="l" aria-pressed="false">L</button><button class="a" aria-pressed="true">A</button><button class="e" aria-pressed="false">E</button></div></li>
+      <li><span class="avatar">ZK</span><div class="who"><div>Zara Khan</div><div class="subtle" style="font-size:var(--text-sm)">Green belt</div></div>
+        <div class="status-set" role="group" aria-label="Zara Khan"><button class="p" aria-pressed="false">P</button><button class="l" aria-pressed="false">L</button><button class="a" aria-pressed="false">A</button><button class="e" aria-pressed="true">E</button></div></li>
+      <li><span class="avatar">LM</span><div class="who"><div>Liam Mathew</div><div class="subtle" style="font-size:var(--text-sm)">Yellow belt</div></div>
+        <div class="status-set" role="group" aria-label="Liam Mathew"><button class="p" aria-pressed="true">P</button><button class="l" aria-pressed="false">L</button><button class="a" aria-pressed="false">A</button><button class="e" aria-pressed="false">E</button></div></li>
+      <li><span class="avatar">NB</span><div class="who"><div>Noor Bakr</div><div class="subtle" style="font-size:var(--text-sm)">Yellow belt</div></div>
+        <div class="status-set" role="group" aria-label="Noor Bakr"><button class="p" aria-pressed="true">P</button><button class="l" aria-pressed="false">L</button><button class="a" aria-pressed="false">A</button><button class="e" aria-pressed="false">E</button></div></li>
+    </ul>
+    <div class="savebar">
+      <span class="subtle" style="font-size:var(--text-sm); flex:1">Showing 7 of 18 · you can correct marks until 23:59 today</span>
+      <button class="btn btn--primary">Finish register</button>
+    </div>
+  </section>
+</div>
+</main>
+</div>
+<script src="../assets/icons.js"></script><script src="../assets/shell.js"></script>
+</body>
+</html>

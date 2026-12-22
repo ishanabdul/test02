@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Register student · Red Belt Academy ERP</title>
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="../components.css">
+<style>
+  .reg { display: grid; grid-template-columns: 200px minmax(0, 640px); gap: var(--space-8); }
+  .steps { list-style: none; margin: 0; padding: 0; position: sticky; top: calc(var(--topbar-height) + var(--space-6)); align-self: start; }
+  .steps li { display: flex; gap: var(--space-3); align-items: center; padding-block: var(--space-2); color: var(--text-tertiary); font-weight: var(--weight-medium); }
+  .steps .n { width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--border-strong); display: grid; place-items: center; font-size: var(--text-xs); }
+  .steps .done { color: var(--text-secondary); } .steps .done .n { background: var(--stone-900); border-color: var(--stone-900); color: #fff; }
+  .steps .current { color: var(--text-primary); } .steps .current .n { border-color: var(--brand); color: var(--brand); box-shadow: 0 0 0 3px var(--brand-subtle); }
+  .section-title { font-weight: var(--weight-semibold); font-size: var(--text-md); margin-block-end: var(--space-1); }
+  .match { display: flex; gap: var(--space-3); align-items: center; padding: var(--space-3); border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--bg-surface); margin-block-start: var(--space-3); }
+  .form-foot { display: flex; gap: var(--space-2); justify-content: space-between; margin-block-start: var(--space-6); }
+  @media (max-width: 1199px) { .reg { grid-template-columns: 1fr; } .steps { position: static; display: flex; gap: var(--space-4); overflow-x: auto; } .steps li { white-space: nowrap; } }
+</style>
+</head>
+<body>
+<div data-shell data-active="students" data-scope="Safari Mall">
+<main>
+<div class="page">
+  <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="students.html">Students</a><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg><span>Register</span></nav>
+  <div class="page-head">
+    <div class="page-head__text">
+      <h1 class="page-title">Register a student</h1>
+      <p class="page-desc">Takes about two minutes. You can save and finish later — nothing is invoiced until you confirm.</p>
+    </div>
+  </div>
+
+  <div class="reg">
+    <ol class="steps" aria-label="Progress">
+      <li class="done"><span class="n">✓</span>Student</li>
+      <li class="current" aria-current="step"><span class="n">2</span>Guardian</li>
+      <li><span class="n">3</span>Enrolment</li>
+      <li><span class="n">4</span>Review &amp; pay</li>
+    </ol>
+
+    <form class="stack" novalidate>
+      <div class="alert alert--warning" data-icon="triangle-alert">
+        <div><div class="alert__title">This may be an existing student</div>
+        <strong>Adam Farouk</strong>, born 22 Jun 2018, guardian phone +971 50 118 2203, is already registered at Umm Al Quwain (RB-004977).
+        <div style="margin-top: var(--space-2); display:flex; gap: var(--space-2)"><a class="btn btn--secondary btn--sm" href="student-profile.html">Open existing record</a><button type="button" class="btn btn--ghost btn--sm">It's a different child</button></div></div>
+      </div>
+
+      <section class="card">
+        <div class="card__body">
+          <h2 class="section-title">Guardian</h2>
+          <p class="muted" style="margin-block-end: var(--space-4)">Search first — one guardian can be linked to several children.</p>
+          <div class="field">
+            <label class="label" for="gs">Find guardian by phone or name</label>
+            <input class="input" id="gs" type="search" value="050 118 2203">
+            <div class="match"><span class="avatar">LF</span><div style="flex:1"><div>Leila Farouk</div><div class="subtle" style="font-size:var(--text-sm)">+971 50 118 2203 · guardian of 1 student</div></div><button type="button" class="btn btn--secondary btn--sm">Use this guardian</button></div>
+          </div>
+          <hr class="divider">
+          <p class="label" style="margin-block-end: var(--space-3)">Or add a new guardian</p>
+          <div class="grid-2">
+            <div class="field"><label class="label" for="gn">Full name</label><input class="input" id="gn" autocomplete="name"></div>
+            <div class="field"><label class="label" for="gr">Relationship</label><select class="select" id="gr"><option>Mother</option><option>Father</option><option>Guardian</option><option>Other</option></select></div>
+          </div>
+          <div class="grid-2" style="margin-top: var(--space-4)">
+            <div class="field">
+              <label class="label" for="gp">Mobile</label>
+              <div class="input-group"><span class="addon">+971</span><input class="input" id="gp" inputmode="tel" value="50 118 22" aria-invalid="true" aria-describedby="gp-err"></div>
+              <span class="error-text" id="gp-err"><svg class="icon" aria-hidden="true"><use href="#i-circle-alert"/></svg>Enter 9 digits, e.g. 50 123 4567.</span>
+            </div>
+            <div class="field"><label class="label" for="ge">Email <span class="opt">(optional)</span></label><input class="input" id="ge" type="email"></div>
+          </div>
+          <fieldset class="fieldset" style="margin-top: var(--space-4)">
+            <legend class="label">This guardian is the…</legend>
+            <div style="display:flex; gap: var(--space-4); flex-wrap: wrap; margin-top: var(--space-2)">
+              <label class="check"><input type="checkbox" checked> Primary contact</label>
+              <label class="check"><input type="checkbox" checked> Billing contact</label>
+              <label class="check"><input type="checkbox"> Emergency contact</label>
+              <label class="check"><input type="checkbox" checked> Authorised for pickup</label>
+            </div>
+          </fieldset>
+          <div class="field" style="margin-top: var(--space-4)">
+            <label class="check"><input type="checkbox" checked> Send updates on WhatsApp</label>
+            <span class="help">Fee reminders and class changes. The guardian can opt out at any time.</span>
+          </div>
+        </div>
+      </section>
+
+      <div class="form-foot">
+        <button type="button" class="btn btn--ghost" data-icon="chevron-left">Back</button>
+        <div style="display:flex; gap: var(--space-2)"><button type="button" class="btn btn--secondary">Save draft</button><button type="submit" class="btn btn--primary">Continue to enrolment</button></div>
+      </div>
+    </form>
+  </div>
+</div>
+</main>
+</div>
+<script src="../assets/icons.js"></script><script src="../assets/shell.js"></script>
+</body>
+</html>

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Omar Haddad · Students · Red Belt Academy ERP</title>
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="../components.css">
+<style>
+  .profile-head { display: flex; gap: var(--space-4); align-items: center; flex-wrap: wrap; margin-block-end: var(--space-5); }
+  .profile-head__name { font-size: var(--text-xl); font-weight: var(--weight-semibold); letter-spacing: var(--tracking-title); }
+  .profile-head__meta { display: flex; gap: var(--space-3); flex-wrap: wrap; color: var(--text-secondary); font-size: var(--text-sm); margin-block-start: 2px; }
+  .profile-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--space-5); align-items: start; }
+  .att-strip { display: flex; gap: 3px; }
+  .att-strip span { width: 14px; height: 22px; border-radius: 3px; background: var(--success); opacity: .85; }
+  .att-strip .a { background: var(--danger); } .att-strip .l { background: var(--warning); } .att-strip .e { background: var(--stone-300); }
+  .legend .k { display: inline-block; width: 8px; height: 8px; border-radius: 2px; background: var(--success); margin-inline-end: 5px; }
+  .legend .k.l { background: var(--warning); } .legend .k.a { background: var(--danger); } .legend .k.e { background: var(--stone-300); }
+  .legend { display: flex; gap: var(--space-4); font-size: var(--text-xs); color: var(--text-tertiary); margin-block-start: var(--space-2); }
+  .contact-line { display: flex; gap: var(--space-2); align-items: center; color: var(--text-secondary); font-size: var(--text-sm); }
+  @media (max-width: 1199px) { .profile-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div data-shell data-active="students">
+<main>
+<div class="page">
+  <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="students.html">Students</a><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg><span>Omar Haddad</span></nav>
+
+  <div class="profile-head">
+    <span class="avatar avatar--lg">OH</span>
+    <div style="flex:1; min-width: 220px">
+      <h1 class="profile-head__name">Omar Haddad</h1>
+      <div class="profile-head__meta"><span class="mono">RB-004812</span><span>9 years · born 3 Apr 2017</span><span>Registered 14 Sep 2024 at Safari Mall</span></div>
+    </div>
+    <span class="badge badge--success">Active</span>
+    <div class="page-actions">
+      <button class="btn btn--secondary" data-icon="plus">Enrol</button>
+      <button class="btn btn--primary" data-icon="credit-card">Record payment</button>
+      <button class="icon-btn" aria-label="More actions" data-icon="ellipsis"></button>
+    </div>
+  </div>
+
+  <nav class="tabs" aria-label="Student sections">
+    <a href="#" aria-current="page">Overview</a><a href="#">Enrolments</a><a href="#">Attendance</a><a href="#">Fees &amp; payments</a><a href="#">Documents</a><a href="#">Notes</a><a href="#">History</a>
+  </nav>
+
+  <div class="profile-grid">
+    <div class="stack">
+      <section class="card" aria-labelledby="en">
+        <div class="card__head"><h2 class="card__title" id="en">Enrolments</h2><span class="badge badge--plain">2 branches</span></div>
+        <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Programme</th><th>Branch</th><th class="hide-mobile">Class</th><th class="hide-mobile">Plan</th><th>Renews</th></tr></thead>
+          <tbody>
+            <tr><td><div class="cell-main"><div><a href="#">Karate · Juniors</a><div class="subtle" style="font-size:var(--text-sm)">Orange belt</div></div></div></td><td class="nowrap">Safari Mall</td><td class="hide-mobile">Sat &amp; Mon 16:00</td><td class="hide-mobile">Monthly · AED 350</td><td class="nowrap">1 Jan 2027</td></tr>
+            <tr><td><div class="cell-main"><div><a href="#">Badminton · Juniors</a><div class="subtle" style="font-size:var(--text-sm)">Beginner</div></div></div></td><td class="nowrap">Muwaileh Commercial</td><td class="hide-mobile">Wed 17:00</td><td class="hide-mobile">Quarterly · AED 900</td><td class="nowrap">1 Mar 2027</td></tr>
+          </tbody>
+        </table>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="att">
+        <div class="card__head"><h2 class="card__title" id="att">Attendance</h2><span class="subtle" style="font-size:var(--text-sm)">last 20 sessions · 92%</span><span class="spacer"></span><a class="btn btn--ghost btn--sm" href="#">Full history</a></div>
+        <div class="card__body">
+          <div class="att-strip" role="img" aria-label="Last 20 sessions: 17 present, 1 late, 1 absent, 1 excused">
+            <span></span><span></span><span></span><span></span><span class="l"></span><span></span><span></span><span></span><span></span><span></span>
+            <span></span><span class="a"></span><span></span><span></span><span></span><span class="e"></span><span></span><span></span><span></span><span></span>
+          </div>
+          <div class="legend"><span><i class="k"></i>Present 17</span><span><i class="k l"></i>Late 1</span><span><i class="k a"></i>Absent 1</span><span><i class="k e"></i>Excused 1</span></div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="fees">
+        <div class="card__head"><h2 class="card__title" id="fees">Fees</h2><span class="spacer"></span><a class="btn btn--ghost btn--sm" href="invoice.html">All invoices</a></div>
+        <div class="table-wrap"><table class="table">
+          <thead><tr><th>Invoice</th><th class="hide-mobile">Branch</th><th>Due</th><th class="num">Amount (AED)</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td><a href="invoice.html" class="mono">INV-SFM-002741</a></td><td class="hide-mobile">Safari Mall</td><td class="nowrap">15 Dec 2026</td><td class="num">350.00</td><td><span class="badge badge--warning">Due</span></td></tr>
+            <tr><td><span class="mono">INV-MWC-001388</span></td><td class="hide-mobile">Muwaileh Commercial</td><td class="nowrap">1 Dec 2026</td><td class="num">900.00</td><td><span class="badge badge--success">Paid</span></td></tr>
+            <tr><td><span class="mono">INV-SFM-002512</span></td><td class="hide-mobile">Safari Mall</td><td class="nowrap">15 Nov 2026</td><td class="num">350.00</td><td><span class="badge badge--success">Paid</span></td></tr>
+          </tbody>
+        </table></div>
+      </section>
+    </div>
+
+    <div class="stack">
+      <section class="card" aria-labelledby="g">
+        <div class="card__head"><h2 class="card__title" id="g">Guardians</h2><span class="spacer"></span><button class="btn btn--ghost btn--sm" data-icon="plus">Link</button></div>
+        <ul class="list">
+          <li><span class="avatar">RH</span><div style="flex:1"><div>Rania Haddad <span class="subtle">· Mother</span></div>
+            <div class="contact-line"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg>+971 50 214 7781</div>
+            <div style="display:flex; gap:4px; margin-top:6px"><span class="badge badge--plain">Primary</span><span class="badge badge--plain">Billing</span><span class="badge badge--plain">Pickup</span></div></div></li>
+          <li><span class="avatar">SH</span><div style="flex:1"><div>Samir Haddad <span class="subtle">· Father</span></div>
+            <div class="contact-line"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg>+971 55 600 1290</div>
+            <div style="display:flex; gap:4px; margin-top:6px"><span class="badge badge--plain">Emergency</span><span class="badge badge--plain">Pickup</span></div></div></li>
+        </ul>
+        <div class="card__foot subtle" style="font-size:var(--text-sm)">Rania is also guardian of Aisha Rahman.</div>
+      </section>
+
+      <section class="card" aria-labelledby="med">
+        <div class="card__head"><h2 class="card__title" id="med">Medical &amp; safety</h2><span class="spacer"></span><span class="restricted"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>Restricted</span></div>
+        <div class="card__body">
+          <div class="alert alert--danger" data-icon="heart-pulse"><div><div class="alert__title">Mild asthma</div>Inhaler kept in bag. Allow breaks during high-intensity drills.</div></div>
+          <p class="subtle" style="font-size:var(--text-sm); margin-top: var(--space-3)">Visible to staff with medical access. Coaches of Omar's classes see this alert only.</p>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="bal">
+        <div class="card__head"><h2 class="card__title" id="bal">Balance</h2></div>
+        <div class="card__body">
+          <dl class="kv">
+            <dt>Outstanding</dt><dd class="num" style="text-align:start">AED 350.00</dd>
+            <dt>Credit</dt><dd>AED 0.00</dd>
+            <dt>Last payment</dt><dd>1 Dec 2026 · AED 900.00</dd>
+          </dl>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+</main>
+</div>
+<script src="../assets/icons.js"></script><script src="../assets/shell.js"></script>
+</body>
+</html>

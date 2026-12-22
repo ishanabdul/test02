@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Students · Red Belt Academy ERP</title>
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="../components.css">
+<style>
+  .enrol { display: flex; gap: var(--space-1); flex-wrap: wrap; }
+  .student-sub { font-size: var(--text-sm); color: var(--text-tertiary); }
+</style>
+</head>
+<body>
+<div data-shell data-active="students">
+<main>
+<div class="page">
+  <div class="page-head">
+    <div class="page-head__text">
+      <h1 class="page-title">Students</h1>
+      <p class="page-desc">1,532 active across 3 branches. Students can hold enrolments at more than one branch.</p>
+    </div>
+    <div class="page-actions">
+      <button class="btn btn--secondary" data-icon="upload">Import</button>
+      <a class="btn btn--primary" href="student-register.html" data-icon="user-plus">Register student</a>
+    </div>
+  </div>
+
+  <section class="card">
+    <div class="toolbar">
+      <input class="input" type="search" placeholder="Name, student ID, guardian or phone" aria-label="Search students" value="">
+      <select class="select" aria-label="Branch"><option>All branches</option><option>Safari Mall</option><option>Muwaileh Commercial</option><option>Umm Al Quwain</option></select>
+      <select class="select" aria-label="Activity"><option>All activities</option><option>Karate</option><option>Taekwondo</option><option>Kung Fu</option><option>Kalaripayattu</option><option>MMA</option><option>Kickboxing</option><option>Badminton</option><option>Inline skating</option><option>Roller skating</option></select>
+      <div class="segmented hide-mobile" role="group" aria-label="Status">
+        <button type="button" aria-pressed="true">Active</button><button type="button">Paused</button><button type="button">Withdrawn</button><button type="button">All</button>
+      </div>
+      <span style="flex:1"></span>
+      <button class="btn btn--ghost btn--sm" data-icon="download">Export</button>
+    </div>
+    <div class="table-wrap">
+    <table class="table">
+      <thead><tr>
+        <th>Student</th><th class="hide-mobile">Student ID</th><th class="hide-mobile">Guardian</th><th>Enrolments</th>
+        <th class="num hide-mobile">Attendance (30d)</th><th class="num">Balance (AED)</th><th>Status</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td><div class="cell-main"><span class="avatar">OH</span><div><a href="student-profile.html">Omar Haddad</a><div class="student-sub">9 yrs</div></div></div></td>
+          <td class="hide-mobile mono">RB-004812</td>
+          <td class="hide-mobile">Rania Haddad<div class="student-sub">+971 50 214 7781</div></td>
+          <td><div class="enrol"><span class="tag"><b>Karate</b> Safari Mall</span><span class="tag"><b>Badminton</b> Muwaileh Comm.</span></div></td>
+          <td class="num hide-mobile">92%</td><td class="num">350.00</td><td><span class="badge badge--warning">Due 15 Dec</span></td>
+        </tr>
+        <tr>
+          <td><div class="cell-main"><span class="avatar">ZK</span><div><a href="student-profile.html">Zara Khan</a><div class="student-sub">12 yrs</div></div></div></td>
+          <td class="hide-mobile mono">RB-003377</td>
+          <td class="hide-mobile">Imran Khan<div class="student-sub">+971 55 908 1123</div></td>
+          <td><div class="enrol"><span class="tag"><b>Taekwondo</b> Safari Mall</span></div></td>
+          <td class="num hide-mobile">88%</td><td class="num">0.00</td><td><span class="badge badge--success">Active</span></td>
+        </tr>
+        <tr>
+          <td><div class="cell-main"><span class="avatar">RP</span><div><a href="student-profile.html">Rohan Pillai</a><div class="student-sub">15 yrs</div></div></div></td>
+          <td class="hide-mobile mono">RB-002190</td>
+          <td class="hide-mobile">Meera Pillai<div class="student-sub">+971 52 330 4419</div></td>
+          <td><div class="enrol"><span class="tag"><b>Kalaripayattu</b> Umm Al Quwain</span></div></td>
+          <td class="num hide-mobile">97%</td><td class="num">0.00</td><td><span class="badge badge--success">Active</span></td>
+        </tr>
+        <tr>
+          <td><div class="cell-main"><span class="avatar">MN</span><div><a href="student-profile.html">Mariam Al Nuaimi</a><div class="student-sub">7 yrs</div></div></div></td>
+          <td class="hide-mobile mono">RB-005021</td>
+          <td class="hide-mobile">Khalid Al Nuaimi<div class="student-sub">+971 50 771 0034</div></td>
+          <td><div class="enrol"><span class="tag"><b>Inline skating</b> Muwaileh Comm.</span></div></td>
+          <td class="num hide-mobile">75%</td><td class="num">700.00</td><td><span class="badge badge--danger">Overdue 21 days</span></td>
+        </tr>
+        <tr>
+          <td><div class="cell-main"><span class="avatar">ED</span><div><a href="student-profile.html">Ethan D'Souza</a><div class="student-sub">11 yrs</div></div></div></td>
+          <td class="hide-mobile mono">RB-004415</td>
+          <td class="hide-mobile">Priya D'Souza<div class="student-sub">+971 56 482 9910</div></td>
+          <td><div class="enrol"><span class="tag"><b>Kickboxing</b> Umm Al Quwain</span><span class="tag"><b>Karate</b> Safari Mall</span></div></td>
+          <td class="num hide-mobile">81%</td><td class="num">0.00</td><td><span class="badge badge--success">Active</span></td>
+        </tr>
+        <tr>
+          <td><div class="cell-main"><span class="avatar">AR</span><div><a href="student-profile.html">Aisha Rahman</a><div class="student-sub">8 yrs</div></div></div></td>
+          <td class="hide-mobile mono">RB-005108</td>
+          <td class="hide-mobile">Rania Haddad<div class="student-sub">guardian of 2</div></td>
+          <td><div class="enrol"><span class="tag"><b>Roller skating</b> Muwaileh Comm.</span></div></td>
+          <td class="num hide-mobile">—</td><td class="num">0.00</td><td><span class="badge badge--info">Trial 14 Dec</span></td>
+        </tr>
+        <tr>
+          <td><div class="cell-main"><span class="avatar">YQ</span><div><a href="student-profile.html">Yusuf Qureshi</a><div class="student-sub">19 yrs</div></div></div></td>
+          <td class="hide-mobile mono">RB-001846</td>
+          <td class="hide-mobile subtle">Adult — self</td>
+          <td><div class="enrol"><span class="tag"><b>MMA</b> Muwaileh Comm.</span></div></td>
+          <td class="num hide-mobile">64%</td><td class="num">0.00</td><td><span class="badge">Paused to 5 Jan</span></td>
+        </tr>
+        <tr>
+          <td><div class="cell-main"><span class="avatar">DN</span><div><a href="student-profile.html">Diya Nair</a><div class="student-sub">10 yrs</div></div></div></td>
+          <td class="hide-mobile mono">RB-003902</td>
+          <td class="hide-mobile">Anil Nair<div class="student-sub">+971 50 663 2287</div></td>
+          <td><div class="enrol"><span class="tag"><b>Kung Fu</b> Safari Mall</span></div></td>
+          <td class="num hide-mobile">90%</td><td class="num">350.00</td><td><span class="badge badge--warning">Due 15 Dec</span></td>
+        </tr>
+      </tbody>
+    </table>
+    </div>
+    <div class="pagination"><span>Showing 1–8 of 1,532</span><span class="spacer"></span>
+      <button class="btn btn--secondary btn--sm" disabled data-icon="chevron-left">Previous</button>
+      <button class="btn btn--secondary btn--sm">Next</button></div>
+  </section>
+</div>
+</main>
+</div>
+<script src="../assets/icons.js"></script><script src="../assets/shell.js"></script>
+</body>
+</html>

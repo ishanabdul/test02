@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard · Red Belt Academy ERP</title>
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="../components.css">
+<style>
+  .dash-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); gap: var(--space-5); margin-block-start: var(--space-5); }
+  .dash-grid > .stack { min-width: 0; }
+  .filters { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+  .filters .select { width: auto; }
+  @media (max-width: 1199px) { .dash-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div data-shell data-active="dashboard">
+<main>
+<div class="page">
+  <div class="page-head">
+    <div class="page-head__text">
+      <h1 class="page-title">Good morning, Nadia</h1>
+      <p class="page-desc">Saturday 12 December 2026 · all branches · figures for December to date</p>
+    </div>
+    <div class="filters">
+      <div class="segmented" role="group" aria-label="Period">
+        <button type="button">Today</button><button type="button">Week</button><button type="button" aria-pressed="true">Month</button><button type="button">Custom</button>
+      </div>
+      <select class="select" aria-label="Activity"><option>All activities</option><option>Karate</option><option>Taekwondo</option><option>Badminton</option></select>
+      <button class="btn btn--secondary" data-icon="download">Export</button>
+    </div>
+  </div>
+
+  <section class="stats" aria-label="Key figures">
+    <div class="stat"><div class="stat__label">Active students</div><div class="stat__value">1,532</div><div class="stat__delta up" data-icon="arrow-up-right">+41 vs November</div></div>
+    <div class="stat"><div class="stat__label">New admissions</div><div class="stat__value">64</div><div class="stat__delta">22 from trials</div></div>
+    <div class="stat"><div class="stat__label">Attendance rate</div><div class="stat__value">87.4%</div><div class="stat__delta down" data-icon="arrow-down-right">−1.2 pts</div></div>
+    <div class="stat"><div class="stat__label">Collected</div><div class="stat__value"><small>AED</small>412,350</div><div class="stat__delta">71% of invoiced</div></div>
+    <div class="stat"><div class="stat__label">Outstanding</div><div class="stat__value"><small>AED</small>58,920</div><div class="stat__delta">137 invoices · 41 overdue</div></div>
+    <div class="stat"><div class="stat__label">Expenses</div><div class="stat__value"><small>AED</small>171,200</div><div class="stat__delta">incl. payroll accrual</div></div>
+  </section>
+
+  <div class="dash-grid">
+    <div class="stack">
+      <section class="card" aria-labelledby="bp">
+        <div class="card__head"><h2 class="card__title" id="bp">Branch performance</h2><span class="spacer"></span>
+          <a class="btn btn--ghost btn--sm" href="#">Compare branches</a></div>
+        <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Branch</th><th class="num">Active students</th><th class="num">Attendance</th><th class="num">Collected (AED)</th><th class="num">Outstanding (AED)</th><th class="num hide-mobile hide-tablet">Net (AED)</th></tr></thead>
+          <tbody>
+            <tr><td><div class="cell-main"><a href="#">Safari Mall</a></div></td><td class="num">684</td><td class="num">89.1%</td><td class="num">186,400.00</td><td class="num">21,350.00</td><td class="num hide-mobile hide-tablet">104,920.00</td></tr>
+            <tr><td><div class="cell-main"><a href="#">Muwaileh Commercial</a></div></td><td class="num">512</td><td class="num">86.8%</td><td class="num">142,750.00</td><td class="num">24,180.00</td><td class="num hide-mobile hide-tablet">78,330.00</td></tr>
+            <tr><td><div class="cell-main"><a href="#">Umm Al Quwain</a></div></td><td class="num">336</td><td class="num">84.9%</td><td class="num">83,200.00</td><td class="num">13,390.00</td><td class="num hide-mobile hide-tablet">57,900.00</td></tr>
+          </tbody>
+          <tfoot><tr><td>All branches</td><td class="num">1,532</td><td class="num">87.4%</td><td class="num">412,350.00</td><td class="num">58,920.00</td><td class="num hide-mobile hide-tablet">241,150.00</td></tr></tfoot>
+        </table>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="tc">
+        <div class="card__head"><h2 class="card__title" id="tc">Today's classes</h2><span class="badge badge--plain">38 sessions</span><span class="spacer"></span>
+          <a class="btn btn--ghost btn--sm" href="timetable.html">Timetable</a></div>
+        <div class="table-wrap">
+        <table class="table table--dense">
+          <thead><tr><th>Time</th><th>Class</th><th class="hide-mobile">Branch</th><th class="hide-mobile">Coach</th><th class="num">Enrolled</th><th>Register</th></tr></thead>
+          <tbody>
+            <tr><td class="time">09:00–10:00</td><td>Karate · Little Dragons (5–7)</td><td class="hide-mobile">Safari Mall</td><td class="hide-mobile">Rajesh Kumar</td><td class="num">18/20</td><td><span class="badge badge--success">Marked</span></td></tr>
+            <tr><td class="time">10:00–11:30</td><td>Badminton · Juniors</td><td class="hide-mobile">Muwaileh Commercial</td><td class="hide-mobile">Ana Reyes</td><td class="num">12/12</td><td><span class="badge badge--success">Marked</span></td></tr>
+            <tr><td class="time">16:00–17:00</td><td>Taekwondo · Yellow–Green belts</td><td class="hide-mobile">Safari Mall</td><td class="hide-mobile">Tariq Mansour</td><td class="num">16/18</td><td><span class="badge">Upcoming</span></td></tr>
+            <tr><td class="time">17:00–18:30</td><td>Kalaripayattu · Foundation</td><td class="hide-mobile">Umm Al Quwain</td><td class="hide-mobile">Suresh Nair</td><td class="num">9/15</td><td><span class="badge">Upcoming</span></td></tr>
+            <tr><td class="time">18:30–20:00</td><td>MMA · Adults</td><td class="hide-mobile">Muwaileh Commercial</td><td class="hide-mobile">Tariq Mansour</td><td class="num">14/16</td><td><span class="badge">Upcoming</span></td></tr>
+          </tbody>
+        </table>
+        </div>
+      </section>
+    </div>
+
+    <div class="stack">
+      <section class="card" aria-labelledby="pa">
+        <div class="card__head"><h2 class="card__title" id="pa">Needs your approval</h2><span class="badge badge--brand">4</span></div>
+        <ul class="list">
+          <li><div style="flex:1"><div>Refund · Zara Khan</div><div class="subtle">AED 450.00 · Safari Mall · requested by Hiba (reception)</div></div><a class="btn btn--secondary btn--sm" href="#">Review</a></li>
+          <li><div style="flex:1"><div>November payroll run</div><div class="subtle">23 employees · AED 96,840.00 · prepared by HR</div></div><a class="btn btn--secondary btn--sm" href="#">Review</a></li>
+          <li><div style="flex:1"><div>Fee override · UAQ Kickboxing</div><div class="subtle">AED 380 → 340 / month · branch manager</div></div><a class="btn btn--secondary btn--sm" href="#">Review</a></li>
+          <li><div style="flex:1"><div>Stock adjustment · Belts (yellow)</div><div class="subtle">−6 units · Muwaileh Commercial</div></div><a class="btn btn--secondary btn--sm" href="#">Review</a></li>
+        </ul>
+      </section>
+
+      <section class="card" aria-labelledby="al">
+        <div class="card__head"><h2 class="card__title" id="al">Alerts</h2></div>
+        <div class="card__body stack">
+          <div class="alert alert--warning" data-icon="triangle-alert"><div><div class="alert__title">41 invoices overdue more than 14 days</div>AED 22,640.00 across all branches. <a href="finance.html">View aging</a></div></div>
+          <div class="alert alert--info" data-icon="info"><div><div class="alert__title">3 classes over 90% capacity</div>Waiting lists open for 2 of them.</div></div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="cu">
+        <div class="card__head"><h2 class="card__title" id="cu">Coach utilisation</h2><span class="subtle" style="font-size:var(--text-sm)">this week</span></div>
+        <table class="table table--dense">
+          <tbody>
+            <tr><td>Rajesh Kumar</td><td style="width:40%"><div class="meter"><span style="width:92%"></span></div></td><td class="num">22 h</td></tr>
+            <tr><td>Tariq Mansour</td><td><div class="meter"><span style="width:84%"></span></div></td><td class="num">20 h</td></tr>
+            <tr><td>Ana Reyes</td><td><div class="meter"><span style="width:63%"></span></div></td><td class="num">15 h</td></tr>
+            <tr><td>Suresh Nair</td><td><div class="meter"><span style="width:46%"></span></div></td><td class="num">11 h</td></tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+  </div>
+</div>
+</main>
+</div>
+<script src="../assets/icons.js"></script><script src="../assets/shell.js"></script>
+</body>
+</html>

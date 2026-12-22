@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in · Red Belt Academy ERP</title>
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="../components.css">
+<style>
+  body { min-height: 100vh; display: grid; place-items: center; padding: var(--space-6); }
+  .auth { width: 100%; max-width: 380px; }
+  .auth .brandmark { justify-content: center; margin-block-end: var(--space-8); font-size: var(--text-md); }
+  .auth h1 { font-size: var(--text-xl); font-weight: var(--weight-semibold); letter-spacing: var(--tracking-title); text-align: center; }
+  .auth .lead { text-align: center; color: var(--text-secondary); margin-block: var(--space-2) var(--space-6); }
+  .auth .card__body { padding: var(--space-6); }
+  .auth .row-between { gap: var(--space-3); display: flex; justify-content: space-between; align-items: center; margin-block: var(--space-4) var(--space-5); font-size: var(--text-sm); }
+  .auth .row-between a { color: var(--text-secondary); }
+  .auth footer { text-align: center; color: var(--text-tertiary); font-size: var(--text-xs); margin-block-start: var(--space-6); }
+  .pw { position: relative; } .pw .icon-btn { position: absolute; inset-inline-end: 0; top: 0; }
+</style>
+</head>
+<body>
+<main class="auth">
+  <div class="brandmark"><span class="brandmark__belt" aria-hidden="true"></span><span>Red Belt Academy</span></div>
+  <h1>Sign in</h1>
+  <p class="lead">Use your work email to continue.</p>
+  <div class="card">
+    <form class="card__body" action="dashboard.html" novalidate>
+      <div class="field">
+        <label class="label" for="email">Email</label>
+        <input class="input" id="email" type="email" autocomplete="username" value="nadia.aziz@redbelt.example">
+      </div>
+      <div class="field">
+        <label class="label" for="pw">Password</label>
+        <div class="pw">
+          <input class="input" id="pw" type="password" autocomplete="current-password" value="••••••••••••">
+          <button class="icon-btn" type="button" aria-label="Show password" data-icon="eye"></button>
+        </div>
+      </div>
+      <div class="row-between">
+        <label class="check"><input type="checkbox"> Keep me signed in</label>
+        <a href="#">Forgot password?</a>
+      </div>
+      <button class="btn btn--primary btn--block" type="submit">Sign in</button>
+    </form>
+  </div>
+  <div class="alert alert--info" data-icon="shield-check" style="margin-block-start: var(--space-4)">
+    <div>Owners, managers and finance staff will be asked for a 6-digit code from their authenticator app.</div>
+  </div>
+  <footer>Red Belt Academy ERP · built by CoreSoft Technologies LLC</footer>
+</main>
+<script src="../assets/icons.js"></script><script src="../assets/shell.js"></script>
+</body>
+</html>

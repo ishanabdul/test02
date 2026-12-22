@@ -1,0 +1,87 @@
+# Red Belt ERP on one server (demo, staging or a small production). See docs/RUNBOOK.md.
+# For production on a cloud provider, the same image runs on its container service with a managed
+# PostgreSQL 16 (backups and point-in-time recovery) instead of the "db" service below (OD-017).
+name: redbelt
+
+x-image: &image
+  image: redbelt-erp:${IMAGE_TAG:-latest}
+  build:
+    context: ..
+    dockerfile: infrastructure/Dockerfile
+    args:
+      API_URL: http://api:4000
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: redbelt
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d redbelt"]
+      interval: 5s
+      retries: 20
+
+  migrate:
+    <<: *image
+    restart: "no"
+    command: ["bash", "/repo/infrastructure/migrate.sh"]
+    environment:
+      MIGRATION_DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD}@db:5432/redbelt
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD in .env}
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    <<: *image
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: postgresql://redbelt_app:${APP_DB_PASSWORD}@db:5432/redbelt
+      WEB_ORIGINS: https://${SITE_ADDRESS:?set SITE_ADDRESS in .env}
+      TRUST_PROXY_HOPS: 1
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-off}
+      PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:-}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:4000/api/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      retries: 10
+
+  web:
+    <<: *image
+    restart: unless-stopped
+    working_dir: /repo/apps/web
+    command: ["node_modules/.bin/next", "start", "--port", "3000"]
+    environment:
+      NODE_ENV: production
+    depends_on:
+      api: { condition: service_healthy }
+
+  proxy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on: [web]
+
+volumes:
+  pgdata:
+  caddy_data:

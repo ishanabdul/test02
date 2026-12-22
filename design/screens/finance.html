@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finance · Red Belt Academy ERP</title>
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="../components.css">
+<style>
+  .fin-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr); gap: var(--space-5); margin-block-start: var(--space-5); align-items: start; }
+  .subnav { margin-block-end: var(--space-5); }
+  .amount-neg { color: var(--text-secondary); }
+  @media (max-width: 1199px) { .fin-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div data-shell data-active="finance">
+<main>
+<div class="page">
+  <div class="page-head">
+    <div class="page-head__text">
+      <h1 class="page-title">Finance</h1>
+      <p class="page-desc">December 2026 · period open · all branches · AED</p>
+    </div>
+    <div class="page-actions">
+      <button class="btn btn--secondary" data-icon="receipt">New invoice</button>
+      <button class="btn btn--primary" data-icon="credit-card">Record payment</button>
+    </div>
+  </div>
+
+  <nav class="tabs subnav" aria-label="Finance sections">
+    <a href="#" aria-current="page">Overview</a><a href="invoice.html">Invoices</a><a href="#">Payments</a><a href="#">Expenses</a><a href="#">Suppliers</a><a href="#">Bank &amp; cash</a><a href="#">Journals</a><a href="#">Reports</a>
+  </nav>
+
+  <section class="stats stats--4" aria-label="Period summary">
+    <div class="stat"><div class="stat__label">Invoiced</div><div class="stat__value"><small>AED</small>581,470</div><div class="stat__delta">1,604 invoices</div></div>
+    <div class="stat"><div class="stat__label">Collected</div><div class="stat__value"><small>AED</small>412,350</div><div class="stat__delta">Cash 38% · Card 49% · Transfer 13%</div></div>
+    <div class="stat"><div class="stat__label">Accounts receivable</div><div class="stat__value"><small>AED</small>58,920</div><div class="stat__delta down">AED 22,640 over 14 days</div></div>
+    <div class="stat"><div class="stat__label">Expenses</div><div class="stat__value"><small>AED</small>171,200</div><div class="stat__delta">Payroll accrual AED 96,840</div></div>
+  </section>
+
+  <div class="fin-grid">
+    <div class="stack">
+      <section class="card" aria-labelledby="aging">
+        <div class="card__head"><h2 class="card__title" id="aging">Receivables aging</h2><span class="spacer"></span>
+          <select class="select" style="width:auto; height: var(--control-height-sm)" aria-label="Branch"><option>All branches</option><option>Safari Mall</option><option>Muwaileh Commercial</option><option>Umm Al Quwain</option></select></div>
+        <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Branch</th><th class="num">Current</th><th class="num">1–14 days</th><th class="num">15–30 days</th><th class="num">31+ days</th><th class="num">Total</th></tr></thead>
+          <tbody>
+            <tr><td class="nowrap">Safari Mall</td><td class="num">9,450.00</td><td class="num">4,200.00</td><td class="num">5,250.00</td><td class="num">2,450.00</td><td class="num">21,350.00</td></tr>
+            <tr><td class="nowrap">Muwaileh Commercial</td><td class="num">8,100.00</td><td class="num">5,330.00</td><td class="num">6,900.00</td><td class="num">3,850.00</td><td class="num">24,180.00</td></tr>
+            <tr><td class="nowrap">Umm Al Quwain</td><td class="num">5,700.00</td><td class="num">3,500.00</td><td class="num">2,690.00</td><td class="num">1,500.00</td><td class="num">13,390.00</td></tr>
+          </tbody>
+          <tfoot><tr><td>All branches</td><td class="num">23,250.00</td><td class="num">13,030.00</td><td class="num">14,840.00</td><td class="num">7,800.00</td><td class="num">58,920.00</td></tr></tfoot>
+        </table>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="recent">
+        <div class="card__head"><h2 class="card__title" id="recent">Recent transactions</h2><span class="spacer"></span><a class="btn btn--ghost btn--sm" href="#">View ledger</a></div>
+        <div class="table-wrap">
+        <table class="table table--dense">
+          <thead><tr><th>Date</th><th>Reference</th><th>Description</th><th class="hide-mobile">Branch</th><th class="num">Amount (AED)</th></tr></thead>
+          <tbody>
+            <tr><td class="time">12 Dec</td><td class="mono nowrap">RCP-SFM-004118</td><td>Payment · Zara Khan · card</td><td class="hide-mobile nowrap">Safari Mall</td><td class="num">350.00</td></tr>
+            <tr><td class="time">12 Dec</td><td class="mono nowrap">RCP-MWC-002207</td><td>Payment · Omar Haddad · cash</td><td class="hide-mobile nowrap">Muwaileh Commercial</td><td class="num">900.00</td></tr>
+            <tr><td class="time">11 Dec</td><td class="mono nowrap">EXP-UAQ-000391</td><td>Mats replacement · Gulf Sports Supply</td><td class="hide-mobile nowrap">Umm Al Quwain</td><td class="num amount-neg">−4,800.00</td></tr>
+            <tr><td class="time">11 Dec</td><td class="mono nowrap">CRN-SFM-000047</td><td>Credit note · sibling discount correction</td><td class="hide-mobile nowrap">Safari Mall</td><td class="num amount-neg">−70.00</td></tr>
+            <tr><td class="time">10 Dec</td><td class="mono nowrap">EXP-HQ-000210</td><td>Rent · December · Muwaileh unit</td><td class="hide-mobile nowrap">Muwaileh Commercial</td><td class="num amount-neg">−18,500.00</td></tr>
+          </tbody>
+        </table>
+        </div>
+      </section>
+    </div>
+
+    <div class="stack">
+      <section class="card" aria-labelledby="todo">
+        <div class="card__head"><h2 class="card__title" id="todo">To do</h2></div>
+        <ul class="list">
+          <li><div style="flex:1"><div>Cash count · Safari Mall</div><div class="subtle" style="font-size:var(--text-sm)">Expected AED 2,140.00 in drawer</div></div><button class="btn btn--secondary btn--sm">Reconcile</button></li>
+          <li><div style="flex:1"><div>2 refunds awaiting approval</div><div class="subtle" style="font-size:var(--text-sm)">AED 800.00 total</div></div><button class="btn btn--secondary btn--sm">Review</button></li>
+          <li><div style="flex:1"><div>Bank statement · ENBD current a/c</div><div class="subtle" style="font-size:var(--text-sm)">14 unmatched lines</div></div><button class="btn btn--secondary btn--sm">Match</button></li>
+        </ul>
+      </section>
+      <section class="card" aria-labelledby="per">
+        <div class="card__head"><h2 class="card__title" id="per">Accounting periods</h2></div>
+        <table class="table table--dense">
+          <tbody>
+            <tr><td>December 2026</td><td><span class="badge badge--success">Open</span></td></tr>
+            <tr><td>November 2026</td><td><span class="badge" data-icon="lock">Closed 5 Dec</span></td></tr>
+            <tr><td>October 2026</td><td><span class="badge">Closed 4 Nov</span></td></tr>
+          </tbody>
+        </table>
+        <div class="card__foot subtle" style="font-size:var(--text-sm)">Trial balance for December: balanced (Dr = Cr AED 1,284,903.50)</div>
+      </section>
+    </div>
+  </div>
+</div>
+</main>
+</div>
+<script src="../assets/icons.js"></script><script src="../assets/shell.js"></script>
+</body>
+</html>

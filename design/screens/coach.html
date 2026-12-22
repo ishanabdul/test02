@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My day · Red Belt Academy ERP</title>
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="../components.css">
+<style>
+  .session { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: var(--space-4); align-items: center; padding: var(--space-4) var(--space-5); border-block-end: 1px solid var(--border-subtle); }
+  .session:last-child { border-block-end: 0; }
+  .session__time { font-variant-numeric: tabular-nums; font-weight: var(--weight-semibold); }
+  .session__time small { display: block; font-weight: var(--weight-regular); color: var(--text-tertiary); }
+  .session__title { font-weight: var(--weight-medium); }
+  .session__meta { display: flex; gap: var(--space-3); flex-wrap: wrap; color: var(--text-secondary); font-size: var(--text-sm); margin-block-start: 2px; }
+  .session__meta span { display: inline-flex; gap: 4px; align-items: center; }
+  .session.now { background: var(--brand-subtle); }
+  .session > .badge { justify-self: start; }
+  .session.now .session__time { color: var(--brand); }
+  .coach-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: var(--space-5); align-items: start; }
+  @media (max-width: 1199px) { .coach-grid { grid-template-columns: 1fr; } }
+  @media (max-width: 767px) { .session { grid-template-columns: 1fr; gap: var(--space-2); } .session .btn { width: 100%; } }
+</style>
+</head>
+<body>
+<div data-shell data-active="coach" data-role="coach">
+<main>
+<div class="page" style="max-width: 1100px">
+  <div class="page-head">
+    <div class="page-head__text">
+      <h1 class="page-title">Today, Saturday 12 December</h1>
+      <p class="page-desc">4 classes at 2 branches · 1 register to finish from yesterday</p>
+    </div>
+    <span class="badge badge--success" data-icon="check">Online · synced 08:42</span>
+  </div>
+
+  <div class="alert alert--warning" data-icon="clock" style="margin-block-end: var(--space-5)">
+    <div><div class="alert__title">Friday's MMA Adults register is incomplete</div>3 students not marked. You can still correct it today; after that, reception will need to make the change. <a href="attendance.html">Finish register</a></div>
+  </div>
+
+  <div class="coach-grid">
+    <section class="card" aria-labelledby="today">
+      <div class="card__head"><h2 class="card__title" id="today">My classes</h2></div>
+      <div class="session">
+        <div class="session__time">09:30<small>10:30</small></div>
+        <div><div class="session__title">Taekwondo · Little Tigers (5–7)</div>
+          <div class="session__meta"><span data-icon="map-pin">Safari Mall · Mat 2</span><span data-icon="users">15 students</span></div></div>
+        <span class="badge badge--success">Register done</span>
+      </div>
+      <div class="session now">
+        <div class="session__time">16:00<small>17:00</small></div>
+        <div><div class="session__title">Taekwondo · Yellow–Green belts</div>
+          <div class="session__meta"><span data-icon="map-pin">Safari Mall · Mat 2</span><span data-icon="users">18 students</span><span data-icon="heart-pulse">2 medical notes</span></div></div>
+        <a class="btn btn--primary" href="attendance.html" data-icon="clipboard-check">Take attendance</a>
+      </div>
+      <div class="session">
+        <div class="session__time">18:30<small>20:00</small></div>
+        <div><div class="session__title">MMA · Adults</div>
+          <div class="session__meta"><span data-icon="map-pin">Muwaileh Commercial · Cage area</span><span data-icon="users">14 students</span></div></div>
+        <a class="btn btn--secondary" href="attendance.html">Open register</a>
+      </div>
+      <div class="session">
+        <div class="session__time">20:00<small>21:00</small></div>
+        <div><div class="session__title">Kickboxing · Fitness</div>
+          <div class="session__meta"><span data-icon="map-pin">Muwaileh Commercial · Studio</span><span data-icon="users">11 students</span></div></div>
+        <a class="btn btn--secondary" href="attendance.html">Open register</a>
+      </div>
+    </section>
+
+    <div class="stack">
+      <section class="card" aria-labelledby="week">
+        <div class="card__head"><h2 class="card__title" id="week">This week</h2></div>
+        <div class="card__body">
+          <dl class="kv">
+            <dt>Classes taught</dt><dd>17 of 21</dd>
+            <dt>Hours</dt><dd>20 h</dd>
+            <dt>Avg attendance</dt><dd>86%</dd>
+          </dl>
+        </div>
+      </section>
+      <section class="card" aria-labelledby="off">
+        <div class="card__head"><h2 class="card__title" id="off">Offline ready</h2></div>
+        <div class="card__body">
+          <p class="muted" style="font-size: var(--text-sm)">Today's and the next 7 days' class lists are saved on this phone. You can take attendance without signal; it syncs when you reconnect.</p>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+</main>
+</div>
+<script src="../assets/icons.js"></script><script src="../assets/shell.js"></script>
+</body>
+</html>
