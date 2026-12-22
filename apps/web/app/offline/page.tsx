@@ -386,7 +386,7 @@ function Register({
           const shown = last && last.state !== "rejected" ? last.status : row.record?.status;
           return (
             <li key={row.studentId} className="register-row">
-              <div style={{ flex: 1, minWidth: 0 }}>
+              <div className="register-row__who">
                 <span className="register-row__name">{row.studentName}</span>
                 <div className="cell-sub">
                   {row.studentNo}
@@ -408,7 +408,11 @@ function Register({
                   ) : null}
                 </div>
               </div>
-              <div className="segmented" role="group" aria-label={`Attendance for ${row.studentName}`}>
+              <div
+                className="segmented register-row__marks"
+                role="group"
+                aria-label={`Attendance for ${row.studentName}`}
+              >
                 {STATUSES.map((st) => (
                   <button
                     key={st.value}

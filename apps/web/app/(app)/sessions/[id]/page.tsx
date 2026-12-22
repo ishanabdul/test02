@@ -184,7 +184,7 @@ export default function RegisterPage() {
           <ul className="list" aria-label="Register">
             {r.rows.map((row) => (
               <li key={row.studentId} className="register-row">
-                <div style={{ flex: 1, minWidth: 0 }}>
+                <div className="register-row__who">
                   <span className="register-row__name">{row.studentName}</span>{" "}
                   {row.isMakeup ? <Badge tone="info">Make-up</Badge> : null}
                   <div className="cell-sub">
@@ -211,7 +211,11 @@ export default function RegisterPage() {
                     ) : null}
                   </span>
                 ) : (
-                  <div className="segmented" role="group" aria-label={`Attendance for ${row.studentName}`}>
+                  <div
+                    className="segmented register-row__marks"
+                    role="group"
+                    aria-label={`Attendance for ${row.studentName}`}
+                  >
                     {STATUSES.map((st) => (
                       <button
                         key={st.value}

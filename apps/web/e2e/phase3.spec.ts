@@ -260,3 +260,23 @@ test("screens have no automatically detectable WCAG 2.2 AA violations", async ()
   await context.close();
   expect(report, report.join("\n")).toEqual([]);
 });
+
+test("the app can be added to a phone's home screen", async ({ request }) => {
+  const res = await request.get("/manifest.webmanifest");
+  expect(res.ok()).toBe(true);
+  const m = (await res.json()) as {
+    name: string;
+    display: string;
+    start_url: string;
+    icons: { src: string; sizes: string; purpose?: string }[];
+  };
+  expect(m.name).toBe("Red Belt Academy ERP");
+  expect(m.display).toBe("standalone");
+  expect(m.start_url).toBe("/");
+  expect(m.icons.map((i) => i.sizes)).toEqual(expect.arrayContaining(["192x192", "512x512"]));
+  expect(m.icons.some((i) => i.purpose === "maskable")).toBe(true);
+  for (const src of [...m.icons.map((i) => i.src), "/apple-icon.png", "/icon.svg"]) {
+    const icon = await request.get(src);
+    expect(icon.ok(), src).toBe(true);
+  }
+});

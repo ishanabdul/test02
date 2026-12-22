@@ -31,5 +31,10 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   // Pages only: not the API proxy, static files or Next internals.
-  matcher: [{ source: "/((?!api/|_next/static|_next/image|icons.svg|fonts/|favicon.ico).*)" }],
+  matcher: [
+    {
+      source:
+        "/((?!api/|_next/static|_next/image|icons.svg|icons/|fonts/|favicon.ico|manifest.webmanifest).*)",
+    },
+  ],
 };

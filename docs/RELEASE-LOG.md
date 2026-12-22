@@ -1,5 +1,13 @@
 # Release Log
 
+## 2026-12-22 — Phone improvements (not deployed)
+
+- On a phone, the attendance register (also the offline one) puts each student's name on its own line,
+  with Present, Late, Absent and Excused across the full width as 44px buttons.
+- The ERP can be added to a phone's home screen: it opens full screen with a belt icon on indigo, named
+  "Red Belt". Icons come from the current belt mark (scripts/make-app-icons.mjs); they will be redrawn
+  when the new logo arrives. Still not a store app: no notifications.
+
 ## 2026-12-18 — Phase 12: user manual and handover (not deployed)
 
 - The user manual now explains every module, with 14 new screenshots: students, classes and attendance

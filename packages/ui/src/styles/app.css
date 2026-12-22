@@ -444,6 +444,17 @@ dialog::backdrop {
 .register-row__name {
   font-weight: var(--weight-medium);
 }
+/* The name takes the free space and wraps above the buttons before it gets squeezed. */
+.register-row__who {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+/* Phones: name on its own line, then the four marks across the full width at a 44px touch height. */
+@media (max-width: 767px) {
+  .register-row__who { flex-basis: 100%; }
+  .register-row__marks { display: flex; width: 100%; }
+  .register-row__marks > button { flex: 1 1 0; height: 44px; padding-inline: var(--space-1); justify-content: center; text-align: center; }
+}
 .register-history summary {
   cursor: pointer;
   display: inline;

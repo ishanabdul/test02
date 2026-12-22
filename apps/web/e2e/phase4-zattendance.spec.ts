@@ -157,5 +157,17 @@ test("register and roster screens fit a phone", async () => {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expectNoHorizontalOverflow(page);
   }
+  if (registerUrl) {
+    // On a phone the name sits on its own line and the four marks span the row at a 44px touch height.
+    await page.goto(registerUrl);
+    const name = page.getByText("Yusuf Karimi", { exact: true });
+    const marks = page.getByRole("group", { name: "Attendance for Yusuf Karimi" });
+    const n = (await name.boundingBox())!;
+    const m = (await marks.boundingBox())!;
+    expect(m.y, "marks below the name").toBeGreaterThanOrEqual(n.y + n.height);
+    expect(m.width, "marks use the row's width").toBeGreaterThan(300);
+    for (const b of await marks.getByRole("button").all())
+      expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
   await page.setViewportSize({ width: 1280, height: 800 });
 });
